@@ -18,11 +18,19 @@ class NetworkBlocked(RuntimeError):
     pass
 
 
+_REAL_SEND = httpx.AsyncClient.send
+
+
 @pytest.fixture(autouse=True)
 def block_network(monkeypatch):
-    """Fail loudly if any test reaches the network through httpx."""
+    """Fail loudly if any test reaches the network through httpx.
+
+    Clients built on httpx.MockTransport (in-memory fake servers) still work.
+    """
 
     async def _blocked(self, request, *args, **kwargs):
+        if isinstance(self._transport, httpx.MockTransport):
+            return await _REAL_SEND(self, request, *args, **kwargs)
         raise NetworkBlocked(f"Test tried to reach the network: {request.method} {request.url}")
 
     monkeypatch.setattr(httpx.AsyncClient, "send", _blocked)

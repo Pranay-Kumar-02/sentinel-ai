@@ -7,6 +7,8 @@ from datetime import datetime
 from email import message_from_string
 from email.header import decode_header
 
+from core.netguard import is_public_ip
+
 # Configured resolver with bounded timeout to prevent hanging on dead/phishing domains
 _dns_resolver = dns.resolver.Resolver()
 _dns_resolver.lifetime = 2.0
@@ -179,7 +181,9 @@ async def check_dmarc(domain: str) -> dict:
 # ── IP GEOLOCATION ─────────────────────────────────────────────────────────────
 async def geolocate_ip(ip: str) -> dict:
     """Geolocate an IP address."""
-    if not ip:
+    # The IP comes from headers in a user-supplied email: only send it to the
+    # geolocation API if it is really a public IP address.
+    if not ip or not is_public_ip(ip):
         return {}
     try:
         async with httpx.AsyncClient(timeout=8) as client:

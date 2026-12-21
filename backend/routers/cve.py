@@ -8,6 +8,7 @@
 #   app.include_router(cve_router)
 # ─────────────────────────────────────────────────────────────────────────────
 
+import re
 import httpx
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import JSONResponse
@@ -239,7 +240,7 @@ async def recent_critical(days: int = Query(7, description="Last N days")):
 async def get_cve_detail(cve_id: str):
     """Get full details for a specific CVE by ID."""
     cve_id = cve_id.upper().strip()
-    if not cve_id.startswith("CVE-"):
+    if not re.fullmatch(r"CVE-\d{4}-\d{4,7}", cve_id):
         raise HTTPException(status_code=400, detail="Invalid CVE ID format. Use CVE-YYYY-NNNNN")
 
     async with httpx.AsyncClient(timeout=15.0) as client:

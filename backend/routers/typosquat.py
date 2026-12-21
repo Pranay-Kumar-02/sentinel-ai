@@ -21,6 +21,8 @@ from fastapi.responses import JSONResponse
 from typing import Optional
 import re
 
+from core.netguard import resolve_public_ips
+
 router = APIRouter(prefix="/typosquat", tags=["Typosquat Watchdog"])
 
 # Common TLDs to check
@@ -161,32 +163,43 @@ def dns_resolve(domain: str) -> bool:
 
 
 async def check_domain_live(client: httpx.AsyncClient, domain: str) -> dict:
-    """Check if a registered domain is serving a live website."""
-    try:
-        res = await client.get(
-            f"https://{domain}",
-            timeout=5.0,
-            follow_redirects=True,
-        )
-        return {
-            "live":        True,
-            "status_code": res.status_code,
-            "final_url":   str(res.url),
-        }
-    except Exception:
+    """
+    Check if a registered lookalike domain is serving a live website.
+
+    The domain is chosen by whoever registered it, so it may point at private
+    or internal addresses. Safety measures:
+      - every resolved address must be public, otherwise nothing is fetched;
+      - the request goes to the exact IP that was checked (hostname sent via
+        SNI and Host), so DNS cannot change between the check and the fetch;
+      - redirects are reported, never followed.
+    """
+    ips = await resolve_public_ips(domain)
+    if ips is None:
+        return {"live": False, "status_code": None, "final_url": None,
+                "blocked": "Resolves to a private or reserved address; not contacted"}
+    if not ips:
+        return {"live": False, "status_code": None, "final_url": None}
+
+    ip = ips[0]
+    host_for_url = f"[{ip}]" if ":" in ip else ip
+    for scheme in ("https", "http"):
         try:
             res = await client.get(
-                f"http://{domain}",
+                f"{scheme}://{host_for_url}/",
+                headers={"Host": domain},
+                extensions={"sni_hostname": domain} if scheme == "https" else {},
                 timeout=5.0,
-                follow_redirects=True,
+                follow_redirects=False,
             )
             return {
-                "live":        True,
-                "status_code": res.status_code,
-                "final_url":   str(res.url),
+                "live":              True,
+                "status_code":       res.status_code,
+                "final_url":         f"{scheme}://{domain}/",
+                "redirect_location": res.headers.get("location") if res.is_redirect else None,
             }
         except Exception:
-            return {"live": False, "status_code": None, "final_url": None}
+            continue
+    return {"live": False, "status_code": None, "final_url": None}
 
 
 @router.get("/check")
@@ -223,7 +236,7 @@ async def check_typosquat(
     permutations = permutations[:300]
     
     # DNS check all permutations concurrently using thread pool
-    loop = asyncio.get_event_loop()
+    loop = asyncio.get_running_loop()
     
     dns_tasks = [
         loop.run_in_executor(None, dns_resolve, perm)

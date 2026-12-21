@@ -1,11 +1,11 @@
 import httpx
 import os
 import re
-import socket
 import asyncio
 from dotenv import load_dotenv
 
 from core.domain import check_typosquatting, hostname_from
+from core.netguard import is_public_ip, path_segment, resolve_ips
 
 load_dotenv()
 
@@ -17,12 +17,11 @@ def extract_domain(url: str) -> str:
     """Extract the hostname from any URL (no scheme, port, path or leading www.)."""
     return hostname_from(url)
 
-def extract_ip(domain: str) -> str:
-    """Resolve domain to IP address."""
-    try:
-        return socket.gethostbyname(domain)
-    except:
-        return None
+async def extract_ip(domain: str) -> str | None:
+    """Resolve a domain to its first IPv4 address without blocking the event loop."""
+    ips = await resolve_ips(domain)
+    ipv4 = [ip for ip in ips if ":" not in ip]
+    return (ipv4 or ips or [None])[0]
 
 # ── VirusTotal ─────────────────────────────────────────────────────────────────
 async def check_virustotal(url: str) -> dict:
@@ -123,7 +122,7 @@ async def check_whois(domain: str) -> dict:
     """
     try:
         async with httpx.AsyncClient(timeout=10) as client:
-            res = await client.get(f"https://rdap.org/domain/{domain}")
+            res = await client.get(f"https://rdap.org/domain/{path_segment(domain)}")
             if res.status_code == 200:
                 data = res.json()
                 events = {e["eventAction"]: e["eventDate"] for e in data.get("events", [])}
@@ -146,6 +145,8 @@ async def check_ip_geo(ip: str) -> dict:
     """Get geolocation data for an IP address."""
     if not ip:
         return {"error": "No IP provided"}
+    if not is_public_ip(ip):
+        return {"error": "Not a public IP address; geolocation skipped"}
     try:
         async with httpx.AsyncClient(timeout=10) as client:
             res = await client.get(f"http://ip-api.com/json/{ip}?fields=status,country,regionName,city,isp,org,as,proxy,hosting,lat,lon")
@@ -260,7 +261,7 @@ async def run_osint(url: str) -> dict:
     mistaken for "verified clean."
     """
     domain = extract_domain(url)
-    ip     = extract_ip(domain)
+    ip     = await extract_ip(domain)
 
     # Run all checks
     vt_result   = await check_virustotal(url)

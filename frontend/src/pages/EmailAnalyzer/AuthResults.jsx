@@ -4,6 +4,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { motion } from "framer-motion";
+import { authKind, summarizeAuth } from "../../utils/emailAuth";
 import { useTheme } from "../../hooks/useTheme";
 
 const AUTH_INFO = {
@@ -25,20 +26,17 @@ const AUTH_INFO = {
 };
 
 function statusConfig(status, colors) {
-    const s = (status ?? "unknown").toLowerCase();
-    if (s === "pass" || s === "valid" || s === true) {
-        return { label: "PASS", icon: "✓", color: colors.green, bg: colors.greenSoft };
+    const s = String(status ?? "").toUpperCase().replace("_", " ");
+    switch (authKind(status)) {
+        case "pass": return { label: "PASS", icon: "✓", color: colors.green, bg: colors.greenSoft };
+        case "fail": return { label: "FAIL", icon: "✕", color: colors.red, bg: colors.redSoft };
+        case "weak": return { label: s || "WEAK", icon: "!", color: colors.amber, bg: colors.amberSoft };
+        case "error": return { label: "ERROR", icon: "!", color: colors.amber, bg: colors.amberSoft };
+        default: return { label: "NOT CHECKED", icon: "?", color: colors.textMuted, bg: colors.bgSurface };
     }
-    if (s === "fail" || s === "invalid" || s === false) {
-        return { label: "FAIL", icon: "✕", color: colors.red, bg: colors.redSoft };
-    }
-    if (s === "neutral" || s === "softfail") {
-        return { label: "WEAK", icon: "!", color: colors.amber, bg: colors.amberSoft };
-    }
-    return { label: "N/A", icon: "?", color: colors.textMuted, bg: colors.bgSurface };
 }
 
-function AuthCard({ type, status, detail, index, colors }) {
+function AuthCard({ type, status, detail, source, index, colors }) {
     const info = AUTH_INFO[type];
     const cfg = statusConfig(status, colors);
 
@@ -137,6 +135,9 @@ function AuthCard({ type, status, detail, index, colors }) {
                     wordBreak: "break-all",
                 }}>
                     {detail}
+                    {source && (
+                        <div style={{ marginTop: 6, color: colors.textMuted }}>Source: {source}</div>
+                    )}
                 </div>
             )}
         </motion.div>
@@ -147,15 +148,14 @@ export default function AuthResults({ auth = {} }) {
     const { colors } = useTheme();
 
     const results = [
-        { type: "spf", status: auth.spf?.status ?? auth.spf, detail: auth.spf?.detail ?? auth.spf_record },
-        { type: "dkim", status: auth.dkim?.status ?? auth.dkim, detail: auth.dkim?.detail ?? auth.dkim_record },
-        { type: "dmarc", status: auth.dmarc?.status ?? auth.dmarc, detail: auth.dmarc?.detail ?? auth.dmarc_policy },
+        { type: "spf", status: auth.spf?.status ?? auth.spf, detail: auth.spf?.detail ?? auth.spf_record, source: auth.spf?.source },
+        { type: "dkim", status: auth.dkim?.status ?? auth.dkim, detail: auth.dkim?.detail ?? auth.dkim_record, source: auth.dkim?.source },
+        { type: "dmarc", status: auth.dmarc?.status ?? auth.dmarc, detail: auth.dmarc?.detail ?? auth.dmarc_policy, source: auth.dmarc?.source },
     ];
+    const summary = summarizeAuth(results.map((r) => r.status));
+    const tone = { green: colors.green, red: colors.red, amber: colors.amber, muted: colors.textMuted }[summary.tone];
+    const toneBg = { green: colors.greenSoft, red: colors.redSoft, amber: colors.amberSoft, muted: colors.bgSurface }[summary.tone];
 
-    const passCount = results.filter((r) => {
-        const s = (r.status ?? "").toString().toLowerCase();
-        return s === "pass" || s === "valid" || r.status === true;
-    }).length;
 
     return (
         <div>
@@ -169,8 +169,8 @@ export default function AuthResults({ auth = {} }) {
                     justifyContent: "space-between",
                     marginBottom: 16,
                     padding: "12px 16px",
-                    background: passCount === 3 ? colors.greenSoft : passCount === 0 ? colors.redSoft : colors.amberSoft,
-                    border: `1px solid ${passCount === 3 ? colors.green : passCount === 0 ? colors.red : colors.amber}30`,
+                    background: toneBg,
+                    border: `1px solid ${tone}30`,
                     borderRadius: 10,
                 }}
             >
@@ -178,21 +178,17 @@ export default function AuthResults({ auth = {} }) {
                     fontFamily: "var(--font-body)",
                     fontSize: "0.82rem",
                     fontWeight: 600,
-                    color: passCount === 3 ? colors.green : passCount === 0 ? colors.red : colors.amber,
+                    color: tone,
                 }}>
-                    {passCount === 3
-                        ? "✓ All authentication checks passed"
-                        : passCount === 0
-                            ? "✕ All authentication checks failed — high spoofing risk"
-                            : `⚠ ${passCount}/3 authentication checks passed`}
+                    {summary.text}
                 </span>
                 <span style={{
                     fontFamily: "var(--font-accent)",
                     fontSize: "1.1rem",
                     fontWeight: 800,
-                    color: passCount === 3 ? colors.green : passCount === 0 ? colors.red : colors.amber,
+                    color: tone,
                 }}>
-                    {passCount}/3
+                    {summary.pass}/3
                 </span>
             </motion.div>
 

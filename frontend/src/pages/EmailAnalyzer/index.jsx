@@ -12,6 +12,7 @@ import TerminalLog from "../../components/Common/TerminalLog";
 import VerdictReveal from "../../components/VerdictDisplay/VerdictReveal";
 import HopChain from "./HopChain";
 import AuthResults from "./AuthResults";
+import FindingsPanel from "../../components/OSINT/FindingsPanel";
 import SpoofDetector from "./SpoofDetector";
 
 const SAMPLE_HEADER = `Received: from mail.suspicious-domain.tk (mail.suspicious-domain.tk [185.220.101.45])
@@ -280,6 +281,9 @@ export default function EmailAnalyzer() {
                                 exit={{ opacity: 0 }}
                                 style={{ display: "flex", flexDirection: "column", gap: 16 }}
                             >
+                                {/* Evidence: findings with separate severity and confidence */}
+                                <FindingsPanel findings={emailData.findings} />
+
                                 {/* Authentication */}
                                 <div style={{ background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 14, padding: 18 }}>
                                     <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>

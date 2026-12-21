@@ -171,3 +171,10 @@ def check_typosquatting(domain: str) -> dict:
                                    "🔴 HIGH — Brand appears only in the subdomain, the real owner is a different domain")
 
     return _result(host, None)
+
+
+def registrable_domain(host: str) -> str:
+    """Organizational (registrable) domain, e.g. 'mail.google.co.in' -> 'google.co.in'.
+    Empty for IP addresses and names without a public suffix."""
+    parts = _EXTRACT(hostname_from(host or ""))
+    return f"{parts.domain}.{parts.suffix}".lower() if parts.domain and parts.suffix else ""

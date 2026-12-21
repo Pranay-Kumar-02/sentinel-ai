@@ -55,6 +55,17 @@ const TOOLS = [
         path: "/cmdcheck",
     },
     {
+        id: "secrets",
+        icon: "🔑",
+        name: "Secret Scanner",
+        tagline: "Leaked Keys and Passwords",
+        desc: "Find passwords, API keys and private keys in text, files or a public repository, see how to revoke them, and copy a version that is safe to share. Runs entirely in your browser.",
+        color: "#6366f1",
+        status: "live",
+        source: "In-browser scan (nothing is uploaded)",
+        path: "/secrets",
+    },
+    {
         id: "workflows",
         icon: "⚙️",
         name: "Workflow Audit",

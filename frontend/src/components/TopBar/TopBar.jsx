@@ -45,6 +45,7 @@ const PAGE_META = {
     "/ctwatch": { title: "Certificate Watch", icon: "📜", sub: "Look-alike Certificates for Your Brand" },
     "/cmdcheck": { title: "Command Check", icon: "⌨️", sub: "Is This Command Safe to Paste?" },
     "/workflows": { title: "Workflow Audit", icon: "⚙️", sub: "GitHub Actions Security" },
+    "/secrets": { title: "Secret Scanner", icon: "🔑", sub: "Find Leaked Keys and Passwords" },
     "/qrscanner": { title: "QR Safe Scanner", icon: "📱", sub: "QR Code Link Analysis" },
     "/score": { title: "Sentinel Score", icon: "📊", sub: "Personal Security Score" },
     "/dashboard": { title: "Personal Dashboard", icon: "🛡️", sub: "Your Security Overview" },

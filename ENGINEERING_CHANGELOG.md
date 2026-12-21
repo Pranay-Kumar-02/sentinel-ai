@@ -1,5 +1,13 @@
 # Engineering Changelog
 
+## 2026-12-22 — Secret Scanner (`feat/secret-scanner`)
+
+**Added**
+- Secret Scanner page: find passwords, API keys and private keys in text, files, a folder or a public repository, with revocation steps and a copy that is safe to share. Runs entirely in the browser.
+- Comparison with detect-secrets on labelled public code: `frontend/eval/secretScan.eval.mjs` → `docs/eval/secretscan-*.md`.
+
+**Verified**: on held-out repositories it found 64.8% of labelled credentials (detect-secrets 30.4%) and flagged 3.1% of non-credentials (5.0%). Frontend 128 passed; browser check, including that scanning sends no request.
+
 ## 2026-12-22 — Workflow Audit (`feat/workflow-audit`)
 
 **Added**

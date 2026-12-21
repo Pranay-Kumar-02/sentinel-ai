@@ -51,6 +51,10 @@ crt.sh keyword search (`dNSName=%brand%`, unexpired, 3 attempts, 2 at a time, no
 
 Static checks on the YAML node tree, so every hit keeps its line number. Expressions are reduced to the values they can output (comparisons and `contains()` cannot carry shell syntax), matched against text outsiders write, and rated by the workflow's triggers. File size, jobs, steps and total work are capped because YAML aliases can repeat a large block cheaply. The browser fetches public repositories; the endpoint (`routers/wfaudit.py`) only receives text. Evaluation: `backend/eval/collect_workflows.py`, then `backend/eval/evaluate_wfaudit.py`.
 
+### Secret Scanner (`frontend/src/utils/secretScan.js`)
+
+The only analysis that runs in the browser, because the input is the secret itself: there is no endpoint, and findings carry offsets and a masked preview, never the value. Known formats run first, then private keys, JWTs, addresses, headers and SQL, then `name = value` pairs filtered by name, placeholder and entropy. The first match on a span wins. Unquoted values count only in configuration-style files. Each regex is bounded, and at most 2,000 findings are kept per file. Evaluation: `backend/eval/collect_creddata.py`, then `node eval/secretScan.eval.mjs dev|heldout` from `frontend/`.
+
 ### Command Check (`core/cmdcheck.py`)
 
 Pure text analysis of a pasted command: normalise cosmetic obfuscation, decode up to six nested encoding layers, then match behaviours (download-and-run, system tools fetching code, hidden windows, disguised payloads, fake verification comments, tampering, persistence). Nothing is executed or fetched, and every URL returned is defanged. DANGEROUS needs a high-severity behaviour, download-and-run plus another risky sign, or a hidden window with a policy bypass or encoded payload; when the user says a page told them to run it, any medium sign is enough. Verdicts never say SAFE. Evaluation: `backend/eval/evaluate_cmdcheck.py`.

@@ -45,7 +45,7 @@ crt.sh keyword search (`dNSName=%brand%`, unexpired, 3 attempts, 2 at a time, no
 
 ### Text analysis without AI (`core/textrules.py`)
 
-`full_analysis` always runs deterministic rules (look-alike or bare-IP links, shorteners, a brand named but linked elsewhere, requests to share an OTP/PIN/password — ignoring "never share", urgency, text addressed to an AI) and reports them as findings. They decide the verdict only when the AI gave none (`summary.analysis_mode = "rules_only"`, `ai_status` = `not_configured` or `unavailable`), so rule false positives never override a working AI verdict. Rule verdicts are DANGEROUS, SUSPICIOUS or UNKNOWN, never SAFE, and carry no percentage confidence.
+`full_analysis` always runs deterministic rules (look-alike or bare-IP links, shorteners, a brand named but linked elsewhere, requests to share an OTP/PIN/password — ignoring "never share", urgency, text addressed to an AI) and reports them as findings. They decide the verdict only when the AI gave none (`summary.analysis_mode = "rules_only"`, `ai_status` = `not_configured` or `unavailable`), so rule false positives never override a working AI verdict. Rule verdicts are DANGEROUS, SUSPICIOUS or UNKNOWN, never SAFE, and carry no percentage confidence. Message lures (prize, account threat, verify-your-account, callback, premium rate, failed delivery, mailbox full, digit-for-letter spelling, sender name vs address) were derived from the dev half of a labelled set and checked once on the held-out half (`backend/eval/evaluate_scam.py`, `docs/eval/scam-*.md`). DANGEROUS needs a high finding, three medium ones, or medium ones of two different kinds.
 
 ### Email authentication (`core/emailauth.py`)
 

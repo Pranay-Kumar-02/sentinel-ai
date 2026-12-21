@@ -2,6 +2,28 @@
 
 What each branch changed, how it was checked, and what was not checked. Newest first.
 
+## `feat/scam-eval` (builds on PR #8; local, not pushed)
+
+### 1. Changes
+- **Scam-message evaluation** (`backend/eval/evaluate_scam.py`): measures the rule-based verdict (used when no AI provider is configured or it fails) on real labelled SMS and email, with checksum-pinned downloads, a fixed hash split into dev and held-out halves, and Wilson 95% intervals. Message texts are never written to the repository.
+- **The baseline was very weak**: before this branch the rules caught 1.7% of held-out SMS scams and 4.2% of phishing emails, and flagged 5.7% of legitimate email ([baseline](eval/scam-heldout-baseline.md)).
+- **New rules in `core/textrules.py`**, each a separate explained finding: prize or cash lures; "your account or card is blocked"; requests to verify or update account details through a link or number; call-this-number about money or an account; premium-rate numbers and short codes; failed-delivery notices with a link or number; mailbox-full and held-messages lures; digits disguised as letters (BL0CKED); and an email sender name that names a brand the address does not belong to.
+- **Fewer false alarms**: "names a brand but links somewhere else" is now a weak sign unless the message also demands an account action; "enter … password" no longer counts as a request for a secret (only OTP, CVV and PIN); list and unsubscribe footers are ignored for account-action wording.
+- **Verdict combining**: two medium signs of *different kinds* (say, a spoofed sender plus an account threat) now give DANGEROUS; three weak signs are needed for SUSPICIOUS (was two).
+
+### 2. Verification
+| Check | Result |
+|---|---|
+| Held-out, scored once after tuning on dev only ([scam-heldout](eval/scam-heldout.md)) | SMS scams flagged 1.7% → **51.4%** (45.6–57.1%); phishing email flagged 4.2% → **50.3%** (46.8–53.9%); legitimate email flagged 5.7% → **1.1%** (0.8–1.7%); legitimate rated DANGEROUS 0.1% email, 1 of 2,412 SMS |
+| Dev ([scam-dev](eval/scam-dev.md)) | SMS 60.0%, email 51.2% flagged; legitimate email 1.1% flagged |
+| Backend tests | 266 passed, 1 skipped (13 new rule tests; 3 expectations changed from SUSPICIOUS to DANGEROUS for clear phish) |
+
+### 3. Not verified / limitations
+- SMS recall is 9 points lower on held-out than on dev, so part of the tuning fits the dev messages rather than scams in general.
+- About half of real scams are still not flagged; the rules are a fallback, not a replacement for the AI path, which is **not measured** here (no API key).
+- The data is old and English-only: SMS scams are mostly 2000s UK premium-rate lures plus some Indian examples; the email sets date from 2002 (SpamAssassin) to about 2020 (Nazario). Modern UPI, KYC and OTP scams are under-represented, so results on Indian messages today may differ.
+- Marketing spam is reported separately and not counted as an error either way.
+
 ## `feat/ct-watch` (builds on PR #7; local, not pushed)
 
 ### 1. Changes

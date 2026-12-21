@@ -1,0 +1,186 @@
+{
+  "evaluated_at": "2026-12-21T12:19:46+00:00",
+  "split": "heldout",
+  "sources": {
+    "sms": "Mishra & Soni, SMS Phishing Dataset, Mendeley Data, doi:10.17632/f45bkkt8pr.1 (CC BY 4.0)",
+    "nazario": "Champa, Phishing Email Curated Datasets, Zenodo, doi:10.5281/zenodo.8339691 (CC BY 4.0): Nazario.csv",
+    "spamassassin": "Champa, Phishing Email Curated Datasets, Zenodo, doi:10.5281/zenodo.8339691 (CC BY 4.0): SpamAssasin.csv"
+  },
+  "datasets": {
+    "sms": {
+      "verdicts": {
+        "legit": {
+          "UNKNOWN": 2411,
+          "DANGEROUS": 1
+        },
+        "scam": {
+          "UNKNOWN": 283,
+          "DANGEROUS": 1,
+          "SUSPICIOUS": 4
+        },
+        "spam": {
+          "UNKNOWN": 224,
+          "SUSPICIOUS": 1
+        }
+      },
+      "scam_flagged": {
+        "k": 5,
+        "n": 288,
+        "rate": 0.017361111111111112,
+        "ci": [
+          0.007437740417789013,
+          0.03999072762789056
+        ]
+      },
+      "scam_dangerous": {
+        "k": 1,
+        "n": 288,
+        "rate": 0.003472222222222222,
+        "ci": [
+          0.0006131798857472621,
+          0.01940315774398065
+        ]
+      },
+      "legit_flagged": {
+        "k": 1,
+        "n": 2412,
+        "rate": 0.00041459369817578774,
+        "ci": [
+          7.318783466918484e-05,
+          0.002344851493737114
+        ]
+      },
+      "legit_dangerous": {
+        "k": 1,
+        "n": 2412,
+        "rate": 0.00041459369817578774,
+        "ci": [
+          7.318783466918484e-05,
+          0.002344851493737114
+        ]
+      },
+      "spam_flagged": {
+        "k": 1,
+        "n": 225,
+        "rate": 0.0044444444444444444,
+        "ci": [
+          0.0007849646791219054,
+          0.024741862611021147
+        ]
+      },
+      "findings_by_label": {
+        "scam": {
+          "Names a brand but links somewhere else": 3,
+          "Shortened link hides the destination": 3,
+          "Link imitates apple": 1,
+          "Link points to a bare IP address": 1
+        },
+        "legit": {
+          "Asks you to share a secret code or password": 1
+        },
+        "spam": {
+          "Link points to a bare IP address": 1,
+          "Shortened link hides the destination": 1
+        }
+      },
+      "counts": {
+        "legit": 2412,
+        "scam": 288,
+        "spam": 225
+      },
+      "duplicates_with_conflicting_labels": 34
+    },
+    "email": {
+      "verdicts": {
+        "scam": {
+          "UNKNOWN": 725,
+          "SUSPICIOUS": 18,
+          "DANGEROUS": 14
+        },
+        "legit": {
+          "UNKNOWN": 1925,
+          "SUSPICIOUS": 114,
+          "DANGEROUS": 3
+        },
+        "spam": {
+          "UNKNOWN": 774,
+          "SUSPICIOUS": 89
+        }
+      },
+      "scam_flagged": {
+        "k": 32,
+        "n": 757,
+        "rate": 0.04227212681638045,
+        "ci": [
+          0.030100272072870568,
+          0.0590662508932764
+        ]
+      },
+      "scam_dangerous": {
+        "k": 14,
+        "n": 757,
+        "rate": 0.018494055482166448,
+        "ci": [
+          0.01104785464281097,
+          0.030802643542356612
+        ]
+      },
+      "legit_flagged": {
+        "k": 117,
+        "n": 2042,
+        "rate": 0.05729676787463271,
+        "ci": [
+          0.0480228072762899,
+          0.06823330952180436
+        ]
+      },
+      "legit_dangerous": {
+        "k": 3,
+        "n": 2042,
+        "rate": 0.0014691478942213516,
+        "ci": [
+          0.000499756816944331,
+          0.00431078178975914
+        ]
+      },
+      "spam_flagged": {
+        "k": 89,
+        "n": 863,
+        "rate": 0.10312862108922363,
+        "ci": [
+          0.08456511423297783,
+          0.12520977428183272
+        ]
+      },
+      "findings_by_label": {
+        "scam": {
+          "Uses urgency or threats": 49,
+          "Mentions account details alongside a link": 21,
+          "Names a brand but links somewhere else": 15,
+          "Asks you to share a secret code or password": 14,
+          "Shortened link hides the destination": 3,
+          "Link points to a bare IP address": 1
+        },
+        "legit": {
+          "Names a brand but links somewhere else": 114,
+          "Mentions account details alongside a link": 43,
+          "Shortened link hides the destination": 4,
+          "Asks you to share a secret code or password": 3,
+          "Uses urgency or threats": 2
+        },
+        "spam": {
+          "Link points to a bare IP address": 58,
+          "Mentions account details alongside a link": 57,
+          "Uses urgency or threats": 23,
+          "Names a brand but links somewhere else": 19
+        }
+      },
+      "counts": {
+        "scam": 757,
+        "legit": 2042,
+        "spam": 863
+      },
+      "duplicates_with_conflicting_labels": 0
+    }
+  }
+}

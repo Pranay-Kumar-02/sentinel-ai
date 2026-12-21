@@ -14,7 +14,8 @@ Each one stacks on the one before it. Merge them in this order.
 | PR #5 | `feat/eval-and-cve-priority` | Email authentication from evidence, look-alike evaluation + detector fixes, exploitation-aware CVE priority | Open |
 | PR #6 | `fix/analyze-fallback` | Rule-based verdict when AI is not configured or fails; honest engine grid | Open |
 | PR #7 | `feat/dependency-risk` | Dependency Risk: SBOM / lockfile / scanner report → exploited-first fix plan | Open |
-| — | `feat/ct-watch` | Certificate Watch: CT look-alike search with passive ownership triage | Local only, not pushed |
+| PR #8 | `feat/ct-watch` | Certificate Watch: CT look-alike search with passive ownership triage | Open |
+| — | `feat/scam-eval` | Scam-message evaluation and stronger rule-based verdict | Local only, not pushed |
 
 ## Roadmap status (from `SENTINEL_AI_INNOVATION_ROADMAP.md`)
 | Item | Status |
@@ -22,19 +23,19 @@ Each one stacks on the one before it. Merge them in this order.
 | Remove fabricated metrics and inaccurate claims | Done (`feat/evidence-findings`) |
 | Evidence model, step 1: `/osint` | Done (`feat/evidence-findings`) |
 | Evidence model for `/analyze`, email, breach | Not started |
-| Labelled evaluation set (phishing + legitimate URLs) | Look-alike detector done (dev + held-out); text, email and scam messages not started |
+| Labelled evaluation set (phishing + legitimate URLs) | Look-alike detector and rule-based scam/phishing messages done (dev + held-out) |
 | KEV + EPSS CVE view (D3) | Done (`feat/eval-and-cve-priority`) |
 | Email authentication from evidence | Done (`feat/eval-and-cve-priority`) |
 | Dependency Risk (SBOM / lockfile / scanner report ranking) | Done (`feat/dependency-risk`) |
 | Certificate Transparency look-alike watch | Done (`feat/ct-watch`); live CT log tailing not built (R19) |
 | Clear "not configured" result for `/analyze` without an LLM key | Done (`fix/analyze-fallback`) |
-| Measure the rule-based text verdict on labelled messages | Not started |
+| Measure the rule-based text verdict on labelled messages | Done (`feat/scam-eval`): held-out recall 51% SMS / 50% email, 1.1% legitimate email flagged |
 | STIX 2.1 export (D4) | Not started |
 | Connector interface (D5) | Not started |
 | ip-api.com over HTTPS or a local database | Not started |
 | Persistence and auth for saved investigations | Not started; needs a decision (see Architecture) |
 
 ## Needs a decision from the owner
-- Push `feat/ct-watch` and open a PR stacked on PR #7.
-- Merge PRs #1–#7 in order; the deployed site runs `main` and has none of this work.
+- Push `feat/scam-eval` and open a PR stacked on PR #8.
+- Merge PRs #1–#8 in order; the deployed site runs `main` and has none of this work.
 - Configure `VIRUSTOTAL_API_KEY`, `GOOGLE_SAFE_BROWSING_KEY` and `URLHAUS_AUTH_KEY` on Render. Without them, those sources show as "not configured".

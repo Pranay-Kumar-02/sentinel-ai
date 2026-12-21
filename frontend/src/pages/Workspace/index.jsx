@@ -55,6 +55,17 @@ const TOOLS = [
         path: "/cmdcheck",
     },
     {
+        id: "workflows",
+        icon: "⚙️",
+        name: "Workflow Audit",
+        tagline: "GitHub Actions Security",
+        desc: "Can a stranger run code in your CI or steal its secrets? Checks workflows for script injection, unsafe use of fork code, unpinned actions and excess permissions, ranked by who can exploit them.",
+        color: "#6366f1",
+        status: "live",
+        source: "Static analysis (nothing is run)",
+        path: "/workflows",
+    },
+    {
         id: "ctwatch",
         icon: "📜",
         name: "Certificate Watch",

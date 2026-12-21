@@ -2,7 +2,35 @@
 
 What each branch changed, how it was checked, and what was not checked. Newest first.
 
-## `feat/command-check` (builds on PR #9; local, not pushed)
+## `feat/workflow-audit` (builds on PR #10; local, not pushed)
+
+### 1. Changes
+- **Workflow Audit** page (`/workflows`, `POST /workflow/audit`): checks GitHub Actions workflows from a public repository, uploaded files or pasted text. The browser reads public repositories directly from GitHub, so the server fetches nothing. Files are parsed, never run or stored.
+- `core/wfaudit.py`: script injection, fork code checked out in privileged runs, checkout's fork guard switched off, unpinned actions and containers, token permissions, `secrets: inherit`, spoofable bot checks, insecure commands, self-hosted runners on pull requests, tokens uploaded in artifacts. Each finding gives file, line, reason and fix.
+- Severity follows who can exploit the problem. Text an outsider writes is high on events that run with secrets (`issue_comment`, `pull_request_target`), medium on `pull_request`, and `inputs.*` is low because only people with write access set it. An `if:` guard or a job with no secrets and a read-only token lowers it one level each.
+- Knows the 2026 platform changes: which `actions/checkout` releases refuse fork code (read from each release tag), and the `$/` same-repository syntax.
+- New runtime dependency: `PyYAML`.
+
+### 2. Verification
+| Check | Result |
+|---|---|
+| Agreement with zizmor 1.33.1 on held-out repositories, scored once ([wfaudit-heldout](eval/wfaudit-heldout.md)) | 1,878 files, 169 repositories. Sentinel also had every zizmor finding for unpinned actions (5,193), token permissions (310), privileged triggers (271), `secrets: inherit` (74) and the fork-guard opt-out (10), and 5 of 6 bot checks |
+| Script injection, same run | 96 of zizmor's 332 (28.9%). On dev, the rest that were inspected were values only maintainers can set (`matrix.*`, branch names); zizmor rates these high, Sentinel leaves them out |
+| False positives found on dev and fixed before the held-out run | 244 `$/` references reported as unpinned; comparisons with a quoted string reported as injection |
+| Hostile input | Four files built to slow the parser each finish in about 2 seconds or less |
+| Backend tests | 364 passed, 1 skipped (62 new) |
+| Frontend tests | 81 passed (14 new) |
+| Browser | Example, live public repository, upload with one broken file, wrong file type, unknown repository, 375 px width |
+
+### 3. Not verified / limitations
+- zizmor is a reference, not ground truth: these are agreement rates, not accuracy.
+- **The most serious rule has little real evidence.** Only 2 outsider-controlled injections turned up in 4,120 workflows from popular projects (1 per split), so its real-world detection rate is not measured; unit tests cover it.
+- Values passed between steps through outputs or `GITHUB_ENV` are not traced, nor are scripts and composite actions the workflow calls.
+- Repository settings (default token permissions, fork approval, event policies) are not visible in the files.
+- No known-vulnerable-action lookup and no check that a pinned SHA belongs to the action's repository.
+- GitHub allows 60 anonymous requests an hour per address; after that the page asks for pasted or uploaded files.
+
+## `feat/command-check` (builds on PR #9; PR #10)
 
 ### 1. Changes
 - **Command Check** page (`/cmdcheck`, `POST /cmd/check`): paste a command a web page, pop-up, call or message asked you to run (the ClickFix / fake-CAPTCHA attack) and see what it would do. Text only: the command is never run and nothing it names is fetched.

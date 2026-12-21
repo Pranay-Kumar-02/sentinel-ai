@@ -29,6 +29,8 @@ from routers.ctwatch import router as ctwatch_router
 app.include_router(ctwatch_router)
 from routers.cmdcheck import router as cmdcheck_router
 app.include_router(cmdcheck_router)
+from routers.wfaudit import router as wfaudit_router
+app.include_router(wfaudit_router)
 from routers.qr import router as qr_router
 from core.errors import public_error
 from core.uploads import EXTENSIONS, read_upload, sniff_type

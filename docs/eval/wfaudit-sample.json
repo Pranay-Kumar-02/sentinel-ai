@@ -1,0 +1,1361 @@
+{
+ "note": "Public repositories sampled by language and stars; no findings are listed per repository.",
+ "repos": [
+  {
+   "repo": "0xRadikal/Free-v2ray-Configs",
+   "commit": "d70f2fbf6072f58334b9014a2911282c92b670a0"
+  },
+  {
+   "repo": "0xShug0/audio.cpp",
+   "commit": "488cdc6f4b2e16ce01f000c5d93e717e70c0ff76"
+  },
+  {
+   "repo": "AIEraDev/Clypra",
+   "commit": "44cf52af97e7686ef46b6e49c7727136a6ffc500"
+  },
+  {
+   "repo": "AmintaCCCP/GithubStarsManager",
+   "commit": "b4b04e9d6c4348a0a59e9857eef1b410a1fe85ef"
+  },
+  {
+   "repo": "ArcadeData/arcadedb",
+   "commit": "472e4b4fa88dff310395300105213a84bc77c25e"
+  },
+  {
+   "repo": "Automattic/harper",
+   "commit": "a948815484edabca8392e41222eb16225950b04e"
+  },
+  {
+   "repo": "Automattic/wp-calypso",
+   "commit": "a662eea48ab89e898cafc67cefa82dc20d195146"
+  },
+  {
+   "repo": "AzuraCast/AzuraCast",
+   "commit": "65c40322ed4fbe65dea223065bef04a1e1fdca67"
+  },
+  {
+   "repo": "ChainSafe/lodestar",
+   "commit": "686f41e0db31b1e17cdf2948ff7fc451b82c1a23"
+  },
+  {
+   "repo": "ChurchCRM/CRM",
+   "commit": "e8f890c0dd90de68c6084c9802fb4eee23da7a59"
+  },
+  {
+   "repo": "CodebuffAI/freebuff",
+   "commit": "47ba2fa40702e5537e01d0447e23599971fb7ac0"
+  },
+  {
+   "repo": "Combodo/iTop",
+   "commit": "f5281a75268d16753b9670fea88ff82429c53371"
+  },
+  {
+   "repo": "Covex-Code/covex-neuron",
+   "commit": "a3967dd37eba8ce1a5a86a6dfa521a1211cd20be"
+  },
+  {
+   "repo": "CyberStrikeus/CyberStrike",
+   "commit": "a8a16f09951b714ec0a7c69dffd2bda9c1940ea6"
+  },
+  {
+   "repo": "DataDog/datadog-agent",
+   "commit": "d3c8f360ba40d782568a4e809f25f09eaf1a46f1"
+  },
+  {
+   "repo": "DataDog/integrations-core",
+   "commit": "44a86d17eca3b067a42ccdb20124cd85581a5a93"
+  },
+  {
+   "repo": "DeepanshuMishraa/leaf",
+   "commit": "0e4e865793c7d368a2bcc3e50361834e56ce228d"
+  },
+  {
+   "repo": "DefiLlama/DefiLlama-Adapters",
+   "commit": "ad1ba48a7025f3fa419ebf9a8dee061aaa3837b1"
+  },
+  {
+   "repo": "DependencyTrack/dependency-track",
+   "commit": "f1f870cf74524b276a677c8300a9b7dbf4a11e4b"
+  },
+  {
+   "repo": "DowneyRem/PixivSource",
+   "commit": "5c8e54558ac418d35da8afbfdead2f3446c19ba3"
+  },
+  {
+   "repo": "Droid-VM/DroidVM",
+   "commit": "006c694fa258a99fb63030392bdb490996d6b798"
+  },
+  {
+   "repo": "Farama-Foundation/Stable-Retro",
+   "commit": "61dede23b2a6667d7cd1ba4dc4704afdd1453706"
+  },
+  {
+   "repo": "FranciscoMoretti/chat-js",
+   "commit": "3891ea00a6c702e91834670f4dd0a157545bb412"
+  },
+  {
+   "repo": "FreeCAD/FreeCAD",
+   "commit": "5c554a4d98166ee75bc02c4bb77741e24651c342"
+  },
+  {
+   "repo": "FreshRSS/FreshRSS",
+   "commit": "8ea0b5661d48de6a57aeb1a362763a0a7f263129"
+  },
+  {
+   "repo": "GoogleChrome/lighthouse",
+   "commit": "8cf40aa5acb63476fca69dafa3b89244be8e732d"
+  },
+  {
+   "repo": "GoogleCloudPlatform/DataflowTemplates",
+   "commit": "7d935f5a1ea26c985516e4c6bc867eca1da5f4a8"
+  },
+  {
+   "repo": "GoogleCloudPlatform/cloud-sql-proxy",
+   "commit": "94809898c5c28c11fd982da1917a83c2d68a346d"
+  },
+  {
+   "repo": "GoogleCloudPlatform/k8s-config-connector",
+   "commit": "e10860ffbed48e865d8b3592f4850445c98e7a8d"
+  },
+  {
+   "repo": "HarleyCoops/Math-To-Manim",
+   "commit": "121600d0b3236bfc81f6dd791e2a1ea56eea08a2"
+  },
+  {
+   "repo": "HiveForensics-AI/knolo-core",
+   "commit": "386962ea771253944ed2f33ac99b098270770d76"
+  },
+  {
+   "repo": "JCTools/JCTools",
+   "commit": "2c43d97d8adfec0002c99e692367fd92a8bdb432"
+  },
+  {
+   "repo": "JabRef/jabref",
+   "commit": "6241b4f650d27681270c886e46ae5ed4ed98fe7d"
+  },
+  {
+   "repo": "Javis603/token-monitor",
+   "commit": "41fcf57b0060098265de1e70580b731956205af9"
+  },
+  {
+   "repo": "JetBrains/phpstorm-stubs",
+   "commit": "6e6e11eb8dd6c5640fdd18e7922ef71690e9c9d1"
+  },
+  {
+   "repo": "Kaos599/Maglev",
+   "commit": "7148be44ba77cec3b0fb4d9a60d6e3652b7a110d"
+  },
+  {
+   "repo": "KhronosGroup/glslang",
+   "commit": "58fad7613da453a9d0f0030bb10e53da27cf4b83"
+  },
+  {
+   "repo": "KiCad/kicad-source-mirror",
+   "commit": "6465562947f1b464a3acb96cc36cd35e9c4e0ab0"
+  },
+  {
+   "repo": "KittyCAD/modeling-app",
+   "commit": "fb64809f86de82504a021c26e6d98a16e0390e91"
+  },
+  {
+   "repo": "LimeSurvey/LimeSurvey",
+   "commit": "2e08f8625f0d6d1e05940113105c07c2a0090916"
+  },
+  {
+   "repo": "M66B/FairEmail",
+   "commit": "f4d5791c322b3a8cbaa0823b237286856a65c82f"
+  },
+  {
+   "repo": "MetaMask/eth-phishing-detect",
+   "commit": "6df4f26d7335751f7af2f0ff88a56f9cc7112ebb"
+  },
+  {
+   "repo": "NVIDIA-NeMo/Switchyard",
+   "commit": "e505bc6cf5667fd94b911219f22d2ccd93561e44"
+  },
+  {
+   "repo": "NVIDIA/TensorRT-LLM",
+   "commit": "b66fc5f7a43e9c77033cfce4efc535aacb411c9e"
+  },
+  {
+   "repo": "NVIDIA/hyperflare-inference",
+   "commit": "305cd673299074fcfa830d185961250421b11db8"
+  },
+  {
+   "repo": "NanmiCoder/cc-haha",
+   "commit": "a5013bca61c60fdf00b9c3acb8f207bdf3721a13"
+  },
+  {
+   "repo": "NodeBB/NodeBB",
+   "commit": "f6e09e0b23496201438046124cc963aea1ab9784"
+  },
+  {
+   "repo": "NuvioMedia/NuvioTVSmart",
+   "commit": "71ec177e1e6e9630f62b8c811ee06d70d4505867"
+  },
+  {
+   "repo": "ONEARMY/community-platform",
+   "commit": "fb62bee84c6f9086309567151e2663da5c2a980c"
+  },
+  {
+   "repo": "OpenNMS/opennms",
+   "commit": "c764e35890087a969650c8367eabc2ab7879c016"
+  },
+  {
+   "repo": "OpenWhispr/openwhispr",
+   "commit": "e1804eee1dedc606ce2dfae36a671a391ba2964b"
+  },
+  {
+   "repo": "OrcaSlicer/OrcaSlicer",
+   "commit": "1d1bfe6556a723bcdf4540a5dda4d7debb237a0c"
+  },
+  {
+   "repo": "OrchestratorInc/agent-orchestrator",
+   "commit": "3de35e8ca8e0131285464588284d1b77ab3d7632"
+  },
+  {
+   "repo": "OverkillLabs3/driveclub-recomp",
+   "commit": "b1656020c4358c20df0e316c906c25cd493c2921"
+  },
+  {
+   "repo": "PHP-CS-Fixer/PHP-CS-Fixer",
+   "commit": "a5cbae2c1f583a1fcaabb911edc43f4049705cd8"
+  },
+  {
+   "repo": "Pal-AI-Lab/Coopanion",
+   "commit": "8a05c0b173c9055d7b5507db2a9ca9993c0404bd"
+  },
+  {
+   "repo": "Parcha-ai/agentrun",
+   "commit": "cd136a4d7a7ac086f483bfe51ea5834f14380424"
+  },
+  {
+   "repo": "PostHog/posthog.com",
+   "commit": "1486f5e49ada7d37e90a2709a5aa0a2ec4f058ba"
+  },
+  {
+   "repo": "PrefectHQ/prefect",
+   "commit": "c80b501024d6b5353b851d0772b4a9f02b386c06"
+  },
+  {
+   "repo": "PrimeIntellect-ai/prime-agent",
+   "commit": "b386e18e8d4f3e261cdee2a0d4790a2eceaee0cd"
+  },
+  {
+   "repo": "RunMaestro/Maestro",
+   "commit": "df278a96e567ccc7ba4499ed77a76f7b6fb02233"
+  },
+  {
+   "repo": "Speicherstadt/haben",
+   "commit": "210835273c5a89dd2699a7434e209d596af31fc5"
+  },
+  {
+   "repo": "StarRocks/starrocks",
+   "commit": "f7b5c2c83363efcd3ae4a46d0150ccf23af3de23"
+  },
+  {
+   "repo": "Supprise0901/TVBox_live",
+   "commit": "7453a7fd3a796e6e49b72430e3c15c95ed6bfdef"
+  },
+  {
+   "repo": "ThinkFlowLab/OpenDirector",
+   "commit": "0263abb72502fa14e6e1cc4cab0a1bdda67cc5ae"
+  },
+  {
+   "repo": "ThirteenAG/WidescreenFixesPack",
+   "commit": "fec91cb459629344292553913383f8b439b11a45"
+  },
+  {
+   "repo": "Warzone2100/warzone2100",
+   "commit": "2775af08a2232b5af6ac876432b4eb19ebb971b5"
+  },
+  {
+   "repo": "Yu-tao-Li/dsh-computer-use-win",
+   "commit": "b93445d7dedca1771f0e087f282fdd20b3a49628"
+  },
+  {
+   "repo": "acepanel/panel",
+   "commit": "fdc256c86da6c292b43c7cfcd8e04ff0624c1b35"
+  },
+  {
+   "repo": "agentrq/agentrq",
+   "commit": "17913a54b2546565adcba479cf94e02d003a9156"
+  },
+  {
+   "repo": "ai-openshell/openshell",
+   "commit": "42b1311aa7db1081f30c472ef20b45655bbbdecd"
+  },
+  {
+   "repo": "aio-libs/aiohttp",
+   "commit": "608d002cfedf12cb9a99b0bc5bba9d67351adb5e"
+  },
+  {
+   "repo": "alan-turing-institute/CleverCSV",
+   "commit": "3ecb208cbfae2c17248e1b21b9ac037e977c25da"
+  },
+  {
+   "repo": "aleo-labs-protocol/leo",
+   "commit": "cc7c3862d2f3475c80e41a6fc6143f3ec836e0e9"
+  },
+  {
+   "repo": "amnezia-vpn/amnezia-client",
+   "commit": "bfe18931845e33e8533f68b2cec8d95a289eff53"
+  },
+  {
+   "repo": "anefzaoui/misterdownloadmanager",
+   "commit": "0696983111200269ec6739e746568e5cf1d18c92"
+  },
+  {
+   "repo": "anomalyco/darkline",
+   "commit": "2ff8d35747ea4c3ea177cb818211777e6fc256bf"
+  },
+  {
+   "repo": "anomalyco/rune",
+   "commit": "453b26e36ad9867f41e331c48e01ae08ee05e45d"
+  },
+  {
+   "repo": "anywhere-labs/Agents-Anywhere",
+   "commit": "8549b0b45aae4ff1d61114efe04d53164bbea64c"
+  },
+  {
+   "repo": "apache/accumulo",
+   "commit": "85f69295f005174c201dbfda2544208693669ffb"
+  },
+  {
+   "repo": "apache/arrow-rs",
+   "commit": "83111fa269e836c7038f08f4cd61af40513e44ac"
+  },
+  {
+   "repo": "apache/artemis",
+   "commit": "a4373c62e698757b219a9e37dfe28704bbdd21fa"
+  },
+  {
+   "repo": "apache/flink",
+   "commit": "b8fbc86c602802e92a791d2302bd96f6cbf7c5ae"
+  },
+  {
+   "repo": "apache/kafka",
+   "commit": "04d969646458b56deec9e4918aef4c071743f5ac"
+  },
+  {
+   "repo": "apache/netbeans",
+   "commit": "c8b5ec54ea7d9ad506c6bfe06eb35d3028b4f529"
+  },
+  {
+   "repo": "apache/shardingsphere",
+   "commit": "cdf9e0b2a1e80bd521b0e2cce1b8f733fb1d6ae7"
+  },
+  {
+   "repo": "apple/servicetalk",
+   "commit": "4d73147c741c099cbfe13770fd9f1fc0b5bec507"
+  },
+  {
+   "repo": "archestra-ai/archestra",
+   "commit": "2ea1581ac5bfd33bcb38869cb012a7a2ef18763e"
+  },
+  {
+   "repo": "artokun/comfyui-mcp",
+   "commit": "1ad625f8387f19ab83ee29b9921e3b1e7d4e329c"
+  },
+  {
+   "repo": "atuinsh/atuin",
+   "commit": "9727a4e40913810b6d65b05c37d3e6943302e1ed"
+  },
+  {
+   "repo": "austintoddj/canvas",
+   "commit": "470f48b9114837ca934d5990381e8295a30091bb"
+  },
+  {
+   "repo": "authelia/authelia",
+   "commit": "3c8039c39b7f30889301cddf27edf07a0967bf9b"
+  },
+  {
+   "repo": "autobrr/autobrr",
+   "commit": "f3175663f87ba8c7706455904fb77ca8e48b8c29"
+  },
+  {
+   "repo": "awesome-dsh-plugin/awesome-dsh-plugin",
+   "commit": "51a53d9ab031f98e8da005b2b07753c423a108b0"
+  },
+  {
+   "repo": "aws-powertools/powertools-lambda-python",
+   "commit": "d67276570287b0698694668e27b61864a9388967"
+  },
+  {
+   "repo": "aws/aws-sdk-go-v2",
+   "commit": "7ecd099adaf739e75ce06048ebc1e87ef2793e2a"
+  },
+  {
+   "repo": "aws/aws-sdk-js-v3",
+   "commit": "9825f5b998ddf4c934891addafa2192eada59e59"
+  },
+  {
+   "repo": "backnotprop/plannotator",
+   "commit": "882001d6fb57369a206b6f5c23dffaae67e17dbf"
+  },
+  {
+   "repo": "backstage/backstage",
+   "commit": "038e3c0a9156cefbacd26acf978a181d5784d4a4"
+  },
+  {
+   "repo": "bagisto/bagisto",
+   "commit": "6e21ae466be86e2517c55890804c9f1608e5a8a2"
+  },
+  {
+   "repo": "bazelbuild/bazel",
+   "commit": "19a7ca7049515bb393ec605df9e18ee672d4d65e"
+  },
+  {
+   "repo": "berylliumsec/nebula",
+   "commit": "e38d3f90a7217c792663a983246471380cc10ca3"
+  },
+  {
+   "repo": "block/buzz",
+   "commit": "a65636f89c90d4beab8c349cac05223116cb9d8b"
+  },
+  {
+   "repo": "bludit/bludit",
+   "commit": "8225c47fe40fcba79e782a389db235d3616e13c5"
+  },
+  {
+   "repo": "bochs-emu/Bochs",
+   "commit": "cd8828ff9a2d9c0cc35075aba8ac53a9029cce72"
+  },
+  {
+   "repo": "brave/adblock-rust",
+   "commit": "f14703e3ceaadf340c6e7f5cbe2c4630f2d48de3"
+  },
+  {
+   "repo": "brave/brave-core",
+   "commit": "ab2420750d56518de88948d4673465f65566225a"
+  },
+  {
+   "repo": "briannesbitt/Carbon",
+   "commit": "7b6f007c32b620312e9c261dc6f89e23787c9160"
+  },
+  {
+   "repo": "bytechefhq/bytechef",
+   "commit": "c47d611eef49ea1b3d78242d7d6c9d1c29852eef"
+  },
+  {
+   "repo": "camunda/camunda",
+   "commit": "40752d9a0e36ac48d1538dd2bb3e776f066f2252"
+  },
+  {
+   "repo": "canonical/lxd",
+   "commit": "aab179711dbc4ab6c3ad58e5522067d603b4e21a"
+  },
+  {
+   "repo": "category-labs/monad",
+   "commit": "ef1007829105a7d99181a36b4e8c67923527843a"
+  },
+  {
+   "repo": "ceph/ceph",
+   "commit": "5c4b0b54d0e6ff7ac61b284cb9ce7d0d7ef7151a"
+  },
+  {
+   "repo": "chamilo/chamilo-lms",
+   "commit": "28e80d1e4035aa5a7bd7ab24e735fb4c9f4bdb64"
+  },
+  {
+   "repo": "chattocorp/chatto",
+   "commit": "e8aa91e3fcebdfae8e454cf3b507134e4ba584bf"
+  },
+  {
+   "repo": "chrisbanes/skills",
+   "commit": "23921ab5d72d67cb1d9e4c05bb92c16ac302c52e"
+  },
+  {
+   "repo": "clojurenative/clojurenative",
+   "commit": "66905d60d3777dc34d1bb561c7ed594857ed83c7"
+  },
+  {
+   "repo": "cloudposse/atmos",
+   "commit": "c3b0bd61935a3595063636b9f7a38fbcf3d9fba0"
+  },
+  {
+   "repo": "codepawl/crucible",
+   "commit": "f98659d199fb9293f8b06e6b1c119b6be80eab96"
+  },
+  {
+   "repo": "comet-ml/opik",
+   "commit": "4fe67c920a63ac1415b1b1511528dcd72bd27e3c"
+  },
+  {
+   "repo": "craftcms/cms",
+   "commit": "f9486cb0ba89c291a805d427b196e1a52b1b569e"
+  },
+  {
+   "repo": "crate/crate",
+   "commit": "9c3bcc83c83d9efb801925308759fc1b76289606"
+  },
+  {
+   "repo": "cube-js/cube",
+   "commit": "5b7515935a93f263f9709505c4a49e4fc9000ed7"
+  },
+  {
+   "repo": "cycle/orm",
+   "commit": "6bdb75e4a7ed5de7180e67cbb3e023464cbff0e8"
+  },
+  {
+   "repo": "daedlock/hyperbox",
+   "commit": "4be2a180db2e9c32a527aea0469ca9443943fd29"
+  },
+  {
+   "repo": "dagger/dagger",
+   "commit": "fdc58037bbb4d5e647b2b3ef180355209be00e0e"
+  },
+  {
+   "repo": "danieldaeschle/rusty-teams",
+   "commit": "3ffd87dbc65c9b4443c3cbb73bc1fbe0ef62fa46"
+  },
+  {
+   "repo": "dapr/dapr",
+   "commit": "e3e7e58cd19b0c503de98e25eaf318d2b923b1e5"
+  },
+  {
+   "repo": "dimensionalOS/dimos",
+   "commit": "3ce01905e9267deae303c0253c09f1e000dbf6b4"
+  },
+  {
+   "repo": "doctrine/mongodb-odm",
+   "commit": "15b3aae29c1680b5fab81773bea8506b54369acd"
+  },
+  {
+   "repo": "dynamiq-ai/dynamiq",
+   "commit": "1c2229514f94fa1cbf481ded17dbbb3a977d999b"
+  },
+  {
+   "repo": "eclipse-openj9/openj9",
+   "commit": "33d0e3ab0211233a7b0b0147aeb776a8f314c3c6"
+  },
+  {
+   "repo": "eclipse-sumo/sumo",
+   "commit": "d1b5955381f17f0c9fe452aa1ee11f631dc6dbee"
+  },
+  {
+   "repo": "elastic/logstash",
+   "commit": "8be9fa8954fd5514f1792cb7f45a54e7fa130764"
+  },
+  {
+   "repo": "elviscjn-cjn/antigravity-context-viewer",
+   "commit": "e5433bb37b62b450d0e22f4afd715edcd06d2897"
+  },
+  {
+   "repo": "emoncms/emoncms",
+   "commit": "6b9f65495a16066a7c741bce278ec239686ec583"
+  },
+  {
+   "repo": "erkamyaman/unslop-anything",
+   "commit": "59542e4c3e3f177c815a2c85aa0f95cf3276e09f"
+  },
+  {
+   "repo": "ersinkoc/phonebox",
+   "commit": "1931ea63b8f81ed81012e3f701116aea16961d97"
+  },
+  {
+   "repo": "esphome/esphome",
+   "commit": "095b3b4e9071fe32f14dfe96df0625263c890e2b"
+  },
+  {
+   "repo": "espocrm/espocrm",
+   "commit": "a42adc8a80d463df1783e99ecb0b8877b2240dba"
+  },
+  {
+   "repo": "eugenioenko/ttt",
+   "commit": "4572eeda8a321410eafea32b213397a6756ea951"
+  },
+  {
+   "repo": "experientiallabs/experiential",
+   "commit": "0c14d508d4c9ccd882acb6368fdff2e51bba2b4c"
+  },
+  {
+   "repo": "filamentphp/filament",
+   "commit": "0ddd4610fa2211c8ac1e1b431c91e2da6b4f694a"
+  },
+  {
+   "repo": "firefly-iii/firefly-iii",
+   "commit": "0c0fd18ba9ebe6d32bff54971aa283d72324df7e"
+  },
+  {
+   "repo": "floci-io/floci",
+   "commit": "f413c9ed8dbcfdb9eacd745e87d72b52db98540c"
+  },
+  {
+   "repo": "formbricks/formbricks",
+   "commit": "b4106017ea40c98a674a029388e7642f42c30006"
+  },
+  {
+   "repo": "frappe/crm",
+   "commit": "446f880a86619b052a14cbd4cf3c08b1e3b1381b"
+  },
+  {
+   "repo": "frenck/spook",
+   "commit": "989c1a3ed80cce5106b46ed26b4b4d746e6b0125"
+  },
+  {
+   "repo": "future-agi/future-agi",
+   "commit": "b3bd5403426b21f808efee6eaf65b8e034c4b75a"
+  },
+  {
+   "repo": "gardener/gardener",
+   "commit": "2a9aa4d51c59d8aa05b440f8bcab5160b02f23b0"
+  },
+  {
+   "repo": "garrytan/gbrain",
+   "commit": "a4de1ced0d4a0dc05c35766295fedfce4edaab7e"
+  },
+  {
+   "repo": "gastownhall/beads",
+   "commit": "d021f43ba033056bf87a02768f85747f418f96b8"
+  },
+  {
+   "repo": "getgrav/grav",
+   "commit": "b28fc60d6197dc62c92c2274e3490c37a05e200b"
+  },
+  {
+   "repo": "getpaseo/paseo",
+   "commit": "5a8c7a787971ab709c858a10d5863a02aab53c31"
+  },
+  {
+   "repo": "github/github-mcp-server",
+   "commit": "df181e566bda578db905b26aeac2d43dd87a5061"
+  },
+  {
+   "repo": "githubnext/projections",
+   "commit": "1657c3dc2f8a85559895a319e2815bd44bd1a3a2"
+  },
+  {
+   "repo": "gmh5225/awesome-game-security",
+   "commit": "0f3eec8acc7280506138b98e0fb20c83193d7ca6"
+  },
+  {
+   "repo": "golangci/golangci-lint",
+   "commit": "4f15f790196e0ed2f78472432fa04f92f60b74f5"
+  },
+  {
+   "repo": "google-ai-edge/LiteRT",
+   "commit": "f5d4c0d453d2fc0583fee5f4d9b555584a36d033"
+  },
+  {
+   "repo": "google/guice",
+   "commit": "ec42dff0e8d2014fd17a4345f5f57182083afb15"
+  },
+  {
+   "repo": "google/j2cl",
+   "commit": "bd7725fb449e2eeb9332e41e9ce2ab0bf819a350"
+  },
+  {
+   "repo": "google/volley",
+   "commit": "459bcec1c2db4440854fdebfc0967808dc64b328"
+  },
+  {
+   "repo": "googleapis/mcp-toolbox",
+   "commit": "f3baffc6ce99a5365405b20d123804e4654fea4e"
+  },
+  {
+   "repo": "gotempsh/temps",
+   "commit": "c9aeb742d16d89beda52a2c2b6c941550005e17f"
+  },
+  {
+   "repo": "gptme/gptme",
+   "commit": "132a7b8f3974ead40db627d449115a45ad98dfa5"
+  },
+  {
+   "repo": "grizzlypeak3d/DJV",
+   "commit": "7c8ca0146ebaf32b39f2f304725e0499b6ce6853"
+  },
+  {
+   "repo": "grokability/snipe-it",
+   "commit": "8593df3a7e6955cac1b47fce1833e568c68d1113"
+  },
+  {
+   "repo": "h2database/h2database",
+   "commit": "79e09b6a7636a31c7366cefdc86d6b8eb6428144"
+  },
+  {
+   "repo": "haierkeys/obsidian-fast-note-sync",
+   "commit": "4b7e336167645f94a2418a1dc18d2147a4e14820"
+  },
+  {
+   "repo": "hashgraph-online/hol-guard",
+   "commit": "1d05596037a3e2a0de6f584b217d2d2acb0d1e0c"
+  },
+  {
+   "repo": "hkdb/aerion",
+   "commit": "3132e0a3d6a56676440e35710e8eae9f42b67fff"
+  },
+  {
+   "repo": "hkjarral/AVA-AI-Voice-Agent-for-Asterisk",
+   "commit": "b83e3806d78049889509c18fb3bb654eb23674c6"
+  },
+  {
+   "repo": "horizon-rust/horizon",
+   "commit": "3df82b00f16b82f95f722325562ca14503b7c034"
+  },
+  {
+   "repo": "horsicq/Detect-It-Easy",
+   "commit": "dae2aa70620baff93f75e6657437e30172368e33"
+  },
+  {
+   "repo": "hydralauncher/hydra",
+   "commit": "c41358a91dcca7d826404c570f15f5138e2fbcec"
+  },
+  {
+   "repo": "idno/idno",
+   "commit": "5512ef914fac026016e57610cc94d976e65577c2"
+  },
+  {
+   "repo": "ihhub/fheroes2",
+   "commit": "6d8fbcea2a26b9960540ed03034206b42e20bfb7"
+  },
+  {
+   "repo": "indexable-inc/blaze",
+   "commit": "78201beda3bf7d0f246b72d64162444693095d5a"
+  },
+  {
+   "repo": "jmfederico/pi-web",
+   "commit": "514a3e2bec9c5a6209d87242415755def8dceda5"
+  },
+  {
+   "repo": "jsdoc/jsdoc",
+   "commit": "58020035074e0d16d4668073ee1592e277d89205"
+  },
+  {
+   "repo": "jspecify/jspecify",
+   "commit": "6239e752d52ac9a5c9e140e0de66b3a710b36ae9"
+  },
+  {
+   "repo": "kagent-dev/kagent",
+   "commit": "db28452a22b9fb22e23d4618d1e8337e9694f768"
+  },
+  {
+   "repo": "keploy/keploy",
+   "commit": "a238cd1dfd2fa1d0f52c1cb67fb03fa74b844d55"
+  },
+  {
+   "repo": "kernel/kernel-images",
+   "commit": "af8c130266a8da9436ab28e700e3899c5a0f543e"
+  },
+  {
+   "repo": "kestra-io/kestra",
+   "commit": "ffa3283251a170acdbece8199e30ea074346ae9f"
+  },
+  {
+   "repo": "kevoreilly/CAPEv2",
+   "commit": "3e0df8a1e97a0160a0df123922e62550a7c8200b"
+  },
+  {
+   "repo": "keycloak/keycloak",
+   "commit": "f88f0ab26a87db708cde54db7ebe341672fbec37"
+  },
+  {
+   "repo": "kody-hq/kody",
+   "commit": "76f7738d5be3ca9cff663e1df0e356663fc44274"
+  },
+  {
+   "repo": "koel/koel",
+   "commit": "daaaeb3ae088d6ef664e6a2b3578f6126983e8da"
+  },
+  {
+   "repo": "kopia/kopia",
+   "commit": "010d708046404ff8be550d2feb046cd69b846cad"
+  },
+  {
+   "repo": "kube-vip/kube-vip",
+   "commit": "53f2a5cc3def017970685a5969e5d6c3495435da"
+  },
+  {
+   "repo": "kubeflow/pipelines",
+   "commit": "1cf83c9216f8fb0fa8007ade9abea86ce9b6e8dc"
+  },
+  {
+   "repo": "kubernetes-sigs/aws-ebs-csi-driver",
+   "commit": "2011d4996089fb64eba60cf573d1553ac8b90ba1"
+  },
+  {
+   "repo": "lancedb/lancedb",
+   "commit": "54035aabe9f08783148d9b4893c6367e2c79d26e"
+  },
+  {
+   "repo": "langchain-ai/langgraphjs",
+   "commit": "9ff353a70d87221e06647253495a50aeeac32f89"
+  },
+  {
+   "repo": "lapce/floem",
+   "commit": "4db93c34491f384230da06e700b93bb00339f798"
+  },
+  {
+   "repo": "laravel/ai",
+   "commit": "75824f01a3061ebe35a54b9662aab3fb0f09fd51"
+  },
+  {
+   "repo": "laravel/framework",
+   "commit": "09afe3a063cc5f0aa5607c94329f9a8369859e77"
+  },
+  {
+   "repo": "laravel/octane",
+   "commit": "03355ef1e5823da5581c86ed3537442cc7ce15de"
+  },
+  {
+   "repo": "laravel/passport",
+   "commit": "1b2d0a9da8e8fd2ef6d0b2485300f2c387492d26"
+  },
+  {
+   "repo": "laravel/rust-framework",
+   "commit": "93222d0fd750dd8ee8f70b216fc0e07d583c8ac7"
+  },
+  {
+   "repo": "latent-spaces/brag",
+   "commit": "51a7c5adb8d8dbd766882b12aa35dd167dfa358f"
+  },
+  {
+   "repo": "learningequality/kolibri",
+   "commit": "4f33b8f6d5208dc6991c2957e22dc6aefdb9bc4e"
+  },
+  {
+   "repo": "lexmount/moli",
+   "commit": "f392705b9423496a7f649905264de8e864ba81bc"
+  },
+  {
+   "repo": "lfortran/lfortran",
+   "commit": "1ff6049ec92eb6b92ad03a0cf2188303b7a06a59"
+  },
+  {
+   "repo": "lingdojo/kana-dojo",
+   "commit": "35e7054ca2cff7d0ed096767adbef1cf7e4c2b2a"
+  },
+  {
+   "repo": "livekit/agents",
+   "commit": "5ab3ae47d186699a699184fe560297fcb497709f"
+  },
+  {
+   "repo": "lucasb-eyer/go-colorful",
+   "commit": "d27a94fdc78955740802315bd28ac620a3b7f4b0"
+  },
+  {
+   "repo": "lumapu/ahoy",
+   "commit": "43a9d45b56faad66bba190e457e307d312c681f7"
+  },
+  {
+   "repo": "lunarphp/lunar",
+   "commit": "18bbf02d28c99e20b3258a4083747adfb378dacb"
+  },
+  {
+   "repo": "mahdibland/V2RayAggregator",
+   "commit": "da2b73b1b25a61894c2eaf63dd03b74fb9b8918a"
+  },
+  {
+   "repo": "marko-js/marko",
+   "commit": "b5f4fa71f45c333b6626e407d4e079a990812d98"
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "commit": "46b9958cef06d885b8c430a23fb18f169865fa8b"
+  },
+  {
+   "repo": "mattermost/mattermost",
+   "commit": "54cf9d54eb240302f4cf9798fb2c109addd8433b"
+  },
+  {
+   "repo": "memgraph/memgraph",
+   "commit": "baee596294587a3b43dd2f9e6a0ab99190afbcd7"
+  },
+  {
+   "repo": "meodai/color-names",
+   "commit": "2c8d12fb0235b2d1ebdece8121667712e8094f2b"
+  },
+  {
+   "repo": "meshery/meshery",
+   "commit": "e85687399e4af8901975116987c28b6201ad20ae"
+  },
+  {
+   "repo": "meta-pytorch/attention-gym",
+   "commit": "cd30409e1ee26fee4528227fe9fccadaff0605f0"
+  },
+  {
+   "repo": "meta/ThreatExchange",
+   "commit": "c2e8e3a94a8af383ed2eece6b24db2fbb973858b"
+  },
+  {
+   "repo": "meta/astryx",
+   "commit": "2904e77a108177f5d0d9df7ec4fa4b5ff24497de"
+  },
+  {
+   "repo": "meta/fboss",
+   "commit": "f610b4ada8b64a488b01bf4964db4f86581c730f"
+  },
+  {
+   "repo": "meta/folly",
+   "commit": "56cde309063399c63f33567e36f43292217869b4"
+  },
+  {
+   "repo": "microsoft/WSL",
+   "commit": "83e201c4c7871283e17a4a9ecbac17c8ac7dd1fb"
+  },
+  {
+   "repo": "miroslavpejic85/mirotalk",
+   "commit": "2e20530619d91a207ee2b1a4147dd3be9b00e715"
+  },
+  {
+   "repo": "monicahq/monica",
+   "commit": "55c2b22257905d1e8d7af66663e80c5b744372ed"
+  },
+  {
+   "repo": "moonlight-stream/moonlight-qt",
+   "commit": "8c211731d176cc10226612e96d7a951b45f2f975"
+  },
+  {
+   "repo": "mozilla-firefox/firefox",
+   "commit": "0eccab2387eb72369ff2991886bcde249864aa12"
+  },
+  {
+   "repo": "mrusse/soularr",
+   "commit": "4c80ecd4c7a82c63eda70a735fc639b81bcf72db"
+  },
+  {
+   "repo": "music-assistant/server",
+   "commit": "99e5f977b6d87f97680c67f53e9f9231255e5c15"
+  },
+  {
+   "repo": "navidrome/navidrome",
+   "commit": "39962aa147798e3221c55377931662636947ccdf"
+  },
+  {
+   "repo": "neomjs/neo",
+   "commit": "323792b052aedcadca8016ae5b52912b0b947638"
+  },
+  {
+   "repo": "nesquena/hermes-webui",
+   "commit": "abf27bf75161a79637503363bc3ce1981ad80b43"
+  },
+  {
+   "repo": "netbirdio/netbird",
+   "commit": "1f9250ec00742da4331b389ec6f4b6b813931977"
+  },
+  {
+   "repo": "netty/netty",
+   "commit": "f2888510626f83f03334d2f84f63f8c02ecc279c"
+  },
+  {
+   "repo": "networkx/networkx",
+   "commit": "576e37e49254234dd1b088cdc100e39de0b5707e"
+  },
+  {
+   "repo": "newrelic/node-newrelic",
+   "commit": "87136bc8c74a55b6f27b43da3f091b984b33bbd6"
+  },
+  {
+   "repo": "nextcloud/server",
+   "commit": "71ab362d170bd08a58bb319641cc975367d4c7ec"
+  },
+  {
+   "repo": "nidium/Nidium",
+   "commit": "bc64e046fe83bee7129096feafb43742a6cd608f"
+  },
+  {
+   "repo": "nimbra-mail/desktop",
+   "commit": "51d379ffba7079771da19f0014be22b8a7506332"
+  },
+  {
+   "repo": "nsgo-dev/nsgo",
+   "commit": "57502f38bf420ce0c7ee0db419b740bea684d2f3"
+  },
+  {
+   "repo": "nyllon-software/ember",
+   "commit": "e4b879f5259fdafdb7ba602c8644c31009db3e03"
+  },
+  {
+   "repo": "olekukonko/tablewriter",
+   "commit": "19e91c3258f1796a17325b2cd6b841acad9d83b2"
+  },
+  {
+   "repo": "olric-data/olric",
+   "commit": "f38ce84e1c82746a8e336469a88b44bbb7340660"
+  },
+  {
+   "repo": "onyx-dot-app/onyx",
+   "commit": "8bf50a003479c1302ba6bf520d9f77288dbb4212"
+  },
+  {
+   "repo": "open-inspect/background-agents",
+   "commit": "c529466b28775b9d21c915f8521999a9fcad4096"
+  },
+  {
+   "repo": "open-metadata/OpenMetadata",
+   "commit": "650f0ec99906b6fa464cad8af71bbc5efae91ca3"
+  },
+  {
+   "repo": "open-policy-agent/gatekeeper",
+   "commit": "324164d6728ef8d50a63f732c06bd612f13046fc"
+  },
+  {
+   "repo": "open-telemetry/opentelemetry-js",
+   "commit": "a87d84147cf5f66c6a9155ff73f0aa594f73388f"
+  },
+  {
+   "repo": "openai-php/laravel",
+   "commit": "f1ce75b4039258f18064a5d71b10bdf79db92d80"
+  },
+  {
+   "repo": "openai/openai-python",
+   "commit": "2bdd5f620922cc96a54fd478bc6730db1496d8eb"
+  },
+  {
+   "repo": "openbot-hub/openbot",
+   "commit": "ad4181e45d345cece8c1e597a6a328e3a0859ca0"
+  },
+  {
+   "repo": "openeverest/openeverest",
+   "commit": "e5b5f748ef730d639d7c6412f1d98063081b15e3"
+  },
+  {
+   "repo": "openfheorg/openfhe-development",
+   "commit": "f87b626a1445a139638313d32c58deedc9f0ee42"
+  },
+  {
+   "repo": "opengeos/RustGIS",
+   "commit": "143e916b667f8c49f614f86204360d83e338fac5"
+  },
+  {
+   "repo": "openrewrite/rewrite",
+   "commit": "4a710c59966ea798c67ed1c1b78ec6993e870cfb"
+  },
+  {
+   "repo": "openrundev/openrun",
+   "commit": "927c7264722b95c763c4b4b335e5f3315cb30b2b"
+  },
+  {
+   "repo": "openrung/openrung",
+   "commit": "4b8235bb321e1736a7c8f1d4e1a10d40a477c8b0"
+  },
+  {
+   "repo": "opensec-git/Pi-Bolt",
+   "commit": "fb23d2b44a415da6e9a5db209ef2db5ccd0578f8"
+  },
+  {
+   "repo": "optiscaler/OptiScaler",
+   "commit": "b1efe62b1736bd00707a8c732ef145335a3da62a"
+  },
+  {
+   "repo": "organicmaps/organicmaps",
+   "commit": "9ed81ee277ec81e42d839bf26099a5477c874743"
+  },
+  {
+   "repo": "pg-sharding/spqr",
+   "commit": "8748c86c70775772516859de243ef360593962e5"
+  },
+  {
+   "repo": "phpDocumentor/phpDocumentor",
+   "commit": "4ad138c8edf5f545764dd3b0e8aec99242717888"
+  },
+  {
+   "repo": "phpstan/phpstan",
+   "commit": "6fc7e3f204585fbd35bdddc604e0afb68d067be4"
+  },
+  {
+   "repo": "pimcore/pimcore",
+   "commit": "3416dce6aeb13d2dd2ba8d780ed037b54444c2ea"
+  },
+  {
+   "repo": "plabayo/rama",
+   "commit": "3db0b37eb867be2c2ffade2dd291eaef286f884a"
+  },
+  {
+   "repo": "plotly/plotly.js",
+   "commit": "6b78bcc5416be835c4a3af896216d50e0462425d"
+  },
+  {
+   "repo": "posit-dev/positron",
+   "commit": "d9cb1fecd23646a698076515e3a42e27bf35a080"
+  },
+  {
+   "repo": "projectdiscovery/alterx",
+   "commit": "9d51ec537e6f07515446df0f4d231a88b446796a"
+  },
+  {
+   "repo": "promptfoo/promptfoo",
+   "commit": "f248b59b641d350a86b1776a40d4e01a9b8ec395"
+  },
+  {
+   "repo": "prowler-cloud/prowler",
+   "commit": "12cff743e8bf779d25098d0263caeccd5f9b6d5a"
+  },
+  {
+   "repo": "psygreg/linuxtoys",
+   "commit": "422579e6a4695ffdf798c16eb143cbc1e70e394e"
+  },
+  {
+   "repo": "pulsar-edit/pulsar",
+   "commit": "79e4f1ec421aff1e50f8bdf26a956b201c41bc43"
+  },
+  {
+   "repo": "pybind/pybind11",
+   "commit": "47dfc7816029a43766445ffc2852874c3a8801cc"
+  },
+  {
+   "repo": "pydantic/pydantic-ai",
+   "commit": "16bb0836143f16fd3b8b8f7aef31eff4440189bd"
+  },
+  {
+   "repo": "qt/qtbase",
+   "commit": "73e0661c10bc0b3c25d6141112c213907ed98525"
+  },
+  {
+   "repo": "rabbitmq/rabbitmq-server",
+   "commit": "29ff01f3b357514852d5edfa0a413eb556c1fcb1"
+  },
+  {
+   "repo": "raine/workmux",
+   "commit": "879e1062f1a21c7a187a35cf611f6804f87885d5"
+  },
+  {
+   "repo": "ramsey/collection",
+   "commit": "a325f47191df72e835af50851d6d03955a92cfc7"
+  },
+  {
+   "repo": "raullenchai/Rapid-MLX",
+   "commit": "313142c36b346f2aea5f5cd4fab1c11b8a42d222"
+  },
+  {
+   "repo": "reflex-dev/reflex",
+   "commit": "8ac7ead234d98eb4ce401c65d96bf2e7b5e04802"
+  },
+  {
+   "repo": "release-drafter/release-drafter",
+   "commit": "ba7c2b28362e76cba7475207792923bc3231c45a"
+  },
+  {
+   "repo": "remix-run/remix",
+   "commit": "893532ff917f35f282b32090a009430a83165317"
+  },
+  {
+   "repo": "renovatebot/renovate",
+   "commit": "4d4f000b4d8fd9360019acbd86129c8dc45ac87e"
+  },
+  {
+   "repo": "rive-app/rive-runtime",
+   "commit": "126c889d58a06351f49d927362e047e05ae9ea24"
+  },
+  {
+   "repo": "robertnisipeanu/mgu-store",
+   "commit": "77ea8ecbc8fdd1b8e121feb3bf4d09d7932cce9d"
+  },
+  {
+   "repo": "rokartur/rscode",
+   "commit": "f7c7b68ab9116e6e71cde2c417e337639d666c01"
+  },
+  {
+   "repo": "rome-os/rome",
+   "commit": "3b7041a822c97728c343515083fd8e86eaa1fad6"
+  },
+  {
+   "repo": "rommapp/romm",
+   "commit": "e84605eb687d90048f3d7137435cd6fd3f1bd1a8"
+  },
+  {
+   "repo": "rustyardorg/rustyard",
+   "commit": "aacc1a5bf7328bcad3cfad82a9eee9e6ea33c432"
+  },
+  {
+   "repo": "s1dashu/quiet-md",
+   "commit": "48a3fe8e976e745c87dbd0be4ff5342fa3b86838"
+  },
+  {
+   "repo": "seaweedfs/seaweedfs",
+   "commit": "7a34e950a81b435e5c37b6b36c14426b91107aca"
+  },
+  {
+   "repo": "sebastianbergmann/phpunit",
+   "commit": "1c4eeb49df73ee14224e2592de1463dd1b2c9339"
+  },
+  {
+   "repo": "securo-finance/securo",
+   "commit": "9a6f6b866f34f9327b36f65707549ad897ebcf16"
+  },
+  {
+   "repo": "serenedb/serenedb",
+   "commit": "741a70d808d40b87f5b6ea2e92259ce571579ed5"
+  },
+  {
+   "repo": "sgoudelis/ground-station",
+   "commit": "70f8930bff19ffc7016008e24333d0dfc063b0e5"
+  },
+  {
+   "repo": "shopware/shopware",
+   "commit": "c8de8ef2b5ad67c68b39a483c54806915824f27f"
+  },
+  {
+   "repo": "simple-statistics/simple-statistics",
+   "commit": "bfd6fa3680b27dd83c0a1beb4fc17aa1298f421f"
+  },
+  {
+   "repo": "skyhook-io/radar",
+   "commit": "79f6762330daeddd4bb67d891d38f5e4ca3a5093"
+  },
+  {
+   "repo": "slackapi/python-slack-sdk",
+   "commit": "19a736b905b03fe9878945fca68ad23886b39a8f"
+  },
+  {
+   "repo": "sonorahq/sonora",
+   "commit": "2d8197ba08653c25eca2b6aa5b1eb0c3da08d180"
+  },
+  {
+   "repo": "spring-cloud/spring-cloud-gateway",
+   "commit": "571d42a4bce26090b4e58a60e8e2b2245b20ca94"
+  },
+  {
+   "repo": "strelov1/freehire",
+   "commit": "69dc1cccc6f9ee04645e9f6a5d956a935c287752"
+  },
+  {
+   "repo": "sveltejs/kit",
+   "commit": "c44eb6ca8af5e80f4681bd7f8cd417e5600a8c92"
+  },
+  {
+   "repo": "sveltejs/vite-plugin-svelte",
+   "commit": "d53433cbeadcc0b14357ac8b033b1092db9d39ab"
+  },
+  {
+   "repo": "sveltia/sveltia-cms",
+   "commit": "f8a5269d8a885bef7ab7aeb1e236fe5cb436ef83"
+  },
+  {
+   "repo": "symfony/ai",
+   "commit": "1fb2e203b79e2362959334ecf7de80a8e3a015a3"
+  },
+  {
+   "repo": "taikoxyz/taiko-mono",
+   "commit": "25aa3c05a624ce606591663522e8eda2161c48a7"
+  },
+  {
+   "repo": "tailscale/tailscale-rs",
+   "commit": "6ccf3fcfe165f0edbef85a5c0a0a710a3956ce85"
+  },
+  {
+   "repo": "tangency-labs/solidcraft",
+   "commit": "75a885cfed9db1a3775320622175425a588d5440"
+  },
+  {
+   "repo": "telegramdesktop/tdesktop",
+   "commit": "84e9aba253d77a0db5bef6a09279dc71c17ae337"
+  },
+  {
+   "repo": "tensorflow/model-analysis",
+   "commit": "729368eb0f5f87a4922e3fe44e3851cc82f20f71"
+  },
+  {
+   "repo": "tiann/iDroid",
+   "commit": "b39c8ec716758af8b3411661f9b7532823b4cc27"
+  },
+  {
+   "repo": "tinygo-org/tinygo",
+   "commit": "3d313e4ab0efc0124ab3216a21bbad489bda39d3"
+  },
+  {
+   "repo": "topgrade-rs/topgrade",
+   "commit": "8f08ff608d141f233fe675b047a3a128443ca554"
+  },
+  {
+   "repo": "trezor/trezor-suite",
+   "commit": "92e1f7a64f0236062cdf75ad9497b7622212e1f3"
+  },
+  {
+   "repo": "trilinos/Trilinos",
+   "commit": "99f5785672a0bd2f7f4345460c875cf7d2d106fe"
+  },
+  {
+   "repo": "trinodb/trino",
+   "commit": "a0abd0e819a67bc5ce2aee8e7c2e1a39b61d9cc1"
+  },
+  {
+   "repo": "trufflesecurity/trufflehog",
+   "commit": "c2a9654866e33984fb2535df69f6a59494c3bbee"
+  },
+  {
+   "repo": "trycua/cua",
+   "commit": "d23ebaf9a718d4e6a72469753ab610ac933b03b8"
+  },
+  {
+   "repo": "trymirai/uzu",
+   "commit": "cce956fc21b9e40b1e31e7b992f70acdc42e8c18"
+  },
+  {
+   "repo": "typetools/checker-framework",
+   "commit": "abf7c4a083e51389df980d93bba7bde54134dedf"
+  },
+  {
+   "repo": "uber/h3-js",
+   "commit": "f9b535d1b292e8081faa083d51498f1a752506fa"
+  },
+  {
+   "repo": "uhop/stream-json",
+   "commit": "adb69c45c57a24faecac68c714712554883a3cc9"
+  },
+  {
+   "repo": "unitycatalog/unitycatalog",
+   "commit": "9be34e939f478d47c005890fb165dbb5d048b28e"
+  },
+  {
+   "repo": "velox-foundation/velox",
+   "commit": "f4b35f569c75015546d2c97841a89bdc3ac8da10"
+  },
+  {
+   "repo": "weavon/weavon",
+   "commit": "bd91cb31358635f7aa2d6550e9dc982fc2237a0b"
+  },
+  {
+   "repo": "wekan/wekan",
+   "commit": "50060735a631403ada4963457001c5760495def4"
+  },
+  {
+   "repo": "wevm/viem",
+   "commit": "136c163e5fbd7ece8faa10b640cb78154672a503"
+  },
+  {
+   "repo": "whisper-money/whisper-money",
+   "commit": "f02e480107989f26d7103c6bd4090f4403a05a61"
+  },
+  {
+   "repo": "wp-graphql/wp-graphql",
+   "commit": "f337ab5a5b91f470de6ac4439e8b578aca9fe6f8"
+  },
+  {
+   "repo": "xbmc/xbmc",
+   "commit": "f981d6033a87207d78b04024e04b470e60488dd2"
+  },
+  {
+   "repo": "xevrion/hatchzip",
+   "commit": "42268c4fa81ce9107712915477c9421b4ed6a019"
+  },
+  {
+   "repo": "xwiki/xwiki-platform",
+   "commit": "d8cc9d8ac48b14d4241d4a491d6bdb09dcfc1b87"
+  },
+  {
+   "repo": "ydb-platform/ydb",
+   "commit": "16b32b87edba7c78c36085f49d3b4d7a04f5646e"
+  },
+  {
+   "repo": "ysr666/dsh-vision-router",
+   "commit": "34f063eb44738fa67cbb837a5d7640833ec6b957"
+  },
+  {
+   "repo": "yurijmikhalevich/rclip",
+   "commit": "e1e6429c25924f71b720236094b44a3059ace27f"
+  },
+  {
+   "repo": "yuzutech/kroki",
+   "commit": "a44017677ba0cda568f5c2b24e60ea4c968bc907"
+  },
+  {
+   "repo": "zatosource/zato",
+   "commit": "a70c5e323cf228e9ac45ec5ef63ba981f282cba8"
+  },
+  {
+   "repo": "zulip/zulip",
+   "commit": "b5ddf352d6faee188a1f2a1e4ecb509ba07c83ae"
+  }
+ ]
+}

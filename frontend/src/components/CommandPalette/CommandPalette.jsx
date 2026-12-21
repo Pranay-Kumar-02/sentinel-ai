@@ -29,6 +29,7 @@ const ALL_COMMANDS = [
     { id: "cve", label: "CVE Pulse", icon: "🛡️", category: "Tools", path: "/cve", shortcut: null, desc: "Vulnerabilities ranked by exploitation (KEV, EPSS)" },
     { id: "deps", label: "Dependency Risk", icon: "📦", category: "Tools", path: "/deps", shortcut: null, desc: "Which dependency vulnerabilities to patch first" },
     { id: "cmdcheck", label: "Command Check", icon: "⌨️", category: "Tools", path: "/cmdcheck", shortcut: null, desc: "Is a command a web page asked you to run safe? (ClickFix)" },
+    { id: "workflows", label: "Workflow Audit", icon: "⚙️", category: "Tools", path: "/workflows", shortcut: null, desc: "Check GitHub Actions workflows for injection and supply-chain risks" },
     { id: "ctwatch", label: "Certificate Watch", icon: "📜", category: "Tools", path: "/ctwatch", shortcut: null, desc: "Look-alike certificates for your brand (CT logs)" },
     { id: "typosquat", label: "Typosquat Watchdog", icon: "👁️", category: "Tools", path: "/typosquat", shortcut: null, desc: "Domain impersonation detection" },
     { id: "qr", label: "QR Safe Scanner", icon: "📱", category: "Tools", path: "/qrscanner", shortcut: null, desc: "Decode & analyze QR codes safely" },

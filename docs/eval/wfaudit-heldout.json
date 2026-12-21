@@ -1,0 +1,182 @@
+{
+  "split": "heldout",
+  "run_at": "2026-12-21T21:31:20+00:00",
+  "zizmor": "1.33.1",
+  "repositories": 169,
+  "repositories_zizmor_failed": 0,
+  "outsider_injection": {
+    "medium": 1
+  },
+  "files": 1878,
+  "files_sentinel_rejected": 1,
+  "families": {
+    "Script injection": {
+      "unit": "step",
+      "sentinel": 119,
+      "zizmor": 332,
+      "both": 96,
+      "zizmor_found_by_sentinel": {
+        "k": 96,
+        "n": 332,
+        "rate": 0.2892,
+        "ci95": [
+          0.243,
+          0.3401
+        ]
+      },
+      "sentinel_confirmed_by_zizmor": {
+        "k": 96,
+        "n": 119,
+        "rate": 0.8067,
+        "ci95": [
+          0.7266,
+          0.8676
+        ]
+      }
+    },
+    "Fork-guard opt-out": {
+      "unit": "step",
+      "sentinel": 10,
+      "zizmor": 10,
+      "both": 10,
+      "zizmor_found_by_sentinel": {
+        "k": 10,
+        "n": 10,
+        "rate": 1.0,
+        "ci95": [
+          0.7225,
+          1.0
+        ]
+      },
+      "sentinel_confirmed_by_zizmor": {
+        "k": 10,
+        "n": 10,
+        "rate": 1.0,
+        "ci95": [
+          0.7225,
+          1.0
+        ]
+      }
+    },
+    "Unpinned actions": {
+      "unit": "step",
+      "sentinel": 5193,
+      "zizmor": 5193,
+      "both": 5193,
+      "zizmor_found_by_sentinel": {
+        "k": 5193,
+        "n": 5193,
+        "rate": 1.0,
+        "ci95": [
+          0.9993,
+          1.0
+        ]
+      },
+      "sentinel_confirmed_by_zizmor": {
+        "k": 5193,
+        "n": 5193,
+        "rate": 1.0,
+        "ci95": [
+          0.9993,
+          1.0
+        ]
+      }
+    },
+    "Privileged triggers": {
+      "unit": "file",
+      "sentinel": 277,
+      "zizmor": 271,
+      "both": 271,
+      "zizmor_found_by_sentinel": {
+        "k": 271,
+        "n": 271,
+        "rate": 1.0,
+        "ci95": [
+          0.986,
+          1.0
+        ]
+      },
+      "sentinel_confirmed_by_zizmor": {
+        "k": 271,
+        "n": 277,
+        "rate": 0.9783,
+        "ci95": [
+          0.9536,
+          0.99
+        ]
+      }
+    },
+    "Token permissions": {
+      "unit": "file",
+      "sentinel": 330,
+      "zizmor": 310,
+      "both": 310,
+      "zizmor_found_by_sentinel": {
+        "k": 310,
+        "n": 310,
+        "rate": 1.0,
+        "ci95": [
+          0.9878,
+          1.0
+        ]
+      },
+      "sentinel_confirmed_by_zizmor": {
+        "k": 310,
+        "n": 330,
+        "rate": 0.9394,
+        "ci95": [
+          0.9082,
+          0.9604
+        ]
+      }
+    },
+    "secrets: inherit": {
+      "unit": "job",
+      "sentinel": 74,
+      "zizmor": 74,
+      "both": 74,
+      "zizmor_found_by_sentinel": {
+        "k": 74,
+        "n": 74,
+        "rate": 1.0,
+        "ci95": [
+          0.9506,
+          1.0
+        ]
+      },
+      "sentinel_confirmed_by_zizmor": {
+        "k": 74,
+        "n": 74,
+        "rate": 1.0,
+        "ci95": [
+          0.9506,
+          1.0
+        ]
+      }
+    },
+    "Spoofable bot checks": {
+      "unit": "job",
+      "sentinel": 5,
+      "zizmor": 6,
+      "both": 5,
+      "zizmor_found_by_sentinel": {
+        "k": 5,
+        "n": 6,
+        "rate": 0.8333,
+        "ci95": [
+          0.4365,
+          0.9699
+        ]
+      },
+      "sentinel_confirmed_by_zizmor": {
+        "k": 5,
+        "n": 5,
+        "rate": 1.0,
+        "ci95": [
+          0.5655,
+          1.0
+        ]
+      }
+    }
+  }
+}

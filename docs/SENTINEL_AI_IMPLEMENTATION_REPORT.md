@@ -2,6 +2,32 @@
 
 What each branch changed, how it was checked, and what was not checked. Newest first.
 
+## `feat/command-check` (builds on PR #9; local, not pushed)
+
+### 1. Changes
+- **Command Check** page (`/cmdcheck`, `POST /cmd/check`): paste a command a web page, pop-up, call or message asked you to run (the ClickFix / fake-CAPTCHA attack) and see what it would do. Text only: the command is never run and nothing it names is fetched.
+- `core/cmdcheck.py` peels off encoding layers (PowerShell `-EncodedCommand`, `FromBase64String`, base64 piped to a decoder, character codes; up to 6 nested layers) and cosmetic obfuscation (caret and backtick escapes, mixed case, split strings, invisible characters). Each behaviour becomes an evidence Finding: download-and-run, system tools fetching code (mshta, msiexec, regsvr32, rundll32, finger, DNS TXT, WebDAV), hidden windows, bare public IPs, payloads disguised as .txt or images, fake "I am not a robot" comments, temp-folder drops, Defender/Gatekeeper tampering, persistence, quarantine removal, fake password dialogs, history wiping.
+- Admin commands (crontab, `Clear-History`, `csrutil`) count as serious only next to a download or hidden run.
+- Optional "Where did it come from?" answer: when a page told the user to run it, any download-and-run is DANGEROUS, following the guidance that no legitimate page asks this. The page defaults to that answer.
+- Addresses are shown defanged; an "If you already ran it" checklist appears for risky results.
+
+### 2. Verification
+| Check | Result |
+|---|---|
+| Dev ([cmdcheck-dev](eval/cmdcheck-dev.md)) | 11/11 ClickFix commands DANGEROUS; 0 of 16,032 everyday commands DANGEROUS (2 flagged); 0 of 32 official installers DANGEROUS (31 SUSPICIOUS, as intended) |
+| Held-out, first and only independent score ([cmdcheck-heldout-first](eval/cmdcheck-heldout-first.md)) | 6/16 DANGEROUS, 11/16 flagged; 5 of the 16 turned out to be prose lines from write-ups, not commands |
+| Held-out after fixes it informed, **not independent** ([cmdcheck-heldout-after-fixes](eval/cmdcheck-heldout-after-fixes.md)) | 8/11 DANGEROUS text-only, 11/11 flagged, 11/11 DANGEROUS when the user says a page told them to run it; 0 of 16,532 everyday commands DANGEROUS |
+| Fresh test set | Not possible: the 19 unused ClickGrab nightly reports held no command family not already seen |
+| Backend tests | 302 passed, 1 skipped (36 new; test commands use reserved `.invalid` / TEST-NET addresses only) |
+| Frontend tests | 67 passed (4 new); new files lint clean |
+| Browser | Example, encoded command (decoded layer shown defanged), harmless command (UNKNOWN wording, no checklist), Workspace card |
+
+### 3. Not verified / limitations
+- **Small malicious set**: 39 distinct real ClickFix commands (ClickGrab + Unit 42), because live ClickFix sites reuse a few kits. Confidence intervals are wide; the only independent score is the weak first held-out one.
+- A plain `iwr <url> | iex` looks exactly like an official installer as text; without the "a page told me" answer it is rated SUSPICIOUS, not DANGEROUS.
+- Text only: what a downloaded file does is not known. Commands assembled by JavaScript at copy time are judged as pasted.
+- Windows Defender quarantined a raw ClickGrab report on download. The evaluation therefore reads reports in memory and caches only the extracted commands, base64-encoded, under the git-ignored `backend/eval/.cache/`. Defender settings were not changed.
+
 ## `feat/scam-eval` (builds on PR #8; local, not pushed)
 
 ### 1. Changes

@@ -52,6 +52,7 @@ import TyposquatWatchdog from "./pages/Workspace/TyposquatWatchdog";
 import CVEPulse from "./pages/Workspace/CVEPulse";
 import DependencyRisk from "./pages/Workspace/DependencyRisk";
 import CTWatch from "./pages/Workspace/CTWatch";
+import CommandCheck from "./pages/Workspace/CommandCheck";
 import QRSafeScanner from "./pages/Workspace/QRSafeScanner";
 import SentinelScore from "./pages/Workspace/SentinelScore";
 // ── Pages — lazy (code-splitting) ─────────────────────────────────────────────
@@ -94,6 +95,7 @@ const ROUTES = {
   "/cve": CVEPulse,
   "/deps": DependencyRisk,
   "/ctwatch": CTWatch,
+  "/cmdcheck": CommandCheck,
   "/qrscanner": QRSafeScanner,
   "/score": SentinelScore,
   "/dashboard": PersonalDashboard,
@@ -117,6 +119,7 @@ const PAGE_TITLES = {
   "/cve": "CVE Pulse — Sentinel AI",
   "/deps": "Dependency Risk — Sentinel AI",
   "/ctwatch": "Certificate Watch — Sentinel AI",
+  "/cmdcheck": "Command Check — Sentinel AI",
   "/qrscanner": "QR Safe Scanner — Sentinel AI",
   "/dashboard": "Personal Dashboard — Sentinel AI",
   "/easy": "Is This Safe? — Sentinel AI",

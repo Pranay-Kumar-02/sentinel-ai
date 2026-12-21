@@ -43,6 +43,7 @@ const PAGE_META = {
     "/cve": { title: "CVE Pulse", icon: "🛡️", sub: "Exploitation-Aware Vulnerability Intelligence" },
     "/deps": { title: "Dependency Risk", icon: "📦", sub: "What to Patch First" },
     "/ctwatch": { title: "Certificate Watch", icon: "📜", sub: "Look-alike Certificates for Your Brand" },
+    "/cmdcheck": { title: "Command Check", icon: "⌨️", sub: "Is This Command Safe to Paste?" },
     "/qrscanner": { title: "QR Safe Scanner", icon: "📱", sub: "QR Code Link Analysis" },
     "/score": { title: "Sentinel Score", icon: "📊", sub: "Personal Security Score" },
     "/dashboard": { title: "Personal Dashboard", icon: "🛡️", sub: "Your Security Overview" },

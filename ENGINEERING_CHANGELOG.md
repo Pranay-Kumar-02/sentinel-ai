@@ -1,5 +1,13 @@
 # Engineering Changelog
 
+## 2026-12-21 — Command Check (`feat/command-check`)
+
+**Added**
+- Command Check page: paste a command a web page asked you to run (ClickFix, fake CAPTCHA) and see what it would do: hidden downloads, decoded payloads, system tools abused to fetch code, fake verification messages. Text only; nothing is run or fetched; addresses are defanged. Includes an "If you already ran it" checklist.
+- Evaluation on real ClickFix commands (ClickGrab, Unit 42) and everyday commands (tldr-pages): `backend/eval/evaluate_cmdcheck.py` → `docs/eval/cmdcheck-*.md`.
+
+**Verified**: no everyday command (0 of 16,532 held-out) or official installer rated DANGEROUS; real ClickFix commands 6/16 DANGEROUS on the first held-out score, 8/11 text-only and 11/11 with "a page told me" after fixes (not independent). Backend 302 passed / 1 skipped; frontend 67 passed; browser check.
+
 ## 2026-12-21 — Scam-message evaluation (`feat/scam-eval`)
 
 **Added**

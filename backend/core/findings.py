@@ -61,7 +61,9 @@ class Finding:
 # use them; a look-alike domain held here for over a year is far more likely
 # to be owned by the brand than by an attacker.
 BRAND_PROTECTION_REGISTRARS = ("markmonitor", "csc corporate domains", "corporation service company",
-                               "com laude", "safenames")
+                               "com laude", "safenames",
+                               "registrarsec",               # Meta's in-house registrar
+                               "godaddy corporate domains")  # GoDaddy's brand-protection service
 
 
 def likely_defensive_registration(registrar: str | None, age_days: int | None) -> bool:

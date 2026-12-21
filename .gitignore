@@ -21,3 +21,6 @@ dist/
 
 # ── Test / tool caches ──────────────────────────────────
 .pytest_cache/
+
+# Evaluation downloads (third-party data, not redistributed)
+backend/eval/.cache/

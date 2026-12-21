@@ -12,7 +12,7 @@ import Counter from "../../components/Common/Counter";
 const TECH_STACK = [
     { category: "Frontend", items: ["React", "Vite", "Framer Motion", "Zustand"] },
     { category: "Backend", items: ["FastAPI", "Python 3.12", "Uvicorn", "httpx"] },
-    { category: "AI / LLM", items: ["OpenRouter API", "GPT-4o", "Prompt Engineering"] },
+    { category: "AI / LLM", items: ["OpenRouter API", "Free open-weight models", "Prompt Engineering"] },
     { category: "OSINT", items: ["VirusTotal", "WHOIS/RDAP", "Safe Browsing", "ip-api.com"] },
 ];
 
@@ -114,7 +114,7 @@ export default function About({ onNavigate }) {
             >
                 {[
                     { value: 10, suffix: "+", label: "Engines" },
-                    { value: 20, suffix: "+", label: "Free APIs" },
+                    { value: 9, suffix: "", label: "Data Sources" },
                     { value: 0, prefix: "₹", label: "Cost" },
                     { value: 100, suffix: "%", label: "Open Source" },
                 ].map((s) => (

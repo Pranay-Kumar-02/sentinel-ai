@@ -26,8 +26,8 @@ import api from "../../utils/api";
 gsap.registerPlugin(ScrollTrigger);
 
 const ENGINES = [
-    { label: "LLM Engine", detail: "OpenRouter · GPT-4o" },
-    { label: "OSINT Engine", detail: "20+ sources active" },
+    { label: "LLM Engine", detail: "OpenRouter · free models" },
+    { label: "OSINT Engine", detail: "5 checks per URL" },
     { label: "Threat Feed", detail: "URLhaus · live" },
     { label: "Forensics Lab", detail: "OCR · QR · PDF ready" },
 ];
@@ -152,7 +152,7 @@ export default function StatsRow() {
                         { value: 8, suffix: "", label: "Themes Available", color: colors.purple },
                         { value: 10, suffix: "+", label: "Analysis Engines", color: colors.accent },
                         { value: 0, suffix: "₹", label: "Cost To You", color: colors.green },
-                        { value: 24, suffix: "/7", label: "Always Online", color: colors.amber },
+                        { value: 9, suffix: "", label: "Free Data Sources", color: colors.amber },
                     ].map((stat, i) => (
                         <motion.div
                             key={stat.label}

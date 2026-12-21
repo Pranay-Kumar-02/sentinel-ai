@@ -194,7 +194,8 @@ Be concise, clear, and actionable. Use simple language unless the user seems tec
             if (err.name === "AbortError") return;
 
             // Fallback response when backend is offline
-            const fallback = getFallbackResponse(userText);
+            // Offline answers are fixed guidance text, not AI output; say so.
+            const fallback = "⚠️ **Offline — built-in guidance, not an AI answer.** The AI backend couldn't be reached.\n\n" + getFallbackResponse(userText);
             setMessages(prev => prev.map(m =>
                 m.id === aiMsg.id ? { ...m, content: fallback, loading: false } : m
             ));

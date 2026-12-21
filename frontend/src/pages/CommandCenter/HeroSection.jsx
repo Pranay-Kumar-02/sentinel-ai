@@ -547,7 +547,7 @@ export default function HeroSection({ onNavigate }) {
                     <motion.div variants={heroItem} style={{ display: "flex", gap: 36, flexWrap: "wrap" }}>
                         {[
                             { value: 10, suffix: "+", label: "Intelligence Engines" },
-                            { value: 20, suffix: "+", label: "Free OSINT APIs" },
+                            { value: 9, suffix: "", label: "Free Data Sources" },
                             { value: 100, suffix: "%", label: "Free Forever" },
                         ].map((stat, i) => (
                             <div key={i}>

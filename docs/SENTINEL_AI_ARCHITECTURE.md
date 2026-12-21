@@ -1,0 +1,53 @@
+# Sentinel AI — Architecture
+
+*2026-12-21. Describes the current design, the direction, and why. Nothing here is a commitment to new infrastructure; each step names what would justify it.*
+
+## 1. Current (verified)
+
+```
+Browser (React SPA, localStorage history)
+   │  HTTPS, JSON
+   ▼
+FastAPI (stateless, one process)
+   ├─ middleware: CORS, rate limit, body-size cap
+   ├─ core/      analyzer (LLM), llm, domain, netguard, uploads, errors, findings
+   ├─ engines/   osint, forensics, email_forensics, threat_feed
+   └─ routers/   breach, cve, qr, typosquat
+        │
+        ▼  outbound (guarded): OpenRouter, VirusTotal, Safe Browsing, RDAP,
+           ip-api, URLhaus, XposedOrNot, NVD
+```
+
+## 2. Direction: a modular monolith with an evidence core
+
+Sentinel is maintained by one person and runs on free hosting. Microservices, event buses or a graph database would add operational cost with no user-visible gain at this scale. The direction is a **modular monolith** with three clear layers:
+
+```
+Sources (connectors)  →  Evidence (findings)  →  Presentation (verdict, UI, exports)
+```
+
+1. **Connectors** — one module per external source with a common contract: `async fetch(entity) -> SourceResult` carrying the raw data, `retrieved_at`, the source name/URL, and an `available` flag. Today this logic is inline in `run_osint`; extracting it makes sources testable in isolation and lets contributors add one without touching the core.
+2. **Evidence model** (`core/findings.py`, **implemented on this branch**) — every conclusion is a `Finding` with category, entity, evidence, source, timestamps, **confidence and severity as separate fields**, explanation, recommendation, limitations and false-positive notes. Deterministic rules create findings; the LLM may explain them but never creates evidence.
+3. **Presentation** — verdict escalation, risk score (kept for backwards compatibility), UI, and later STIX 2.1 export, all derived from findings.
+
+### Why findings first
+
+- It is the precondition for everything in the original roadmap: history, investigation workspace, community intelligence and a public API all need structured, attributable evidence.
+- It fixes the accuracy problems found in the audit at their root: weak signals stay visibly weak, and "how sure" no longer hides inside "how bad".
+- It is additive. The existing `risk_score`, `risk_flags` and `overall_verdict` stay, so the current UI keeps working.
+
+## 3. Steps that need a decision (not taken)
+
+| Step | Needed when | Trade-off |
+|---|---|---|
+| Persistence (SQLite → Postgres) | Investigation workspace / server-side history | Requires auth and a data-retention policy; Render free tier has no persistent disk |
+| Authentication | Any stored user data | Adds account management, CSRF/session design |
+| Shared cache / rate-limit store (Redis) | More than one backend instance | Extra service and cost |
+| Background jobs | Scheduled feeds (KEV, EPSS daily), monitoring | Free hosting sleeps when idle; a cron provider or GitHub Actions schedule may be enough |
+| Graph model | Cross-investigation correlation | Start with relational edges; a graph DB only if queries demand it |
+
+## 4. Principles applied
+
+- **Deterministic for security decisions**, AI for language. The LLM's verdict stays one input among others; injection attempts can't lower a verdict (PR #2).
+- **Fail open on enrichment, fail visible:** a missing source is recorded as unavailable and lowers confidence; it never counts as clean.
+- **Standards over invention:** STIX 2.1 for export, ATT&CK v20 IDs validated, CVSS/EPSS/KEV used as published.

@@ -16,6 +16,45 @@ import api, { APIError } from "../utils/api";
 // interval keeps the feed feeling "live" without hammering the backend.
 const DEFAULT_POLL_MS = 20_000;
 
+// ── One shared request for every component ──────────────────────
+// Each component that calls useThreatFeed polls on its own schedule (some
+// every 3-4 s). Measured on the Intelligence page: ~60 requests a minute
+// from one open tab, which is the backend's whole per-client rate limit,
+// while the backend only refreshes the feed every 5 minutes. All pollers
+// now share one request, made at most once per SHARED_MIN_INTERVAL_MS.
+// Failures are shared too, so an outage doesn't multiply retries.
+export const SHARED_MIN_INTERVAL_MS = 15_000;
+// The backend already fetches a fixed batch and serves it from cache, so one
+// fixed-size request covers every component; each slices what it shows.
+export const SHARED_BATCH = 100;
+const shared = { at: 0, data: null, error: null, inflight: null };
+
+export function resetSharedThreatFeed() {
+    Object.assign(shared, { at: 0, data: null, error: null, inflight: null });
+}
+
+export function fetchThreatFeedShared(now = Date.now) {
+    if (shared.inflight) return shared.inflight;
+    if (now() - shared.at < SHARED_MIN_INTERVAL_MS) {
+        if (shared.error) return Promise.reject(shared.error);
+        if (shared.data) return Promise.resolve(shared.data);
+    }
+    const request = api.threatFeedLive(SHARED_BATCH)
+        .then((res) => {
+            Object.assign(shared, { data: res, error: null, at: now() });
+            return res;
+        })
+        .catch((err) => {
+            Object.assign(shared, { error: err, at: now() });
+            throw err;
+        })
+        .finally(() => {
+            shared.inflight = null;
+        });
+    shared.inflight = request;
+    return request;
+}
+
 /**
  * @param {object} [options]
  * @param {number}  [options.maxItems=50]        - max feed items kept in memory
@@ -57,8 +96,9 @@ export function useThreatFeed(options = {}) {
         abortRef.current = controller;
 
         try {
-            const res = await api.threatFeedLive(maxItems, controller.signal);
-            const items = res?.items ?? [];
+            const res = await fetchThreatFeedShared();
+            if (controller.signal.aborted) return;
+            const items = (res?.items ?? []).slice(0, maxItems);
 
             setIsConnected(true);
             setError(null);

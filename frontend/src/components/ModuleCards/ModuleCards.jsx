@@ -31,7 +31,7 @@ const MODULES = [
         id: "osint", icon: "🌐", name: "OSINT Recon",
         description: "Deep domain intelligence: VirusTotal, WHOIS, IP geolocation, Safe Browsing, typosquatting detection across 20+ sources.",
         status: "active", color: "#3b82f6",
-        stats: [{ value: "20+", label: "Sources" }, { value: "500", label: "Scans/day" }],
+        stats: [{ value: "5", label: "Checks/URL" }, { value: "Free", label: "APIs" }],
         activity: "VirusTotal: 500 scans/day", path: "/osint", size: "standard",
     },
     {
@@ -52,7 +52,7 @@ const MODULES = [
         id: "copilot", icon: "🤖", name: "AI Copilot",
         description: "Persistent AI assistant that explains threats in plain language, guides investigations, and answers security questions.",
         status: "active", color: "#7c3aed",
-        stats: [{ value: "GPT", label: "Powered" }, { value: "24/7", label: "Available" }],
+        stats: [{ value: "LLM", label: "Powered" }, { value: "Free", label: "Models" }],
         activity: "Copilot ready", path: null, size: "standard",
     },
     {

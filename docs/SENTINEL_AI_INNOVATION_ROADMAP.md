@@ -1,0 +1,53 @@
+# Sentinel AI — Innovation Roadmap
+
+*2026-12-21. Opportunities are ranked by evidence, usefulness to the project's actual users, feasibility on free infrastructure, and fit with the original vision. Research references (R1–R9) point to the research register.*
+
+## 1. Five differentiating ideas
+
+### D1. Evidence-first verdicts ("show your work")
+- **Problem:** verdicts from free checkers, and from Sentinel until now, are single numbers. Users can't tell a weak signal from a strong one; Sentinel itself rated google.com DANGEROUS from one weak signal.
+- **Users:** the public (understand why), analysts (verify before acting).
+- **Existing tools:** VirusTotal shows raw engine counts without interpretation; LLM wrappers explain without evidence.
+- **Approach:** every result is a list of findings with source, time, confidence and severity kept separate, plus known limitations. **Started on this branch.**
+- **Evidence:** R7 (explanations help when concise and feature-based); Sentinel's own false positive.
+- **Complexity:** low–medium. **Success measure:** false-positive rate on a labelled set; every finding has a source and timestamp (enforced by tests).
+
+### D2. Scam-message triage for India-focused channels
+- **Problem:** the original users receive SMS/WhatsApp/UPI scams; most tools target email and English.
+- **Approach:** UPI collect-request patterns, Indian bank/brand lookalikes, Hindi/Hinglish urgency cues, phone-number reputation where a free source exists.
+- **Evidence:** project vision and existing brand list; external prevalence data not yet researched (open question).
+- **Complexity:** medium. **Success:** precision/recall on a labelled Indian scam set.
+
+### D3. Known-exploited-first vulnerability view
+- **Problem:** CVE floods; CVSS alone over-prioritises.
+- **Approach:** CVE Pulse enriched with CISA KEV (exploited now) and EPSS (likely soon), clearly labelled as different kinds of evidence.
+- **Evidence:** R2, R3. **Complexity:** low (free, unauthenticated feeds). **Success:** each CVE shows KEV status and EPSS with retrieval date.
+
+### D4. Interoperable by default (STIX 2.1 export)
+- **Problem:** small tools are dead ends; analysts re-enter data elsewhere.
+- **Approach:** export a scan's findings as a STIX 2.1 bundle (indicators, observed-data, notes with confidence), importable into OpenCTI/MISP.
+- **Evidence:** R6. **Complexity:** medium. **Success:** bundle validates against the STIX 2.1 schema and imports into OpenCTI.
+
+### D5. Maintained, small connector SDK
+- **Problem:** SpiderFoot's upstream is dormant (R5); its breadth is hard to maintain.
+- **Approach:** a documented connector contract (architecture §2) so contributors add one source with tests, instead of a large built-in module catalogue.
+- **Complexity:** medium. **Success:** a new connector needs one file plus tests and no core edits.
+
+**Deliberately not proposed:** active scanning (needs authorisation workflows Sentinel doesn't have), attribution of threat actors (OSINT can't support it reliably), graph databases (no correlation data yet to justify them).
+
+## 2. Prioritised roadmap
+
+| P | Item | Evidence | Acceptance criteria | Status |
+|---|---|---|---|---|
+| P0 | Remove fabricated UI metrics and inaccurate claims | Audit §4 | No `Math.random` in any data display; every number traced to a source | **Done on this branch** |
+| P0 | Merge PRs #1–#3 (dependency, accuracy and security fixes) | Audit §2–3 | CI green on `main` | Waiting on owner |
+| P1 | Evidence model for OSINT (D1, step 1) | Audit §2 | Findings with separate confidence/severity, source, timestamps; tests | **Done on this branch** for `/osint` (backend + OSINT Recon page). Not yet applied to `/analyze`, email or breach results |
+| P1 | Labelled evaluation set (phishing + benign + Indian scams) and a precision/recall report | Audit §2 | Script reproduces the numbers; published in README | Open |
+| P1 | Validate LLM-reported ATT&CK IDs against v20 | R1 | Unknown IDs dropped or flagged | Open |
+| P2 | KEV + EPSS in CVE Pulse (D3) | R2, R3 | Fields shown with retrieval date; daily cache | Open |
+| P2 | Findings for email and forensics results | D1 | Same model across all analysers | Open |
+| P2 | HTTPS geolocation (provider or local database) | Audit §3 | No plain-HTTP outbound calls | Open |
+| P2 | Extract connectors from `run_osint` (D5) | Architecture §2 | Each source testable alone | Open |
+| P3 | STIX 2.1 export (D4) | R6 | Schema-valid bundle | Open |
+| P3 | India-focused scam triage (D2) | Vision | Labelled-set metrics | Open |
+| P3 | Persistence + auth → investigation workspace | Architecture §3 | Decision needed (hosting cost) | Needs owner decision |

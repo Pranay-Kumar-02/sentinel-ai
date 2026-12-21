@@ -4,11 +4,13 @@ import re
 import asyncio
 import copy
 import time
+from datetime import UTC, datetime
 from dotenv import load_dotenv
 
 from core.domain import check_typosquatting, hostname_from
 from core.netguard import is_public_ip, path_segment, resolve_ips
 from core.errors import public_error
+from core.findings import build_osint_findings, likely_defensive_registration, source_status
 
 load_dotenv()
 
@@ -110,6 +112,24 @@ async def check_virustotal(url: str) -> dict:
 
 
 # ── WHOIS ──────────────────────────────────────────────────────────────────────
+def _rdap_registrar(data: dict) -> str:
+    """Registrar name from an RDAP response: the 'fn' property of the vCard
+    of the entity with the 'registrar' role (RFC 9083 / RFC 7095 jCard).
+
+    FIX: the previous code returned the vCard's first property, the version
+    marker ['version', {}, 'text', '4.0'], which crashed the UI when RDAP
+    lookups started succeeding."""
+    for entity in data.get("entities") or []:
+        if "registrar" not in (entity.get("roles") or []):
+            continue
+        vcard = entity.get("vcardArray") or []
+        props = vcard[1] if len(vcard) > 1 and isinstance(vcard[1], list) else []
+        for prop in props:
+            if isinstance(prop, list) and len(prop) >= 4 and prop[0] == "fn" and isinstance(prop[3], str):
+                return prop[3]
+    return "Unknown"
+
+
 async def check_whois(domain: str) -> dict:
     """
     Get WHOIS information for a domain.
@@ -124,13 +144,19 @@ async def check_whois(domain: str) -> dict:
     stable option available for this.
     """
     try:
-        async with httpx.AsyncClient(timeout=10) as client:
+        # rdap.org is a bootstrap service: it answers with a redirect to the
+        # registry's own RDAP server (e.g. Verisign for .com). Without
+        # following it, every lookup failed. Redirects are capped and must
+        # stay on HTTPS.
+        async with httpx.AsyncClient(timeout=10, follow_redirects=True, max_redirects=3) as client:
             res = await client.get(f"https://rdap.org/domain/{path_segment(domain)}")
+            if res.url.scheme != "https":
+                return {"error": "RDAP redirect left HTTPS; lookup refused"}
             if res.status_code == 200:
                 data = res.json()
                 events = {e["eventAction"]: e["eventDate"] for e in data.get("events", [])}
                 return {
-                    "registrar":    next((e.get("vcardArray", [[]])[1] for e in data.get("entities", []) if "registrar" in e.get("roles", [])), [{}])[0] if data.get("entities") else "Unknown",
+                    "registrar":    _rdap_registrar(data),
                     "created":      events.get("registration", "Unknown"),
                     "expires":      events.get("expiration", "Unknown"),
                     "updated":      events.get("last changed", "Unknown"),
@@ -212,30 +238,46 @@ async def check_safe_browsing(url: str) -> dict:
 
 
 # ── DOMAIN AGE CHECK ───────────────────────────────────────────────────────────
-def calculate_domain_age(created_date: str) -> dict:
-    """Calculate how old a domain is — new domains are red flags."""
-    from datetime import datetime
+def _parse_registration_date(value: str):
+    """Parse a registration date. RDAP (RFC 9083) uses RFC 3339 timestamps
+    such as '1997-09-15T04:00:00Z'; some registries return a bare date or
+    the WHOIS style '15-Sep-1997'. Returns an aware UTC datetime or None."""
+    from datetime import UTC, datetime
+    text = (value or "").strip()
+    if not text:
+        return None
     try:
-        for fmt in ["%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%d", "%d-%b-%Y", "%Y-%m-%dT%H:%M:%S.%fZ"]:
-            try:
-                created = datetime.strptime(created_date[:19], fmt[:len(created_date[:19])])
-                age_days = (datetime.now() - created).days
-                return {
-                    "created_date": created_date,
-                    "age_days":     age_days,
-                    "age_text":     f"{age_days // 365} years, {(age_days % 365) // 30} months" if age_days > 30 else f"{age_days} days",
-                    "is_new":       age_days < 30,
-                    "is_very_new":  age_days < 7,
-                    "risk":         "🔴 VERY NEW — High risk" if age_days < 7
-                                    else "🟠 NEW — Moderate risk" if age_days < 30
-                                    else "🟡 RECENT" if age_days < 180
-                                    else "🟢 ESTABLISHED",
-                }
-            except:
-                continue
+        parsed = datetime.fromisoformat(text.replace("Z", "+00:00").replace("z", "+00:00"))
+    except ValueError:
+        try:
+            parsed = datetime.strptime(text, "%d-%b-%Y")
+        except ValueError:
+            return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+
+
+def calculate_domain_age(created_date: str) -> dict:
+    """Calculate how old a domain is — new domains are red flags.
+
+    FIX: the previous parser cut timestamps to 19 characters and then
+    required a trailing 'Z', so every RDAP timestamp failed to parse and
+    domain age was always reported as unavailable."""
+    from datetime import UTC, datetime
+    created = _parse_registration_date(created_date)
+    if created is None:
         return {"age_days": -1, "age_text": "Unknown", "is_new": False, "risk": "Unknown"}
-    except:
-        return {"age_days": -1, "age_text": "Unknown", "is_new": False, "risk": "Unknown"}
+    age_days = max(0, (datetime.now(UTC) - created).days)
+    return {
+        "created_date": created_date,
+        "age_days":     age_days,
+        "age_text":     f"{age_days // 365} years, {(age_days % 365) // 30} months" if age_days > 30 else f"{age_days} days",
+        "is_new":       age_days < 30,
+        "is_very_new":  age_days < 7,
+        "risk":         "🔴 VERY NEW — High risk" if age_days < 7
+                        else "🟠 NEW — Moderate risk" if age_days < 30
+                        else "🟡 RECENT" if age_days < 180
+                        else "🟢 ESTABLISHED",
+    }
 
 
 # ── TYPOSQUATTING ─────────────────────────────────────────────────────────────
@@ -319,6 +361,7 @@ async def run_osint(url: str) -> dict:
     cache_key = url.strip()
     cached = _cache_get(cache_key)
     if cached is not None:
+        cached["cached"] = True  # retrieved_at still shows when the data was fetched
         return cached
 
     domain = extract_domain(url)
@@ -336,6 +379,7 @@ async def run_osint(url: str) -> dict:
         _guard(ip_and_geo(), "ip_geo"),
     )
     ip, geo_result = ip_geo if isinstance(ip_geo, tuple) else (None, ip_geo)
+    retrieved_at = datetime.now(UTC).isoformat(timespec="seconds")
     typo_result = check_typosquatting(domain)
 
     # Domain age from WHOIS
@@ -381,8 +425,13 @@ async def run_osint(url: str) -> dict:
     # ── Typosquatting — always runs, no API key required ────────────────
     checks_run += 1
     if typo_result.get("is_typosquatting"):
-        risk_score += 30
-        risk_flags.append(f"🔴 Typosquatting: Impersonating '{typo_result.get('matched_brand')}'")
+        registrar = whois_result.get("registrar") if isinstance(whois_result.get("registrar"), str) else None
+        if likely_defensive_registration(registrar, age_result.get("age_days")):
+            risk_score += 10
+            risk_flags.append(f"🟡 Look-alike of '{typo_result.get('matched_brand')}', but held by brand-protection registrar {registrar} for {age_result.get('age_days')} days (likely defensive)")
+        else:
+            risk_score += 30
+            risk_flags.append(f"🔴 Typosquatting: Impersonating '{typo_result.get('matched_brand')}'")
 
     # ── Domain age — depends on WHOIS having returned a real creation date ──
     if age_result.get("age_days", -1) >= 0:
@@ -443,6 +492,23 @@ async def run_osint(url: str) -> dict:
         "confidence":          confidence,
         "checks_run":          checks_run,
         "checks_unavailable":  checks_unavailable,
+        # Evidence model (core/findings.py): each conclusion with its source,
+        # time, and separate severity and confidence. Additive: the fields
+        # above are unchanged for existing clients.
+        "retrieved_at":        retrieved_at,
+        "cached":              False,
+        "findings":            build_osint_findings(
+            url=url, domain=domain, retrieved_at=retrieved_at, vt=vt_result,
+            safe_browsing=sb_result, whois=whois_result, domain_age=age_result,
+            geo=geo_result, typo=typo_result, vt_strong_hits=VT_STRONG_HITS,
+        ),
+        "sources": [
+            source_status("VirusTotal", vt_result, retrieved_at),
+            source_status("Google Safe Browsing", sb_result, retrieved_at),
+            source_status("RDAP (registration)", whois_result, retrieved_at),
+            source_status("ip-api.com (hosting)", geo_result, retrieved_at),
+            {"source": "Sentinel look-alike analysis", "status": "ok", "retrieved_at": retrieved_at},
+        ],
     }
     if _cacheable(result):
         _cache_put(cache_key, result)

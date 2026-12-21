@@ -121,7 +121,9 @@ export function formatVirusTotalResult(vt = null) {
 
 /** Format WHOIS registrar */
 export function formatRegistrar(registrar = "") {
-    if (!registrar) return "Unknown";
+    // Upstream data is untrusted: anything but a non-empty string (e.g. a raw
+    // vCard array from RDAP) would crash React if rendered.
+    if (typeof registrar !== "string" || !registrar.trim()) return "Unknown";
     return truncate(registrar, 40);
 }
 

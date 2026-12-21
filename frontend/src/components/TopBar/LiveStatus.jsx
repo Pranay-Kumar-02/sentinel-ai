@@ -4,8 +4,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useState, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
+import { useThreatFeed } from "../../hooks/useThreatFeed";
+import { countScansToday } from "../../utils/scanHistory";
 
 function AnimatedCounter({ value, color }) {
     const [display, setDisplay] = useState(value);
@@ -54,63 +56,58 @@ function AnimatedCounter({ value, color }) {
     );
 }
 
+// Every number here comes from a real source:
+//   Your scans today — this browser's scan history (localStorage)
+//   Feed URLs / Critical — the live URLhaus feed served by the backend
+// These used to be generated with Math.random(), which contradicted the
+// project's promise that every number shown is real.
+function readScansToday() {
+    try {
+        return countScansToday(JSON.parse(localStorage.getItem("sentinel_scan_history") ?? "[]"));
+    } catch {
+        return 0;
+    }
+}
+
 export default function LiveStatus() {
     const { colors } = useTheme();
+    const { stats, isConnected, feed } = useThreatFeed({ maxItems: 100, intervalMs: 30_000 });
+    const [scansToday, setScansToday] = useState(readScansToday);
 
-    const [stats, setStats] = useState({
-        scansToday: 0,
-        threatsLive: 0,
-        criticalNow: 0,
-        scanRate: 0,
-    });
-
-    // Simulate live incrementing counters
     useEffect(() => {
-        // Seed realistic values
-        setStats({
-            scansToday: Math.floor(Math.random() * 3000) + 8000,
-            threatsLive: Math.floor(Math.random() * 80) + 120,
-            criticalNow: Math.floor(Math.random() * 8) + 2,
-            scanRate: Math.floor(Math.random() * 5) + 12,
-        });
-
-        const interval = setInterval(() => {
-            setStats((prev) => ({
-                scansToday: prev.scansToday + Math.floor(Math.random() * 3),
-                threatsLive: Math.max(80, prev.threatsLive + Math.floor(Math.random() * 3) - 1),
-                criticalNow: Math.max(1, Math.min(15, prev.criticalNow + (Math.random() > 0.7 ? 1 : -1))),
-                scanRate: Math.max(8, Math.min(25, prev.scanRate + Math.floor(Math.random() * 3) - 1)),
-            }));
-        }, 3500);
-
-        return () => clearInterval(interval);
+        const refresh = () => setScansToday(readScansToday());
+        const timer = setInterval(refresh, 30_000);
+        window.addEventListener("storage", refresh);
+        window.addEventListener("sentinel:threat-detected", refresh);
+        window.addEventListener("sentinel:scan-error", refresh);
+        return () => {
+            clearInterval(timer);
+            window.removeEventListener("storage", refresh);
+            window.removeEventListener("sentinel:threat-detected", refresh);
+            window.removeEventListener("sentinel:scan-error", refresh);
+        };
     }, []);
 
+    const feedReady = isConnected && feed.length > 0;
     const metrics = [
         {
-            label: "Scans Today",
-            value: stats.scansToday,
+            label: "Your Scans Today",
+            value: scansToday,
             color: colors.accent,
-            icon: "🔍",
+            title: "Scans run in this browser today",
         },
         {
-            label: "Live Threats",
-            value: stats.threatsLive,
+            label: "Feed URLs",
+            value: feedReady ? stats.total : null,
             color: colors.amber,
-            icon: "⚠️",
+            title: "Recent malicious URLs in the URLhaus feed (abuse.ch)",
         },
         {
             label: "Critical",
-            value: stats.criticalNow,
+            value: feedReady ? stats.critical : null,
             color: colors.red,
-            icon: "🔴",
-            pulse: true,
-        },
-        {
-            label: "Scans/min",
-            value: stats.scanRate,
-            color: colors.green,
-            icon: "⚡",
+            title: "Feed URLs rated critical",
+            pulse: feedReady && stats.critical > 0,
         },
     ];
 
@@ -123,6 +120,7 @@ export default function LiveStatus() {
             {metrics.map((m, i) => (
                 <div key={m.label} style={{ display: "flex", alignItems: "center" }}>
                     <div
+                        title={m.value === null ? `${m.title} — feed unavailable` : m.title}
                         style={{
                             display: "flex",
                             alignItems: "center",
@@ -156,7 +154,11 @@ export default function LiveStatus() {
                         )}
 
                         <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-                            <AnimatedCounter value={m.value} color={m.color} />
+                            {m.value === null ? (
+                                <span style={{ fontFamily: "var(--font-mono)", fontWeight: 700, color: colors.textMuted }}>—</span>
+                            ) : (
+                                <AnimatedCounter value={m.value} color={m.color} />
+                            )}
                             <span style={{
                                 fontSize: "0.58rem",
                                 color: colors.textMuted,

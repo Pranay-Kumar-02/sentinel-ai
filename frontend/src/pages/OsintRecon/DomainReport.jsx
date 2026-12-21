@@ -7,6 +7,7 @@
 import { motion } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 import OSINTResults from "../../components/OSINT/OSINTResults";
+import FindingsPanel from "../../components/OSINT/FindingsPanel";
 import ConfidenceRing from "../../components/VerdictDisplay/ConfidenceRing";
 import { Badge } from "../../components/Common/Badge";
 import { scoreToColor } from "../../utils/riskCalculator";
@@ -87,7 +88,7 @@ export default function DomainReport({ result, query }) {
                     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
                         <ConfidenceRing confidence={result.confidence} size={92} thickness={8} />
                         <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.65rem", color: colors.textMuted }}>
-                            Signal Confidence
+                            Source Coverage
                         </span>
                     </div>
                 )}
@@ -127,6 +128,9 @@ export default function DomainReport({ result, query }) {
                     </span>
                 </div>
             </motion.div>
+
+            {/* Evidence: findings with separate severity and confidence */}
+            <FindingsPanel findings={result.findings} sources={result.sources} cached={result.cached} />
 
             {/* Full OSINT panel */}
             <OSINTResults osint={result} domain={domain} />

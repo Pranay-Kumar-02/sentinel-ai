@@ -97,7 +97,7 @@ export default function OSINTResults({ osint = {}, domain = "" }) {
                     vt={osint.virustotal ?? osint.virus_total ?? null}
                 />
                 <GeoCard
-                    geo={osint.geolocation ?? osint.ip_info ?? {}}
+                    geo={osint.ip_geolocation ?? osint.geolocation ?? osint.ip_info ?? {}}
                 />
                 <WhoisCard
                     whois={osint.whois ?? {}}

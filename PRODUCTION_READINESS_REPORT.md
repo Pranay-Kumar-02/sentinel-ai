@@ -15,10 +15,15 @@
 A complete, ground-truth audit, end-to-end test execution, and repair pass was conducted across both the **Local Environment** and the **Live Deployed Production Environment on Render**.
 
 - **Total Backend Endpoints Tested (Local & Prod):** 20/20 Endpoints Verified
-- **Production Backend Endpoint Pass Rate:** **100% (20/20 PASSED on Render)**
+- **Production Backend Endpoint Pass Rate:** 20/20 endpoints responded with the expected HTTP status. **One result was wrong:** `google.com` was rated DANGEROUS (see Corrections below), so 19/20 returned a correct verdict.
 - **Frontend Production Bundle:** `vite build` completed cleanly with **0 errors**
 - **CORS & Infrastructure:** Live cross-origin requests between `sentinel-ai-frontend-pts4.onrender.com` and `sentinel-ai-8v6y.onrender.com` verified with `HTTP 200` preflight headers.
 - **Docker/Linux Binary Compatibility:** Tesseract OCR, PyMuPDF, python-docx, and OpenCV QR detection operational on Linux container instances.
+
+## Corrections (2026-12-21)
+
+- **google.com rated DANGEROUS in production.** The endpoint responded, but the verdict was wrong, so the row no longer counts as a pass. Most likely cause: a single VirusTotal engine flag added the same +40 as a strong consensus, and Google's hosting IP added +10, reaching the DANGEROUS threshold of 50. This could not be confirmed without the production API keys. The OSINT scoring now treats 1–2 engine flags as a weak signal (+10), with a regression test for this exact case (`backend/tests/test_osint_engine.py`).
+- **What "verified" means here.** The checks in this report were one-off manual requests against live third-party services. They show the endpoints work, not that verdicts are correct, and they can't be re-run automatically. Repeatable checks now live in the test suites (`backend/tests`, `frontend/src/**/*.test.*`) and run in CI on every pull request.
 
 ---
 
@@ -75,7 +80,7 @@ Status Key:
 | **Core AI Phishing** | `POST https://sentinel-ai-8v6y.onrender.com/analyze` (SBI phishing lure) | `HTTP 200`, structured verdict, model attribution | `HTTP 200`, `verdict: "DANGEROUS"`, `confidence: 96%`, model: `nvidia/nemotron-3-super-120b-a12b:free` | ✅ VERIFIED WORKING |
 | **Core AI Benign** | `POST https://sentinel-ai-8v6y.onrender.com/analyze` (Meeting invite) | `HTTP 200`, clean verdict | `HTTP 200`, `verdict: "SAFE"` | ✅ VERIFIED WORKING |
 | **Empty Input Handling** | `POST https://sentinel-ai-8v6y.onrender.com/analyze` (`text: "   "`) | `HTTP 400 Bad Request` | `HTTP 400` `{"detail": "Input cannot be empty"}` | ✅ VERIFIED WORKING |
-| **Production OSINT** | `POST https://sentinel-ai-8v6y.onrender.com/osint` (`google.com`) | `HTTP 200`, RDAP lookup, Google Safe Browsing, VirusTotal | `HTTP 200`, `verdict: "DANGEROUS"` (due to blacklists/signals), completed in 2.66s | ✅ VERIFIED WORKING |
+| **Production OSINT** | `POST https://sentinel-ai-8v6y.onrender.com/osint` (`google.com`) | `HTTP 200`, RDAP lookup, Google Safe Browsing, VirusTotal | `HTTP 200`, `verdict: "DANGEROUS"`, completed in 2.66s | ⚠️ **FALSE POSITIVE** — google.com is not dangerous (see Corrections) |
 | **Production Full Scan** | `POST https://sentinel-ai-8v6y.onrender.com/fullscan` (Netflix billing lure) | `HTTP 200`, escalated master verdict, concurrent OSINT | `HTTP 200`, `master_verdict: "DANGEROUS"`, 1 OSINT scan correlated | ✅ VERIFIED WORKING |
 | **Image Forensics (OCR on Linux)** | `POST https://sentinel-ai-8v6y.onrender.com/forensics/upload` with PNG | `HTTP 200`, Tesseract system binary OCR on Linux container | `HTTP 200`, `Master Verdict: "SUSPICIOUS"`, 50 chars extracted via Linux Tesseract | ✅ VERIFIED WORKING |
 | **PDF Forensics** | `POST https://sentinel-ai-8v6y.onrender.com/forensics/upload` with synthetic payroll PDF | `HTTP 200`, PyMuPDF text & link extraction | `HTTP 200`, extracted `http://internal-payroll.org`, `verdict: "SUSPICIOUS"` | ✅ VERIFIED WORKING |

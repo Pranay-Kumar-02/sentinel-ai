@@ -1,0 +1,53 @@
+// Helpers for the Certificate Transparency watch page (backend: core/ctwatch.py).
+
+export const STATUS_META = {
+    investigate: { label: "Investigate", tone: "red", help: "No evidence that the brand owns it" },
+    inactive: { label: "Inactive", tone: "muted", help: "No longer in DNS (expired or taken down)" },
+    owned: { label: "Likely brand-owned", tone: "green", help: "DNS or registrar evidence points to the brand" },
+    official: { label: "Your domain", tone: "green", help: "The domain you entered" },
+};
+
+/** paypal-login.com -> paypal-login[.]com, so a name can't be clicked or auto-linked. */
+export function defang(name) {
+    if (!name) return "";
+    const i = name.lastIndexOf(".");
+    return i <= 0 ? name : `${name.slice(0, i)}[.]${name.slice(i + 1)}`;
+}
+
+/** Sites to review that were not present at the previous check. */
+export function newSites(items, previouslySeen) {
+    if (!previouslySeen) return new Set();
+    const seen = new Set(previouslySeen);
+    return new Set(items.filter((i) => i.status === "investigate" && !seen.has(i.site)).map((i) => i.site));
+}
+
+const KEY = "sentinel.ctwatch.v1";
+
+export function loadWatchlist(storage = globalThis.localStorage) {
+    try {
+        const v = JSON.parse(storage?.getItem(KEY) ?? "[]");
+        return Array.isArray(v) ? v.filter((w) => typeof w?.target === "string") : [];
+    } catch {
+        return [];
+    }
+}
+
+/** Record a check: newest first, at most 20 entries, the sites seen kept for "new since". */
+export function recordCheck(list, result, now = new Date()) {
+    const target = result.official_domain ?? result.brand;
+    const entry = {
+        target,
+        lastChecked: now.toISOString(),
+        seen: result.items.map((i) => i.site),
+        investigate: result.counts.investigate,
+    };
+    return [entry, ...list.filter((w) => w.target !== target)].slice(0, 20);
+}
+
+export function saveWatchlist(list, storage = globalThis.localStorage) {
+    try {
+        storage?.setItem(KEY, JSON.stringify(list));
+    } catch {
+        /* storage full or blocked: the watchlist is a convenience */
+    }
+}

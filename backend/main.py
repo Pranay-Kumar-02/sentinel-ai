@@ -25,6 +25,8 @@ from routers.cve import router as cve_router
 app.include_router(cve_router)
 from routers.deps import router as deps_router
 app.include_router(deps_router)
+from routers.ctwatch import router as ctwatch_router
+app.include_router(ctwatch_router)
 from routers.qr import router as qr_router
 from core.errors import public_error
 from core.uploads import EXTENSIONS, read_upload, sniff_type

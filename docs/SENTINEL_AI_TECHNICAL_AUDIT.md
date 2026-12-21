@@ -38,6 +38,7 @@
 | Threat Scanner "Engine Results" read fields the backend never sends, so every scan showed "0/10 complete" | Medium (misleading UI) | **Fixed** (`fix/analyze-fallback`): reads the real response; shows not configured / unavailable / not run |
 | Verdict confidence ring and "Is This Safe?" confidence read a missing field (always 0 or hidden) | Low | **Fixed** (`fix/analyze-fallback`) |
 | Top bar showed "Command Center" on 9 of 17 pages | Low | **Fixed** |
+| `/deps/analyze` (one request fans out to hundreds of OSV calls) was rate-limited as a cheap endpoint | Low | **Fixed** (`feat/ct-watch`): moved to the expensive tier, together with the new `/ct/watch` |
 | Command palette "Tools" entries (Breach, CVE, Typosquat, QR, Score) pointed to `/workspace/...` routes that do not exist; selecting them did nothing | Low | **Fixed** (`feat/dependency-risk`) |
 
 ## 3. Security (defensive assessment)

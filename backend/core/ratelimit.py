@@ -30,7 +30,7 @@ from starlette.responses import JSONResponse
 
 EXPENSIVE_PREFIXES = (
     "/analyze", "/fullscan", "/osint", "/forensics", "/qr/decode",
-    "/typosquat", "/breach/check",
+    "/typosquat", "/breach/check", "/deps/analyze", "/ct/watch",
 )
 EXEMPT_PATHS = {"/", "/health", "/docs", "/openapi.json", "/redoc"}
 MAX_BODY_BYTES = 11 * 1024 * 1024  # 10 MB file plus multipart overhead

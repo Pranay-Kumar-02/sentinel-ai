@@ -2,6 +2,29 @@
 
 What each branch changed, how it was checked, and what was not checked. Newest first.
 
+## `feat/ct-watch` (builds on PR #7; local, not pushed)
+
+### 1. Changes
+- **Certificate Watch** page (`/ctwatch`, `GET /ct/watch?target=paypal.com`): finds unexpired certificates whose names contain the brand (crt.sh), groups them by site, and separates the brand's own domains from those to investigate, using passive DNS and registry (RDAP) evidence. Look-alike names are shown defanged (`paypal-login[.]com`) and never linked.
+- **Watchlist** kept in the browser, with "new since your last check". Incomplete searches are not saved.
+- **Honest about the source**: every result shows its newest certificate date (crt.sh lagged about 2 months in testing). A search that does not return the official domain's own certificates is reported as incomplete, not as "no look-alikes", and is not cached.
+- `/deps/analyze` and `/ct/watch` moved to the expensive rate-limit tier.
+
+### 2. Verification
+| Check | Result |
+|---|---|
+| Ownership triage ([docs/eval/ct_triage.md](eval/ct_triage.md)) | Phishing domains marked brand-owned: 1 of 536, 0.2% (95% CI 0.0–1.0%); the one is `microsoft.design`, registered through CSC. Brand-owned domains recognised: 91.6% (84.3–95.7%), allowlist off; 41.1% from DNS alone. |
+| Backend tests | 253 passed, 1 skipped (17 new; crt.sh, DNS and RDAP mocked) |
+| Frontend tests | 63 passed (3 new); new files lint clean; project-wide 80 problems (unchanged) |
+| Live | paypal.com: 1,397 certificates, 124 sites, 121–122 likely PayPal's, 2–3 to review, about 25 s cold; icicibank.com: crt.sh returned `[]`, page shows "Search incomplete" |
+| Browser | Search, review list, watchlist, "new since last check", incomplete-search warning |
+
+### 3. Not verified / limitations
+- crt.sh is slow, often down, and its index lags. No free source offers fresher keyword search; live log tailing was not built because of bandwidth cost (Research Register R19).
+- Only exact brand substrings are searched; typo variants are left to Typosquat Watchdog.
+- RDAP availability varies between runs, so a site can move between "investigate" and "likely brand-owned" (seen: 3 then 2 to review for PayPal).
+- Certificate subject organisation (OV/EV) is not in crt.sh's JSON, so it is not used as ownership evidence.
+
 ## `feat/dependency-risk` (builds on PR #6; local, not pushed)
 
 ### 1. Changes

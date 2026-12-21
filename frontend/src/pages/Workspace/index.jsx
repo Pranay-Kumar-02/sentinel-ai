@@ -44,6 +44,17 @@ const TOOLS = [
         path: "/deps",
     },
     {
+        id: "ctwatch",
+        icon: "📜",
+        name: "Certificate Watch",
+        tagline: "Look-alike Certificates",
+        desc: "Search Certificate Transparency for HTTPS certificates issued to names containing your brand. Separates your own domains from the ones to investigate, using DNS and registry evidence.",
+        color: "#eab308",
+        status: "live",
+        source: "crt.sh + DNS + RDAP",
+        path: "/ctwatch",
+    },
+    {
         id: "typosquat",
         icon: "👁️",
         name: "Typosquat Watchdog",

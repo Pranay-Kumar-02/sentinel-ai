@@ -1,0 +1,122 @@
+{
+  "generated_at": "2026-12-21T10:35:37+00:00",
+  "window": {
+    "since": "2026-09-21",
+    "until": "2026-12-18",
+    "kev_catalog": "2026.12.18"
+  },
+  "kev_added_in_window": 145,
+  "epss_scored_day_before": 95,
+  "not_yet_scored_day_before": 50,
+  "with_cvss": 145,
+  "recall_day_before_kev": {
+    "epss_attend_ge_0.10": {
+      "k": 15,
+      "n": 95,
+      "rate": 0.1579,
+      "ci95": [
+        0.0981,
+        0.2443
+      ]
+    },
+    "epss_percentile_ge_0.90": {
+      "k": 20,
+      "n": 95,
+      "rate": 0.2105,
+      "ci95": [
+        0.1406,
+        0.3029
+      ]
+    },
+    "cvss_ge_9": {
+      "k": 69,
+      "n": 145,
+      "rate": 0.4759,
+      "ci95": [
+        0.3962,
+        0.5567
+      ]
+    },
+    "cvss_ge_7": {
+      "k": 120,
+      "n": 145,
+      "rate": 0.8276,
+      "ci95": [
+        0.7579,
+        0.8804
+      ]
+    },
+    "epss_attend_or_cvss_ge_9_all_kev": {
+      "k": 75,
+      "n": 145,
+      "rate": 0.5172,
+      "ci95": [
+        0.4365,
+        0.5971
+      ]
+    },
+    "sentinel_attend_or_above_all_kev": {
+      "k": 88,
+      "n": 145,
+      "rate": 0.6069,
+      "ci95": [
+        0.5256,
+        0.6827
+      ]
+    }
+  },
+  "population_flagged": {
+    "reference_date": "2026-12-17",
+    "epss_scored_cves": 429432,
+    "epss_attend_ge_0.10": {
+      "k": 17946,
+      "n": 429432,
+      "rate": 0.0418,
+      "ci95": [
+        0.0412,
+        0.0424
+      ]
+    },
+    "epss_percentile_ge_0.90": {
+      "k": 42948,
+      "n": 429432,
+      "rate": 0.1,
+      "ci95": [
+        0.0991,
+        0.1009
+      ]
+    },
+    "random_sample": {
+      "n": 1000,
+      "seed": 11,
+      "with_cvss": 586
+    },
+    "cvss_ge_9": {
+      "k": 62,
+      "n": 586,
+      "rate": 0.1058,
+      "ci95": [
+        0.0834,
+        0.1333
+      ]
+    },
+    "cvss_ge_7": {
+      "k": 308,
+      "n": 586,
+      "rate": 0.5256,
+      "ci95": [
+        0.4851,
+        0.5657
+      ]
+    },
+    "sentinel_attend_or_above": {
+      "k": 128,
+      "n": 1000,
+      "rate": 0.128,
+      "ci95": [
+        0.1087,
+        0.1501
+      ]
+    }
+  }
+}

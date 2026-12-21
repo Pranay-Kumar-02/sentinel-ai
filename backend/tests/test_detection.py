@@ -71,6 +71,11 @@ def test_parse_recovers_verdict_from_unstructured_text():
     ("https://sbi.kyc-update.in", "sbi"),
     ("https://secure.paypa1.com", "paypal"),
     ("https://login.paypal-verify.com:8443/x", "paypal"),  # port is ignored
+    # Rules added after measuring misses on Phishing.Database (docs/eval):
+    ("https://appleid-support.xyz", "apple"),               # brand + lure word, no hyphen
+    ("https://facebookpost-123.other.tv", "facebook"),     # brand + lure in a subdomain
+    ("https://instagramhelpcenter.com", "instagram"),      # long brand anywhere in label
+    ("https://netflixaccount.com", "netflix"),             # (mynetflixaccount.com is a known miss: 7-letter brand mid-label)
 ])
 def test_typosquat_detected(url, brand):
     result = check_typosquatting(extract_domain(url))
@@ -86,6 +91,9 @@ def test_typosquat_detected(url, brand):
     "https://tomato.com", "https://kodak.com", "https://email.com",  # one edit from short brands
     "https://s3.amazonaws.com", "https://youtu.be/x",
     "http://192.168.1.10", "http://localhost:8000",
+    # Brand inside an unrelated word, generic-word brands, RDAP-verified owners
+    "https://appleinsider.com", "https://pineapple.com", "https://axissecurity.com",
+    "https://99taxis.mobi", "https://googlevideo.com", "https://amazon-adsystem.com",
 ])
 def test_legitimate_domains_not_flagged(url):
     assert check_typosquatting(extract_domain(url))["is_typosquatting"] is False

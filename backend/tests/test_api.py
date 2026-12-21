@@ -69,3 +69,11 @@ def test_upload_rejects_file_over_10mb(client):
 def test_qr_rejects_non_image(client):
     res = client.post("/qr/decode", files={"file": ("a.txt", b"hello", "text/plain")})
     assert res.status_code == 400
+
+
+def test_threat_feed_without_key_is_503_not_500(client, monkeypatch):
+    from engines import threat_feed
+    monkeypatch.setattr(threat_feed, "URLHAUS_AUTH_KEY", None)
+    res = client.get("/threat-feed/live?limit=5")
+    assert res.status_code == 503
+    assert "URLHAUS_AUTH_KEY" in res.json()["detail"]

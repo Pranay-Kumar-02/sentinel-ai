@@ -5,6 +5,7 @@ from core.analyzer import full_analysis
 from engines.osint import run_osint
 from engines.forensics import run_forensics
 from engines.email_forensics import analyze_email_headers
+from engines import threat_feed
 from engines.threat_feed import fetch_recent_threats
 import os
 import asyncio
@@ -372,11 +373,15 @@ async def threat_feed_live(limit: int = 30):
     random-data simulator entirely.
     """
     limit = max(1, min(limit, 100))
+    if not threat_feed.URLHAUS_AUTH_KEY:
+        # A deployment choice, not a server fault: say so plainly (503) so
+        # clients can show "feed not configured" instead of a crash message.
+        raise HTTPException(503, "Threat feed not configured: set URLHAUS_AUTH_KEY (free key from auth.abuse.ch).")
     try:
         items = await fetch_recent_threats(limit=limit)
         return {"items": items, "count": len(items), "source": "URLhaus (abuse.ch)"}
     except Exception as e:
-        raise HTTPException(500, f"Threat feed fetch failed: {public_error(e, 'Threat feed fetch failed')}")
+        raise HTTPException(502, f"Threat feed upstream failed: {public_error(e, 'Threat feed fetch failed')}")
 
 # ── Run ───────────────────────────────────────────────────────────────────
 if __name__ == "__main__":

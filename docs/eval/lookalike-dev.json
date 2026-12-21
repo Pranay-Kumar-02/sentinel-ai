@@ -1,0 +1,538 @@
+{
+  "generated_at": "2026-12-21T10:20:25+00:00",
+  "detector": "core.domain.check_typosquatting",
+  "brands_tracked": 32,
+  "data": {
+    "legitimate": {
+      "source": "Tranco",
+      "list_id": "LGNZ4",
+      "top": 100000,
+      "offset": 0,
+      "url": "https://tranco-list.eu/list/LGNZ4"
+    },
+    "phishing": {
+      "source": "Phishing.Database phishing-domains-ACTIVE.txt",
+      "commit": "d2d168aa5681289c5ecc3ffd38499dc251ed9a69",
+      "total_domains": 393352,
+      "excluded_as_in_tranco": 175856,
+      "sampled": 20000,
+      "seed": 7
+    }
+  },
+  "false_positive_rate_tranco": {
+    "k": 71,
+    "n": 100000,
+    "rate": 0.0007,
+    "ci95": [
+      0.0006,
+      0.0009
+    ]
+  },
+  "false_positive_rate_tranco_top10k": {
+    "k": 14,
+    "n": 10000,
+    "rate": 0.0014,
+    "ci95": [
+      0.0008,
+      0.0023
+    ]
+  },
+  "flag_rate_all_phishing": {
+    "k": 1114,
+    "n": 20000,
+    "rate": 0.0557,
+    "ci95": [
+      0.0526,
+      0.059
+    ]
+  },
+  "flag_rate_brand_token_phishing": {
+    "k": 1044,
+    "n": 1114,
+    "rate": 0.9372,
+    "ci95": [
+      0.9214,
+      0.95
+    ]
+  },
+  "phishing_techniques": {
+    "Brand used as a subdomain of an unrelated domain": 632,
+    "Brand name embedded in domain": 233,
+    "Brand name combined with other words": 223,
+    "Character substitution/addition": 23,
+    "Look-alike characters": 3
+  },
+  "legit_flagged": [
+    {
+      "rank": 315,
+      "domain": "googleadservices.com",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 1992,
+      "domain": "amazonaws.com.cn",
+      "brand": "amazon",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 2496,
+      "domain": "googll.store",
+      "brand": "google",
+      "technique": "Character substitution/addition (typo of the brand)"
+    },
+    {
+      "rank": 2879,
+      "domain": "googleapis.cn",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 2882,
+      "domain": "apple-dns.cn",
+      "brand": "apple",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 5581,
+      "domain": "facebook-hardware.com",
+      "brand": "facebook",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 5831,
+      "domain": "thinkwithgoogle.com",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 6125,
+      "domain": "letelegramme.fr",
+      "brand": "telegram",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 7460,
+      "domain": "axis-marketplace.com",
+      "brand": "axis",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 8388,
+      "domain": "tawitter.com",
+      "brand": "twitter",
+      "technique": "Character substitution/addition (typo of the brand)"
+    },
+    {
+      "rank": 8585,
+      "domain": "twister.porn",
+      "brand": "twitter",
+      "technique": "Character substitution/addition (typo of the brand)"
+    },
+    {
+      "rank": 8784,
+      "domain": "ssstwitter.com",
+      "brand": "twitter",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 8904,
+      "domain": "twittervideodownloader.com",
+      "brand": "twitter",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 9164,
+      "domain": "sssinstagram.com",
+      "brand": "instagram",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 10336,
+      "domain": "9to5google.com",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 10597,
+      "domain": "microsoftonline.us",
+      "brand": "microsoft",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 10755,
+      "domain": "telegraf.rs",
+      "brand": "telegram",
+      "technique": "Character substitution/addition (typo of the brand)"
+    },
+    {
+      "rank": 13412,
+      "domain": "googleoptimize.com",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 13968,
+      "domain": "microsoftonline.cn",
+      "brand": "microsoft",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 15060,
+      "domain": "amazonaws.eu",
+      "brand": "amazon",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 15840,
+      "domain": "microsoft-int.com",
+      "brand": "microsoft",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 17890,
+      "domain": "whatsappbusiness.com",
+      "brand": "whatsapp",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 17924,
+      "domain": "youtubers.me",
+      "brand": "youtube",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 19518,
+      "domain": "rbl.ms",
+      "brand": "rbi",
+      "technique": "Look-alike characters (homoglyph or digit substitution)"
+    },
+    {
+      "rank": 21062,
+      "domain": "paypay.ne.jp",
+      "brand": "paypal",
+      "technique": "Character substitution/addition (typo of the brand)"
+    },
+    {
+      "rank": 21321,
+      "domain": "amazonlogistics.eu",
+      "brand": "amazon",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 22090,
+      "domain": "x2twitter.com",
+      "brand": "twitter",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 22372,
+      "domain": "grupostelegram.net",
+      "brand": "telegram",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 25729,
+      "domain": "instagr.am",
+      "brand": "instagram",
+      "technique": "Character substitution/addition (typo of the brand)"
+    },
+    {
+      "rank": 26464,
+      "domain": "amazonaws.cn",
+      "brand": "amazon",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 30793,
+      "domain": "go0gles.cc",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 30837,
+      "domain": "whats-on-netflix.com",
+      "brand": "netflix",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 32683,
+      "domain": "goog1e3261.com",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 34887,
+      "domain": "twittercal.com",
+      "brand": "twitter",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 37555,
+      "domain": "telegraf.com.ua",
+      "brand": "telegram",
+      "technique": "Character substitution/addition (typo of the brand)"
+    },
+    {
+      "rank": 40997,
+      "domain": "ssyoutube.com",
+      "brand": "youtube",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 43123,
+      "domain": "microsoftusercontent.com",
+      "brand": "microsoft",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 45227,
+      "domain": "fxtwitter.com",
+      "brand": "twitter",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 48615,
+      "domain": "instagrammernews.com",
+      "brand": "instagram",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 48758,
+      "domain": "googleadsserving.cn",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 51004,
+      "domain": "microsoftazure.us",
+      "brand": "microsoft",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 51019,
+      "domain": "adblock-for-youtube.com",
+      "brand": "youtube",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 52990,
+      "domain": "whatwapp.io",
+      "brand": "whatsapp",
+      "technique": "Character substitution/addition (typo of the brand)"
+    },
+    {
+      "rank": 54201,
+      "domain": "google-cloud.services",
+      "brand": "google",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 57826,
+      "domain": "instagem.net",
+      "brand": "instagram",
+      "technique": "Character substitution/addition (typo of the brand)"
+    },
+    {
+      "rank": 58055,
+      "domain": "ssl-images-amazon.cn",
+      "brand": "amazon",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 59259,
+      "domain": "youtu1be.com",
+      "brand": "youtube",
+      "technique": "Character substitution/addition (typo of the brand)"
+    },
+    {
+      "rank": 62557,
+      "domain": "googlenode.com",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 63398,
+      "domain": "youtubetotranscript.com",
+      "brand": "youtube",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 66930,
+      "domain": "whatsapp-plus.net",
+      "brand": "whatsapp",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 67255,
+      "domain": "paytmpayments.com",
+      "brand": "paytm",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 68375,
+      "domain": "microhost.pl",
+      "brand": "microsoft",
+      "technique": "Character substitution/addition (typo of the brand)"
+    },
+    {
+      "rank": 69430,
+      "domain": "stores-apple.com",
+      "brand": "apple",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 69960,
+      "domain": "instgram.com",
+      "brand": "instagram",
+      "technique": "Character substitution/addition (typo of the brand)"
+    },
+    {
+      "rank": 70651,
+      "domain": "web-microsoft.com.cn",
+      "brand": "microsoft",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 70994,
+      "domain": "amazonwebservices.com.cn",
+      "brand": "amazon",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 72542,
+      "domain": "savetwitter.net",
+      "brand": "twitter",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 74403,
+      "domain": "twitterperlen.de",
+      "brand": "twitter",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 76876,
+      "domain": "youtubemultiplier.com",
+      "brand": "youtube",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 77382,
+      "domain": "whatsappbgr.com",
+      "brand": "whatsapp",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 77399,
+      "domain": "netflixparty.com",
+      "brand": "netflix",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 79683,
+      "domain": "instagram-press.com",
+      "brand": "instagram",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 82481,
+      "domain": "facebookblueprint.com",
+      "brand": "facebook",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 83950,
+      "domain": "myntrainfo.com",
+      "brand": "myntra",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 84017,
+      "domain": "twittersaver.net",
+      "brand": "twitter",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 86965,
+      "domain": "youtube-thumbnail-grabber.com",
+      "brand": "youtube",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 88353,
+      "domain": "swiggyops.de",
+      "brand": "swiggy",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 89040,
+      "domain": "gruposdotelegram.com.br",
+      "brand": "telegram",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 90500,
+      "domain": "giftapple.net",
+      "brand": "apple",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 90523,
+      "domain": "ssyoutube.me",
+      "brand": "youtube",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 98300,
+      "domain": "googlesdku.com",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    }
+  ],
+  "brand_token_misses_sample": [
+    "applehdl.cc",
+    "axisrewardsclaim.com",
+    "id-apples.com",
+    "appleyyforhypesquad.com",
+    "applegfd.top",
+    "applescustomercare24x7helps1800.shreeguru.online",
+    "applei.com.mx",
+    "icicibanksecondchannel.com.cheissinc.com",
+    "page-apizappleaccount-auth.info.iotetwar.org",
+    "appleld-accountsecuresld.feedback.gedomen.com",
+    "login.microsoft",
+    "appleld-mysecureacc.servequake.com",
+    "about.fromnewamazoninformation.work",
+    "huberwills.com",
+    "appleaunlock.com",
+    "asamazonsellercentral.com",
+    "appless-icloudd1.us",
+    "pineapple7285218.brizy.site",
+    "bewareofleaking.safeamazonweb.xyz",
+    "aamazon-55.com",
+    "checkapple.net",
+    "02i8g.applesafecausit.com",
+    "hostyoutube.byethost14.com",
+    "abouttheupdate.upyouramazononline.club",
+    "maps-appleid.com"
+  ],
+  "overlap_examples": [
+    "0-amazon.weebly.com",
+    "0-amfc.firebaseapp.com",
+    "0.232.205.92.host.secureserver.net",
+    "0.bgeneral0.repl.co",
+    "0.sciiaawuroyagu9524.workers.dev",
+    "0.vsxmfkrvoipzs67.workers.dev",
+    "0.xyasrhsju3235.workers.dev",
+    "00-5fu.pages.dev",
+    "00-663b30.ingress-daribow.ewp.live",
+    "00-974a.duckdns.org",
+    "000-00-000-000000.pages.dev",
+    "000-7yt65t564656ythygy.000webhostapp.com",
+    "000.abreubueno91.repl.co",
+    "0000-1t8.pages.dev",
+    "0000.hopto.org"
+  ],
+  "throughput_domains_per_s": 3222.3
+}

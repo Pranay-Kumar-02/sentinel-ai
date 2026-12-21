@@ -1,0 +1,650 @@
+{
+  "generated_at": "2026-12-21T10:20:22+00:00",
+  "detector": "core.domain.check_typosquatting",
+  "brands_tracked": 32,
+  "data": {
+    "legitimate": {
+      "source": "Tranco",
+      "list_id": "LGNZ4",
+      "top": 100000,
+      "offset": 100000,
+      "url": "https://tranco-list.eu/list/LGNZ4"
+    },
+    "phishing": {
+      "source": "Phishing.Database phishing-domains-ACTIVE.txt",
+      "commit": "d2d168aa5681289c5ecc3ffd38499dc251ed9a69",
+      "total_domains": 393352,
+      "excluded_as_in_tranco": 183372,
+      "sampled": 20000,
+      "seed": 1234
+    }
+  },
+  "false_positive_rate_tranco": {
+    "k": 91,
+    "n": 100000,
+    "rate": 0.0009,
+    "ci95": [
+      0.0007,
+      0.0011
+    ]
+  },
+  "false_positive_rate_tranco_top10k": null,
+  "flag_rate_all_phishing": {
+    "k": 886,
+    "n": 20000,
+    "rate": 0.0443,
+    "ci95": [
+      0.0415,
+      0.0472
+    ]
+  },
+  "flag_rate_brand_token_phishing": {
+    "k": 830,
+    "n": 1111,
+    "rate": 0.7471,
+    "ci95": [
+      0.7207,
+      0.7718
+    ]
+  },
+  "phishing_techniques": {
+    "Brand used as a subdomain of an unrelated domain": 469,
+    "Brand name embedded in domain": 248,
+    "Brand name combined with other words": 140,
+    "Character substitution/addition": 27,
+    "Look-alike characters": 2
+  },
+  "legit_flagged": [
+    {
+      "rank": 101100,
+      "domain": "twitterviewer.net",
+      "brand": "twitter",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 101158,
+      "domain": "googletogoogle.com",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 101433,
+      "domain": "mlcrosoft.vip",
+      "brand": "microsoft",
+      "technique": "Look-alike characters (homoglyph or digit substitution)"
+    },
+    {
+      "rank": 101616,
+      "domain": "amazonaws-us-gov.com",
+      "brand": "amazon",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 102542,
+      "domain": "amazonpmi.com",
+      "brand": "amazon",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 103328,
+      "domain": "amazone-s3.com",
+      "brand": "amazon",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 103701,
+      "domain": "amazonvision.com",
+      "brand": "amazon",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 105361,
+      "domain": "intagram.com",
+      "brand": "instagram",
+      "technique": "Character substitution/addition (typo of the brand)"
+    },
+    {
+      "rank": 105412,
+      "domain": "facebookmail.com",
+      "brand": "facebook",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 106498,
+      "domain": "killedbygoogle.com",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 110356,
+      "domain": "youtubetoolkit.com",
+      "brand": "youtube",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 110640,
+      "domain": "googleartproject.com",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 110819,
+      "domain": "googleadservices-cn.com",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 111063,
+      "domain": "googlefiber.net",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 112045,
+      "domain": "vxtwitter.com",
+      "brand": "twitter",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 112501,
+      "domain": "googlewatchblog.de",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 114590,
+      "domain": "withyoutube.com",
+      "brand": "youtube",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 115029,
+      "domain": "googlecloudpresscorner.com",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 115464,
+      "domain": "inkedin.com",
+      "brand": "linkedin",
+      "technique": "Character substitution/addition (typo of the brand)"
+    },
+    {
+      "rank": 117611,
+      "domain": "aboutamazon.de",
+      "brand": "amazon",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 120446,
+      "domain": "facebok.com",
+      "brand": "facebook",
+      "technique": "Character substitution/addition (typo of the brand)"
+    },
+    {
+      "rank": 121482,
+      "domain": "googleghs.com",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 122034,
+      "domain": "amaron.com",
+      "brand": "amazon",
+      "technique": "Character substitution/addition (typo of the brand)"
+    },
+    {
+      "rank": 122289,
+      "domain": "goog1e3111.com",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 124254,
+      "domain": "aboutamazon.co.uk",
+      "brand": "amazon",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 125148,
+      "domain": "googiehost.com",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 127584,
+      "domain": "googlebook.google",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 128040,
+      "domain": "amazonmgmstudios.com",
+      "brand": "amazon",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 129937,
+      "domain": "telegram-store.com",
+      "brand": "telegram",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 130065,
+      "domain": "twitterapi.io",
+      "brand": "twitter",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 130711,
+      "domain": "amazongamelift.com",
+      "brand": "amazon",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 133241,
+      "domain": "googleui.com",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 133638,
+      "domain": "microsofttouch.fr",
+      "brand": "microsoft",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 133983,
+      "domain": "googlemaps.com",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 134987,
+      "domain": "leadertelegram.com",
+      "brand": "telegram",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 136186,
+      "domain": "amazonwatch.org",
+      "brand": "amazon",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 136838,
+      "domain": "linkedinpinpointanswer.today",
+      "brand": "linkedin",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 136937,
+      "domain": "axm-usercontent-apple.com",
+      "brand": "apple",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 137186,
+      "domain": "paipai.com",
+      "brand": "paypal",
+      "technique": "Character substitution/addition (typo of the brand)"
+    },
+    {
+      "rank": 137257,
+      "domain": "associates-amazon.com",
+      "brand": "amazon",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 139835,
+      "domain": "whatsapp-plus.me",
+      "brand": "whatsapp",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 141402,
+      "domain": "allfacebook.com",
+      "brand": "facebook",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 143049,
+      "domain": "aboutamazon.eu",
+      "brand": "amazon",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 145333,
+      "domain": "goog1e3251.com",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 147029,
+      "domain": "netflixlife.com",
+      "brand": "netflix",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 147663,
+      "domain": "google-analytics-s3.com",
+      "brand": "google",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 149277,
+      "domain": "telegramchannels.me",
+      "brand": "telegram",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 150218,
+      "domain": "amazonservices.com",
+      "brand": "amazon",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 151143,
+      "domain": "goog1e3141.com",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 151580,
+      "domain": "googletagservices-cn.com",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 153887,
+      "domain": "axis-intelligence.com",
+      "brand": "axis",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 154357,
+      "domain": "microsoftonline.de",
+      "brand": "microsoft",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 154747,
+      "domain": "yout-ube.com",
+      "brand": "youtube",
+      "technique": "Character substitution/addition (typo of the brand)"
+    },
+    {
+      "rank": 155236,
+      "domain": "apple-paypal-inr.com",
+      "brand": "apple",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 157479,
+      "domain": "youtube-anime.com",
+      "brand": "youtube",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 158381,
+      "domain": "y-axis.com",
+      "brand": "axis",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 160185,
+      "domain": "googlefight.com",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 160743,
+      "domain": "amazonwebservices.eu",
+      "brand": "amazon",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 161139,
+      "domain": "microsoftoffice.com",
+      "brand": "microsoft",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 162904,
+      "domain": "amazon-omni-cdn.com",
+      "brand": "amazon",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 165373,
+      "domain": "ppzj-youtube.cfd",
+      "brand": "youtube",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 168285,
+      "domain": "paypal-community.com",
+      "brand": "paypal",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 168869,
+      "domain": "amazona.de",
+      "brand": "amazon",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 170242,
+      "domain": "twittercounter.com",
+      "brand": "twitter",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 170743,
+      "domain": "group-telegram.com",
+      "brand": "telegram",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 170991,
+      "domain": "googleandroidgo.com",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 172837,
+      "domain": "facebookvirtualassistant.com",
+      "brand": "facebook",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 174332,
+      "domain": "telegraf.news",
+      "brand": "telegram",
+      "technique": "Character substitution/addition (typo of the brand)"
+    },
+    {
+      "rank": 175759,
+      "domain": "aboutamazon.jp",
+      "brand": "amazon",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 176248,
+      "domain": "googlie.vip",
+      "brand": "google",
+      "technique": "Character substitution/addition (typo of the brand)"
+    },
+    {
+      "rank": 176962,
+      "domain": "twiiter.com",
+      "brand": "twitter",
+      "technique": "Character substitution/addition (typo of the brand)"
+    },
+    {
+      "rank": 177870,
+      "domain": "loginwithamazon.com",
+      "brand": "amazon",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 179953,
+      "domain": "googlevpi.com",
+      "brand": "google",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 181017,
+      "domain": "youtubeunblocked.live",
+      "brand": "youtube",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 181372,
+      "domain": "insidefacebook.com",
+      "brand": "facebook",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 181972,
+      "domain": "twitterfeed.com",
+      "brand": "twitter",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 183289,
+      "domain": "facbook.com",
+      "brand": "facebook",
+      "technique": "Character substitution/addition (typo of the brand)"
+    },
+    {
+      "rank": 183408,
+      "domain": "myxtra.be",
+      "brand": "myntra",
+      "technique": "Character substitution/addition (typo of the brand)"
+    },
+    {
+      "rank": 184224,
+      "domain": "amazonsedi.com",
+      "brand": "amazon",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 185663,
+      "domain": "assoc-amazon.de",
+      "brand": "amazon",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 186270,
+      "domain": "ws-amazon.com",
+      "brand": "amazon",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 186516,
+      "domain": "amazone.de",
+      "brand": "amazon",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 187640,
+      "domain": "youtube-transcript.io",
+      "brand": "youtube",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 188861,
+      "domain": "sbl-site.org",
+      "brand": "sbi",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 192350,
+      "domain": "assoc-amazon.jp",
+      "brand": "amazon",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 192600,
+      "domain": "microsoftrewards.com",
+      "brand": "microsoft",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 193157,
+      "domain": "teleguam.net",
+      "brand": "telegram",
+      "technique": "Character substitution/addition (typo of the brand)"
+    },
+    {
+      "rank": 193429,
+      "domain": "newonnetflix.info",
+      "brand": "netflix",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 195147,
+      "domain": "amazonlinux.com",
+      "brand": "amazon",
+      "technique": "Brand name combined with other words"
+    },
+    {
+      "rank": 195871,
+      "domain": "microsoft-falcon.io",
+      "brand": "microsoft",
+      "technique": "Brand name embedded in domain"
+    },
+    {
+      "rank": 199746,
+      "domain": "promocaoblackdaamazon.com.br",
+      "brand": "amazon",
+      "technique": "Brand name combined with other words"
+    }
+  ],
+  "brand_token_misses_sample": [
+    "facebookus-5168521167.theamberzaidi.com",
+    "chatwhatsapp18.smm-pedia.cf",
+    "joinchatwhatsapp-bokep.get69.tk",
+    "information.needamazonprovide.buzz",
+    "facebookcomhh.blogspot.sn",
+    "amazonewwd.hentaiwonderland.com",
+    "facebookus-25094498.cleansol.lk",
+    "facebookcom-28974306.drwax.as",
+    "applepay.com-system-956587.xyz",
+    "helpcenterfacebook956.pagekite.me",
+    "facebookfodz.blogspot.com.uy",
+    "instagramfollower031.blogspot.com.cy",
+    "join-grup-mabar-para-youtuber.gq",
+    "apples.tskle.co",
+    "lor.login-microsoftonline-ntageneral.in",
+    "appleidlc.top",
+    "mail.whatsapp61bxydf.lanjutkan-keweb.my.id",
+    "post.facebookcom-05071837.aglob.fr",
+    "mail.whatsappw1nkn4m.indolegion.link",
+    "appleauthentication.itstudynepal.com",
+    "facebook4k.messenger-likes.club",
+    "grub-whatsapporivixi.website-x.my.id",
+    "bounce.increaseamazoncardyour.buzz",
+    "mail.grubwhatsappsex.bft45s.com",
+    "grupwhatsapp2021-vipp.tk"
+  ],
+  "overlap_examples": [
+    "0-amazon.weebly.com",
+    "0-amfc.firebaseapp.com",
+    "0.232.205.92.host.secureserver.net",
+    "0.bgeneral0.repl.co",
+    "0.sciiaawuroyagu9524.workers.dev",
+    "0.vsxmfkrvoipzs67.workers.dev",
+    "0.xyasrhsju3235.workers.dev",
+    "00-5fu.pages.dev",
+    "00-663b30.ingress-daribow.ewp.live",
+    "00-974a.duckdns.org",
+    "000-00-000-000000.pages.dev",
+    "000-7yt65t564656ythygy.000webhostapp.com",
+    "000.abreubueno91.repl.co",
+    "0000-1t8.pages.dev",
+    "0000.hopto.org"
+  ],
+  "throughput_domains_per_s": 3560.1
+}

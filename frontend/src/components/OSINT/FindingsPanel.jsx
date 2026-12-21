@@ -114,9 +114,11 @@ export default function FindingsPanel({ findings, sources, cached }) {
                 <h3 style={{ margin: 0, fontFamily: "var(--font-display)", fontSize: "1rem", color: colors.text }}>
                     Findings ({sorted.length})
                 </h3>
-                <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.68rem", color: colors.textMuted }}>
-                    {checked} of {list.length} sources checked{cached ? " · cached result" : ""}
-                </span>
+                {(list.length > 0 || cached) && (
+                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.68rem", color: colors.textMuted }}>
+                        {list.length > 0 && `${checked} of ${list.length} sources checked`}{cached ? " · cached result" : ""}
+                    </span>
+                )}
             </div>
 
             {sorted.length === 0 ? (

@@ -1,5 +1,14 @@
 # Engineering Changelog
 
+## 2026-12-22 — Workflow Audit (`feat/workflow-audit`)
+
+**Added**
+- Workflow Audit page: check a public repository's GitHub Actions workflows, or uploaded and pasted files, for script injection, unsafe use of fork code, unpinned actions, excess permissions and more, ranked by who can exploit them.
+- Comparison with zizmor on 339 public repositories: `backend/eval/evaluate_wfaudit.py` → `docs/eval/wfaudit-*.md`.
+- Dependency: `PyYAML`.
+
+**Verified**: on held-out repositories Sentinel had all of zizmor's pinning, permission, trigger and secrets findings, and 28.9% of its script-injection findings (Sentinel leaves out values only maintainers can set). Backend 364 passed / 1 skipped; frontend 81 passed; browser check.
+
 ## 2026-12-21 — Command Check (`feat/command-check`)
 
 **Added**

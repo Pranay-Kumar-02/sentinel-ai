@@ -13,7 +13,8 @@ Each one stacks on the one before it. Merge them in this order.
 | PR #4 | `feat/evidence-findings` | Honest UI, shared feed request, evidence model, RDAP fixes, these docs | Open |
 | PR #5 | `feat/eval-and-cve-priority` | Email authentication from evidence, look-alike evaluation + detector fixes, exploitation-aware CVE priority | Open |
 | PR #6 | `fix/analyze-fallback` | Rule-based verdict when AI is not configured or fails; honest engine grid | Open |
-| — | `feat/dependency-risk` | Dependency Risk: SBOM / lockfile / scanner report → exploited-first fix plan | Local only, not pushed |
+| PR #7 | `feat/dependency-risk` | Dependency Risk: SBOM / lockfile / scanner report → exploited-first fix plan | Open |
+| — | `feat/ct-watch` | Certificate Watch: CT look-alike search with passive ownership triage | Local only, not pushed |
 
 ## Roadmap status (from `SENTINEL_AI_INNOVATION_ROADMAP.md`)
 | Item | Status |
@@ -25,6 +26,7 @@ Each one stacks on the one before it. Merge them in this order.
 | KEV + EPSS CVE view (D3) | Done (`feat/eval-and-cve-priority`) |
 | Email authentication from evidence | Done (`feat/eval-and-cve-priority`) |
 | Dependency Risk (SBOM / lockfile / scanner report ranking) | Done (`feat/dependency-risk`) |
+| Certificate Transparency look-alike watch | Done (`feat/ct-watch`); live CT log tailing not built (R19) |
 | Clear "not configured" result for `/analyze` without an LLM key | Done (`fix/analyze-fallback`) |
 | Measure the rule-based text verdict on labelled messages | Not started |
 | STIX 2.1 export (D4) | Not started |
@@ -33,6 +35,6 @@ Each one stacks on the one before it. Merge them in this order.
 | Persistence and auth for saved investigations | Not started; needs a decision (see Architecture) |
 
 ## Needs a decision from the owner
-- Push `feat/dependency-risk` and open a PR stacked on PR #6.
-- Merge PRs #1–#6 in order; the deployed site runs `main` and has none of this work.
+- Push `feat/ct-watch` and open a PR stacked on PR #7.
+- Merge PRs #1–#7 in order; the deployed site runs `main` and has none of this work.
 - Configure `VIRUSTOTAL_API_KEY`, `GOOGLE_SAFE_BROWSING_KEY` and `URLHAUS_AUTH_KEY` on Render. Without them, those sources show as "not configured".

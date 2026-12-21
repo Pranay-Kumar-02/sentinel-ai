@@ -1,0 +1,70 @@
+{
+  "evaluated_at": "2026-12-21T11:56:11+00:00",
+  "data": {
+    "phishing": {
+      "source": "Phishing.Database phishing-domains-ACTIVE.txt",
+      "commit": "d2d168aa5681289c5ecc3ffd38499dc251ed9a69",
+      "per_brand": 40,
+      "seed": 7
+    },
+    "brand_owned": {
+      "source": "core/data/brand_owned_domains.txt (RDAP-verified)"
+    }
+  },
+  "phishing": {
+    "n": 536,
+    "status": {
+      "investigate": 234,
+      "inactive": 301,
+      "owned": 1
+    },
+    "owned_by_evidence": {
+      "brand-protection registrar (RDAP)": 1
+    },
+    "owned_rate": 0.0018656716417910447,
+    "owned_ci": [
+      0.0003294043327227471,
+      0.010491547590952641
+    ]
+  },
+  "brand_owned": {
+    "n": 95,
+    "status": {
+      "owned": 87,
+      "investigate": 8
+    },
+    "owned_by_evidence": {
+      "brand-protection registrar (RDAP)": 48,
+      "same name servers": 36,
+      "brand's own name servers": 3
+    },
+    "owned_rate": 0.9157894736842105,
+    "owned_ci": [
+      0.8425462090047543,
+      0.9567124027538575
+    ],
+    "owned_dns_only_rate": 0.4105263157894737,
+    "owned_dns_only_ci": [
+      0.3169599925646133,
+      0.5110476479430274
+    ]
+  },
+  "phishing_marked_owned": [
+    [
+      "microsoft.design",
+      [
+        "Registered through a brand-protection registrar (CSC Corporate Domains, Inc.)"
+      ]
+    ]
+  ],
+  "owned_missed": [
+    "amazon-adsystem.com",
+    "amazon-corp.com",
+    "amazon-dss.com",
+    "amazonmusic.com",
+    "amazonvideo.com",
+    "amazonwebservices.com",
+    "apple-studies.com",
+    "ssl-images-amazon.com"
+  ]
+}

@@ -42,6 +42,7 @@ const PAGE_META = {
     "/typosquat": { title: "Typosquat Watchdog", icon: "🎯", sub: "Look-alike Domain Discovery" },
     "/cve": { title: "CVE Pulse", icon: "🛡️", sub: "Exploitation-Aware Vulnerability Intelligence" },
     "/deps": { title: "Dependency Risk", icon: "📦", sub: "What to Patch First" },
+    "/ctwatch": { title: "Certificate Watch", icon: "📜", sub: "Look-alike Certificates for Your Brand" },
     "/qrscanner": { title: "QR Safe Scanner", icon: "📱", sub: "QR Code Link Analysis" },
     "/score": { title: "Sentinel Score", icon: "📊", sub: "Personal Security Score" },
     "/dashboard": { title: "Personal Dashboard", icon: "🛡️", sub: "Your Security Overview" },

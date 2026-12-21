@@ -1,5 +1,16 @@
 # Engineering Changelog
 
+## 2026-12-21 — Certificate Watch (`feat/ct-watch`)
+
+**Added**
+- Certificate Watch page: search Certificate Transparency for certificates issued to names containing your brand. Your own domains are separated from the ones to investigate using DNS and registry evidence, and the rest are ranked by lure words, brand-as-subdomain, hosting platform, CA and recency. Watchlist with "new since your last check", stored in your browser.
+- Evaluation: `backend/eval/evaluate_ct_triage.py` → `docs/eval/ct_triage.md`.
+
+**Changed**
+- Dependency Risk and Certificate Watch requests count toward the stricter rate limit.
+
+**Verified**: 0.2% of 536 phishing domains marked brand-owned; 91.6% of 95 brand-owned domains recognised; backend 253 passed / 1 skipped; frontend 63 passed; browser check. crt.sh's lag and outages are reported in the page, not hidden.
+
 ## 2026-12-21 — Dependency Risk (`feat/dependency-risk`)
 
 **Added**

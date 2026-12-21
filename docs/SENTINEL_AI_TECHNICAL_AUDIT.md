@@ -34,7 +34,9 @@
 | CVEs scored only in CVSS 4.0 showed as 0 / NONE (15 of 200 sampled CVEs published 10–20 Dec 2026) | Medium | **Fixed**: v4.0 > v3.1 > v3.0 > v2 |
 | CVE search defaulted to the last 90 days, hiding long-exploited CVEs such as Log4Shell | Medium | **Fixed**: all years by default; newest 2,000 matches ranked |
 | `/cve/recent` filters by NVD's `cvssV3Severity`, so CVEs with only a v4 score are left out | Low | Open |
-| `/analyze` and `/fullscan` return UNKNOWN with "Internal error" when no LLM key is set; the deterministic URL and text signals do not produce a verdict on their own | Medium | Open |
+| `/analyze` and `/fullscan` return UNKNOWN with "Internal error" when no LLM key is set; the deterministic URL and text signals do not produce a verdict on their own | Medium | **Fixed** (`fix/analyze-fallback`): no request is sent without a key; rule-based findings decide the verdict when the AI gives none, and the UI says so |
+| Threat Scanner "Engine Results" read fields the backend never sends, so every scan showed "0/10 complete" | Medium (misleading UI) | **Fixed** (`fix/analyze-fallback`): reads the real response; shows not configured / unavailable / not run |
+| Verdict confidence ring and "Is This Safe?" confidence read a missing field (always 0 or hidden) | Low | **Fixed** (`fix/analyze-fallback`) |
 | Top bar showed "Command Center" on 9 of 17 pages | Low | **Fixed** |
 
 ## 3. Security (defensive assessment)

@@ -22,6 +22,7 @@ import {
     calculateRiskScore,
     confidenceLabel,
 } from "../../utils/riskCalculator";
+import { analysisMode, ruleFindings, verdictConfidence } from "../../utils/analysisMode";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Plain-language translation layer. Built from the SAME structured
@@ -162,11 +163,18 @@ export default function EasyCheck() {
         : null;
     const verdict = verdictRaw ? normalizeVerdict(verdictRaw) : null;
     const score = result ? calculateRiskScore(result) : null;
-    const reasons = score ? plainReasons(score) : [];
+    const modeInfo = analysisMode(result);
+    const findings = ruleFindings(result) ?? [];
+    // Without AI, the rule findings are the evidence; say them plainly.
+    const reasons = modeInfo.mode === "rules_only" && findings.length
+        ? findings.slice(0, 4).map((f) => f.explanation)
+        : (score ? plainReasons(score) : []);
     const copy = verdict ? (VERDICT_COPY[verdict] ?? VERDICT_COPY.UNKNOWN) : null;
     const llm = result ? (result.llm_analysis ?? result) : null;
-    const technicalExplanation = llm?.explanation ?? llm?.reasoning ?? null;
-    const confidence = llm?.confidence ?? result?.confidence ?? null;
+    const technicalExplanation = modeInfo.mode === "rules_only"
+        ? (llm?.rule_assessment?.explanation ?? null)
+        : (llm?.ai_analysis?.explanation ?? llm?.explanation ?? llm?.reasoning ?? null);
+    const confidence = verdictConfidence(result);
 
     const handleReadAloud = useCallback(() => {
         if (!copy) return;
@@ -441,6 +449,7 @@ export default function EasyCheck() {
                                 >
                                     <div style={{ background: colors.bgSurface, border: `1px solid ${colors.border}`, borderRadius: 12, padding: 16, fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted, lineHeight: 1.7 }}>
                                         <div>Verdict: <strong style={{ color: colors.text }}>{verdictRaw}</strong></div>
+                                        {modeInfo.notice && <div>{modeInfo.notice}</div>}
                                         {confidence != null && <div>Confidence: <strong style={{ color: colors.text }}>{confidence}%</strong> ({confidenceLabel(confidence)})</div>}
                                         {score && <div>Composite risk score: <strong style={{ color: colors.text }}>{score.total}/100</strong> ({score.riskLevel})</div>}
                                         {technicalExplanation && (

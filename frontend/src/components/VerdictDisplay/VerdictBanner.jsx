@@ -10,7 +10,7 @@ import { normalizeVerdict } from "../../utils/riskCalculator";
 import { verdictSentence, formatRiskScore } from "../../utils/formatters";
 import ThreatOrb from "./ThreatOrb";
 import ConfidenceRing from "./ConfidenceRing";
-import { Bar } from "../Common/Tooltip";
+import { verdictConfidence } from "../../utils/analysisMode";
 
 const VERDICT_META = {
     SAFE: { label: "SAFE", icon: "✅", desc: "No threats detected." },
@@ -29,7 +29,8 @@ export default function VerdictBanner({ result, riskScore = null, style = {} }) 
     const level = normalizeVerdict(rawVerdict);
     const meta = VERDICT_META[level] ?? VERDICT_META.UNKNOWN;
     const verdictStyle = verdicts[level] ?? verdicts.UNKNOWN;
-    const confidence = result.llm_analysis?.confidence ?? result.confidence ?? 0;
+    // FIX: read the summary (the old path was never present, so the ring always showed 0%).
+    const confidence = verdictConfidence(result);
     const score = riskScore?.total ?? 0;
 
     // Key facts — 3 bullets
@@ -195,7 +196,13 @@ export default function VerdictBanner({ result, riskScore = null, style = {} }) 
                     }}
                 >
                     <ThreatOrb verdict={rawVerdict} size={110} />
-                    <ConfidenceRing confidence={confidence} size={80} />
+                    {confidence !== null ? (
+                        <ConfidenceRing confidence={confidence} size={80} />
+                    ) : (
+                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.66rem", color: colors.textMuted, textAlign: "center", maxWidth: 110 }}>
+                            Rule-based verdict
+                        </span>
+                    )}
                 </motion.div>
             </div>
         </motion.div>

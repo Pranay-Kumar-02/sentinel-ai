@@ -59,6 +59,16 @@ export default function AIReasoning({ result, autoType = true, speed = 12 }) {
 
     if (!result) return null;
 
+    if (aiData.ai_status && aiData.ai_status !== "ok") {
+        return (
+            <div style={{ padding: "16px", color: colors.textMuted, fontFamily: "var(--font-body)", fontSize: "0.82rem" }}>
+                {aiData.ai_status === "not_configured"
+                    ? "AI reasoning is not available: AI analysis is not configured on this server. The verdict above comes from rule-based checks."
+                    : "AI reasoning is not available: the AI model did not respond. The verdict above comes from rule-based checks. Try again later for AI analysis."}
+            </div>
+        );
+    }
+
     if (!explanation) {
         return (
             <div style={{

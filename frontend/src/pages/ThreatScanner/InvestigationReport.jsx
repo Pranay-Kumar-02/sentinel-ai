@@ -4,7 +4,7 @@
 // then VerdictReveal (full investigation story) on completion.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 import TerminalLog from "../../components/Common/TerminalLog";
 import VerdictReveal from "../../components/VerdictDisplay/VerdictReveal";
@@ -13,6 +13,8 @@ import KillChain from "../../components/KillChain/KillChain";
 import IOCDisplay from "./IOCDisplay";
 import MitreMatrix from "./MitreMatrix";
 import AIReasoning from "./AIReasoning";
+import FindingsPanel from "../../components/OSINT/FindingsPanel";
+import { analysisMode, ruleFindings } from "../../utils/analysisMode";
 import ExportPanel from "./ExportPanel";
 
 export default function InvestigationReport({
@@ -21,7 +23,7 @@ export default function InvestigationReport({
     logs,
     error,
 }) {
-    const { colors, gradients } = useTheme();
+    const { colors } = useTheme();
 
     // ── Idle state ──────────────────────────────────────────────
     if (state === "idle") {
@@ -145,6 +147,8 @@ export default function InvestigationReport({
     if (state === "success" && result) {
         const llm = result.llm_analysis ?? result;
         const mitreTechniques = llm.mitre_techniques ?? llm.attack_techniques ?? [];
+        const modeInfo = analysisMode(result);
+        const findings = ruleFindings(result);
 
         return (
             <motion.div
@@ -156,6 +160,22 @@ export default function InvestigationReport({
                 <KillChain result={result} />
                 <EngineGrid result={result} />
                 <VerdictReveal result={result} />
+
+                {/* How this verdict was reached, when the AI was not available */}
+                {modeInfo.notice && (
+                    <div role="status" style={{
+                        background: colors.amberSoft, border: `1px solid ${colors.amber}40`, borderRadius: 14,
+                        padding: "12px 16px", fontFamily: "var(--font-body)", fontSize: "0.82rem", color: colors.text,
+                    }}>
+                        <strong>Rule-based result.</strong> {modeInfo.notice}
+                    </div>
+                )}
+
+                {findings && findings.length > 0 && (
+                    <div style={{ background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 14, padding: "18px" }}>
+                        <FindingsPanel findings={findings} />
+                    </div>
+                )}
 
                 {/* IOC Display */}
                 <div style={{

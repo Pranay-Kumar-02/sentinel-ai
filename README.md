@@ -179,6 +179,26 @@ npm run dev
 
 The application is now running at `http://localhost:5174`.
 
+## Running the Tests
+
+Tests never call the real APIs: third-party keys are blanked and network access is blocked, so they are free to run and need no `.env`.
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+pytest                          # API contracts, file parsing, detection logic
+pip-audit -r requirements.txt   # known-vulnerability check
+```
+
+The OCR test needs the Tesseract binary and is skipped without it. Tests marked `xfail` document known detection bugs and turn red once the bug is fixed, so the marker comes off with the fix.
+
+```bash
+cd frontend
+npm test
+```
+
+GitHub Actions runs all of the above, plus the production build and `npm audit`, on every push and pull request.
+
 ## What's Next
 
 The LLM analysis engine, OSINT recon, file forensics, email forensics, live threat feed, three-dimensional visualization, breach monitoring, and typosquatting detection are all built and functional today. Ahead: a personal security score, an attack surface monitor, a CVE explorer, a full investigation workspace for tracking ongoing analyses over time, a browser extension, a public API for other developers to build against, and eventually a community-contributed threat intelligence network, where every user's scan makes the platform smarter for everyone else's.

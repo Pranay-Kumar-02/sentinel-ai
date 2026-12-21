@@ -9,6 +9,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 import { copyToClipboard, extractUrls, extractEmails, extractPhones } from "../../utils/helpers";
 import { formatUrl, formatIocType } from "../../utils/formatters";
+import { reportView } from "../../utils/reportView";
 
 const TYPE_CONFIG = {
     url: { icon: "🔗", colorKey: "red" },
@@ -88,22 +89,18 @@ export default function IOCDisplay({ result }) {
 
     if (!result) return null;
 
-    const llm = result.llm_analysis ?? result;
+    const view = reportView(result);
 
     // Gather from structured fields first, fall back to text extraction
     const rawText = typeof result.input === "string" ? result.input : "";
-    const urls = llm.extracted_urls ?? extractUrls(rawText);
-    const emails = llm.extracted_emails ?? extractEmails(rawText);
-    const phones = llm.extracted_phones ?? extractPhones(rawText);
-    const ips = llm.extracted_ips ?? [];
-    const domains = llm.extracted_domains ?? [];
+    const urls = view.urls.length ? view.urls : extractUrls(rawText);
+    const emails = view.emails.length ? view.emails : extractEmails(rawText);
+    const phones = view.phones.length ? view.phones : extractPhones(rawText);
 
     const groups = [
         { type: "url", items: urls },
-        { type: "domain", items: domains },
         { type: "email", items: emails },
         { type: "phone", items: phones },
-        { type: "ip", items: ips },
     ].filter((g) => g.items.length > 0);
 
     const total = groups.reduce((sum, g) => sum + g.items.length, 0);

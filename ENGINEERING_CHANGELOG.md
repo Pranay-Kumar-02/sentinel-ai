@@ -1,5 +1,15 @@
 # Engineering Changelog
 
+## 2026-12-22 — Checked ATT&CK IDs and result panels (`feat/attack-ids`)
+
+**Added**: technique IDs from the AI are checked against MITRE ATT&CK v20.1; unknown ones are left out and named.
+
+**Fixed**: the AI's recommended actions and the ATT&CK panels were never shown; the Email and Forensics pages lacked the AI explanation and extracted links; the results column overflowed the screen.
+
+**Removed**: the "Attack Chain" graphic, which showed the same hardcoded stages for every scan.
+
+**Verified**: backend 380 passed / 1 skipped; frontend 132 passed; browser check with a canned AI answer (no live model).
+
 ## 2026-12-22 — Secret Scanner (`feat/secret-scanner`)
 
 **Added**

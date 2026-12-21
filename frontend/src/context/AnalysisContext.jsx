@@ -298,7 +298,7 @@ export function AnalysisProvider({ children }) {
                 vt: osintArr.some((o) => o.virustotal && !o.virustotal.error) ? "COMPLETE" : "UNAVAILABLE",
                 safe: osintArr.some((o) => o.safe_browsing && !o.safe_browsing.error) ? "COMPLETE" : "UNAVAILABLE",
                 llm: data?.ai_analysis ? "COMPLETE" : "LIMITED",
-                mitre: data?.ai_analysis?.mitre_attack ? "COMPLETE" : "LIMITED",
+                mitre: (data?.llm_analysis ?? data)?.mitre_techniques?.length ? "COMPLETE" : "LIMITED",
             });
 
             pushLog(setScanLogs, "DONE", `Analysis complete — Verdict: ${masterVerdict}`, masterVerdict === "SAFE" ? "#00ff88" : "#ff4444");

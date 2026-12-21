@@ -9,7 +9,7 @@ import { useTheme } from "../../hooks/useTheme";
 import TerminalLog from "../../components/Common/TerminalLog";
 import VerdictReveal from "../../components/VerdictDisplay/VerdictReveal";
 import EngineGrid from "../../components/EngineGrid/EngineGrid";
-import KillChain from "../../components/KillChain/KillChain";
+import { reportView } from "../../utils/reportView";
 import IOCDisplay from "./IOCDisplay";
 import MitreMatrix from "./MitreMatrix";
 import AIReasoning from "./AIReasoning";
@@ -145,8 +145,7 @@ export default function InvestigationReport({
 
     // ── Success state ────────────────────────────────────────────
     if (state === "success" && result) {
-        const llm = result.llm_analysis ?? result;
-        const mitreTechniques = llm.mitre_techniques ?? llm.attack_techniques ?? [];
+        const mitreTechniques = reportView(result).techniques;
         const modeInfo = analysisMode(result);
         const findings = ruleFindings(result);
 
@@ -157,9 +156,8 @@ export default function InvestigationReport({
                 transition={{ duration: 0.3 }}
                 style={{ display: "flex", flexDirection: "column", gap: 16 }}
             >
-                <KillChain result={result} />
                 <EngineGrid result={result} />
-                <VerdictReveal result={result} />
+                <VerdictReveal result={result} embedded />
 
                 {/* How this verdict was reached, when the AI was not available */}
                 {modeInfo.notice && (

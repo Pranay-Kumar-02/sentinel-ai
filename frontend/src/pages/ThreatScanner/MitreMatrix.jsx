@@ -7,7 +7,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
-import { formatMitreTechnique, formatMitreTactic } from "../../utils/formatters";
 
 // Simplified MITRE ATT&CK tactics relevant to social engineering / phishing CTI
 const TACTICS = [
@@ -51,12 +50,18 @@ export default function MitreMatrix({ detectedTechniques = [] }) {
     const { colors } = useTheme();
     const [hovered, setHovered] = useState(null);
 
-    // Normalize detected techniques to a Set for fast lookup
-    const detected = new Set(
-        detectedTechniques.map((t) =>
-            (typeof t === "string" ? t : t.id ?? t.technique ?? "").toUpperCase()
-        )
-    );
+    const detected = new Map(detectedTechniques.map((t) => [t.id, t]));
+    // This is a short overview, so add what it does not list: techniques under their tactic, and missing tactics.
+    const slug = (name) => name.toLowerCase().replaceAll(" ", "-");
+    const extra = [...new Set(detectedTechniques.flatMap((t) => t.tactics))]
+        .filter((name) => !TACTICS.some((c) => c.id === slug(name)))
+        .map((name) => ({ id: slug(name), label: name, techniques: [] }));
+    const tactics = [...TACTICS, ...extra].map((c) => ({
+        ...c,
+        techniques: [...c.techniques, ...detectedTechniques
+            .filter((t) => !c.techniques.includes(t.id) && t.tactics.some((name) => slug(name) === c.id))
+            .map((t) => t.id)],
+    }));
 
     return (
         <div>
@@ -67,7 +72,7 @@ export default function MitreMatrix({ detectedTechniques = [] }) {
                 paddingBottom: 8,
                 scrollbarWidth: "none",
             }}>
-                {TACTICS.map((tactic, ti) => (
+                {tactics.map((tactic, ti) => (
                     <div key={tactic.id} style={{ minWidth: 110, flexShrink: 0 }}>
                         {/* Tactic header */}
                         <motion.div
@@ -94,7 +99,7 @@ export default function MitreMatrix({ detectedTechniques = [] }) {
 
                         {/* Technique cells */}
                         {tactic.techniques.map((tech, i) => {
-                            const isActive = detected.has(tech.toUpperCase());
+                            const isActive = detected.has(tech);
                             const cellIndex = ti * 3 + i;
 
                             return (
@@ -157,7 +162,7 @@ export default function MitreMatrix({ detectedTechniques = [] }) {
                                                     boxShadow: "0 8px 24px rgba(0,0,0,0.4)",
                                                 }}
                                             >
-                                                {TECHNIQUE_NAMES[tech] ?? tech}
+                                                {detected.get(tech)?.name ?? TECHNIQUE_NAMES[tech] ?? tech}
                                             </motion.div>
                                         )}
                                     </AnimatePresence>

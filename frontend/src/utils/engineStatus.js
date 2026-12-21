@@ -69,8 +69,7 @@ export function engineState(result, id) {
         }
         case "mitre": {
             if (aiStatus !== "ok") return { status: "skipped", value: "Needs AI" };
-            const m = typeof ai.mitre_attack === "string" ? ai.mitre_attack.match(/T\d{4}(?:\.\d{3})?/) : null;
-            return { status: "complete", value: m ? m[0] : "None mapped" };
+            return { status: "complete", value: report.mitre_techniques?.[0]?.id ?? "None mapped" };
         }
         default:
             return OSINT_SOURCE[id] ? osintEngine(result.osint_results, id) : { status: "skipped", value: null };

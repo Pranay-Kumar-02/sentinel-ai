@@ -35,6 +35,16 @@ const PAGE_META = {
     "/history": { title: "Scan History", icon: "📋", sub: "Past Investigations" },
     "/settings": { title: "Settings", icon: "⚙️", sub: "Platform Configuration" },
     "/about": { title: "About", icon: "ℹ️", sub: "Sentinel AI" },
+    // FIX: these routes fell back to "Command Center" in the top bar.
+    "/learn": { title: "Learn", icon: "🎓", sub: "Security Awareness" },
+    "/workspace": { title: "Workspace", icon: "🚀", sub: "Security Tools" },
+    "/breach": { title: "Breach Monitor", icon: "🔓", sub: "Exposure Checks" },
+    "/typosquat": { title: "Typosquat Watchdog", icon: "🎯", sub: "Look-alike Domain Discovery" },
+    "/cve": { title: "CVE Pulse", icon: "🛡️", sub: "Exploitation-Aware Vulnerability Intelligence" },
+    "/qrscanner": { title: "QR Safe Scanner", icon: "📱", sub: "QR Code Link Analysis" },
+    "/score": { title: "Sentinel Score", icon: "📊", sub: "Personal Security Score" },
+    "/dashboard": { title: "Personal Dashboard", icon: "🛡️", sub: "Your Security Overview" },
+    "/easy": { title: "Is This Safe?", icon: "🛟", sub: "Quick Safety Check" },
 };
 
 const NOTIF_READ_KEY = "sentinel_notif_last_read";

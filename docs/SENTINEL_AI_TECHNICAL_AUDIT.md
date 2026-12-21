@@ -26,7 +26,16 @@
 | Hosting/geolocation card read a key the backend never sends, so it was always empty | Low | **Fixed on this branch** |
 | Defensive brand registrations (e.g. paypa1.com, held by MarkMonitor since 2000) flagged as impersonation | Medium (false positive) | **Mitigated on this branch**: confidence low, small score weight |
 | LLM verdict can vary per request (free router picks the model) | Medium | Mitigated: `LLM_MODEL` env var (PR #2); default unchanged |
-| No labelled evaluation set; accuracy claims are from hand-built sets | Medium | Open (roadmap P1) |
+| No labelled evaluation set; accuracy claims are from hand-built sets | Medium | **Partly fixed** (`feat/eval-and-cve-priority`): look-alike detector measured on public data with a held-out split (`docs/eval/`). `/analyze` and email still unmeasured |
+| Email DKIM checked guessed selectors (`default`, `google`, `mail`); real senders use others, so ordinary mail was reported "DKIM failed" and SUSPICIOUS | High (false positive) | **Fixed** (`feat/eval-and-cve-priority`): receiver's Authentication-Results first, then local verification of the message's own DKIM signature; SPF "not checked" without receiver evidence |
+| Display-name brand check compared raw domains, so `paypal.com.evil.ru` counted as PayPal | High (false negative) | **Fixed**: organisational-domain comparison |
+| `/threat-feed/live` returned 500 when `URLHAUS_AUTH_KEY` is unset | Low | **Fixed**: 503 with the reason; 502 on upstream failure |
+| CVE Pulse ranked by CVSS only and ignored exploitation evidence | Medium | **Fixed**: CISA KEV, FIRST EPSS and CISA SSVC drive a four-tier priority with dated reasons |
+| CVEs scored only in CVSS 4.0 showed as 0 / NONE (15 of 200 sampled CVEs published 10–20 Dec 2026) | Medium | **Fixed**: v4.0 > v3.1 > v3.0 > v2 |
+| CVE search defaulted to the last 90 days, hiding long-exploited CVEs such as Log4Shell | Medium | **Fixed**: all years by default; newest 2,000 matches ranked |
+| `/cve/recent` filters by NVD's `cvssV3Severity`, so CVEs with only a v4 score are left out | Low | Open |
+| `/analyze` and `/fullscan` return UNKNOWN with "Internal error" when no LLM key is set; the deterministic URL and text signals do not produce a verdict on their own | Medium | Open |
+| Top bar showed "Command Center" on 9 of 17 pages | Low | **Fixed** |
 
 ## 3. Security (defensive assessment)
 

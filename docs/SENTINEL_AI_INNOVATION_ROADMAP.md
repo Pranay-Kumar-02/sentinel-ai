@@ -42,9 +42,9 @@
 | P0 | Remove fabricated UI metrics and inaccurate claims | Audit §4 | No `Math.random` in any data display; every number traced to a source | **Done on this branch** |
 | P0 | Merge PRs #1–#3 (dependency, accuracy and security fixes) | Audit §2–3 | CI green on `main` | Waiting on owner |
 | P1 | Evidence model for OSINT (D1, step 1) | Audit §2 | Findings with separate confidence/severity, source, timestamps; tests | **Done on this branch** for `/osint` (backend + OSINT Recon page). Not yet applied to `/analyze`, email or breach results |
-| P1 | Labelled evaluation set (phishing + benign + Indian scams) and a precision/recall report | Audit §2 | Script reproduces the numbers; published in README | Open |
+| P1 | Labelled evaluation set (phishing + benign + Indian scams) and a precision/recall report | Audit §2 | Script reproduces the numbers; published in README | **Partly done** (`feat/eval-and-cve-priority`): look-alike detector, dev + held-out (`docs/eval/`). Text/URL analysis, email and Indian scam messages not yet measured |
 | P1 | Validate LLM-reported ATT&CK IDs against v20 | R1 | Unknown IDs dropped or flagged | Open |
-| P2 | KEV + EPSS in CVE Pulse (D3) | R2, R3 | Fields shown with retrieval date; daily cache | Open |
+| P2 | KEV + EPSS in CVE Pulse (D3) | R2, R3 | Fields shown with retrieval date; daily cache | **Done** (`feat/eval-and-cve-priority`): KEV + EPSS + SSVC tiers, dated reasons, paste-to-rank, evaluation against KEV additions |
 | P2 | Findings for email and forensics results | D1 | Same model across all analysers | Open |
 | P2 | HTTPS geolocation (provider or local database) | Audit §3 | No plain-HTTP outbound calls | Open |
 | P2 | Extract connectors from `run_osint` (D5) | Architecture §2 | Each source testable alone | Open |

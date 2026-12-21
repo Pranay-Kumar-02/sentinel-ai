@@ -10,13 +10,34 @@ Browser (React SPA, localStorage history)
    ▼
 FastAPI (stateless, one process)
    ├─ middleware: CORS, rate limit, body-size cap
-   ├─ core/      analyzer (LLM), llm, domain, netguard, uploads, errors, findings
+   ├─ core/      analyzer (LLM), llm, domain, netguard, uploads, errors, findings,
+   │             emailauth (SPF/DKIM/DMARC from evidence), vulnintel (KEV + EPSS)
    ├─ engines/   osint, forensics, email_forensics, threat_feed
    └─ routers/   breach, cve, qr, typosquat
         │
         ▼  outbound (guarded): OpenRouter, VirusTotal, Safe Browsing, RDAP,
-           ip-api, URLhaus, XposedOrNot, NVD
+           ip-api, URLhaus, XposedOrNot, NVD, CISA KEV, FIRST EPSS, DNS
+
+backend/eval/  offline evaluation scripts (not shipped in the API); data is
+               downloaded at run time into eval/.cache and never committed
 ```
+
+### Vulnerability priority (`core/vulnintel.py`)
+
+KEV and EPSS are held in memory, loaded lazily and refreshed every 24 h; a failed refresh keeps the last good copy and is retried after 15 min. The EPSS snapshot (≈431k CVEs) is stored as sorted arrays and looked up by binary search. Tiers follow the shape of CISA's SSVC outcomes:
+
+| Tier | Rule (first match wins) |
+|---|---|
+| Act now | In CISA KEV, or CISA SSVC exploitation = active |
+| Attend | EPSS ≥ 0.10, or SSVC PoC + automatable, or CVSS ≥ 9.0 over the network without privileges |
+| Track closely | EPSS percentile ≥ 0.90, or CVSS ≥ 7.0 |
+| Track | None of the above; says "no evidence of exploitation", not "safe" |
+
+Every reason carries its source and date. Thresholds are judgement calls, checked against KEV additions in `docs/eval/cve_priority.md`, not tuned to them.
+
+### Email authentication (`core/emailauth.py`)
+
+Order of trust: the receiving server's topmost `Authentication-Results` header; then local DKIM verification of the message's own signatures (key looked up at the signature's `d=`/`s=`); then the sender domain's published SPF/DMARC policy, which is shown as policy, not as a pass/fail result. SPF is "not checked" without receiver evidence, since the connecting IP is unknown.
 
 ## 2. Direction: a modular monolith with an evidence core
 

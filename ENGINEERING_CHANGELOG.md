@@ -1,5 +1,22 @@
 # Engineering Changelog
 
+## 2026-12-21 — Measured detection and exploitation-aware CVE priority (`feat/eval-and-cve-priority`)
+
+**Added**
+- CVE Pulse ranks by exploitation evidence: CISA KEV, FIRST EPSS and CISA SSVC, then CVSS, in four tiers (Act now / Attend / Track closely / Track). Each reason shows its source and date; KEV entries show the due date and required action.
+- "Prioritise a CVE list": paste scanner output and get every CVE ID in it ranked (`POST /cve/prioritize`). `GET /cve/feeds` reports feed freshness.
+- `backend/eval/`: reproducible evaluations on public data, with results in `docs/eval/`. The look-alike detector is measured on a development set and a held-out set; CVE tiers are measured against CVEs CISA added to KEV.
+
+**Fixed**
+- Email: DKIM was checked under guessed selectors that real senders don't use, so ordinary mail was called "DKIM failed" and SUSPICIOUS. Authentication now comes from the receiving server's results and the message's own DKIM signature. Unchecked results show as "not checked", never "failed".
+- Email: `paypal.com.evil.ru` in a display name or Reply-To was accepted as PayPal.
+- Look-alike detector: on held-out data, brand-naming phishing domains caught rose from 74.7% to 93.7%, with false positives unchanged at 0.09%. Brand-owned domains verified through RDAP are no longer flagged.
+- CVEs scored only in CVSS 4.0 showed as 0 / NONE. CVE search no longer hides CVEs older than 90 days.
+- `/threat-feed/live` returns 503 "not configured" instead of 500 when no key is set.
+- The top bar said "Command Center" on 9 pages. CVE cards can now be opened with the keyboard.
+
+**Verified**: backend 201 passed / 1 skipped; frontend 50 passed; build OK; browser check of CVE Pulse. Not fixed: `/analyze` without an LLM key still returns UNKNOWN with "Internal error". See `docs/SENTINEL_AI_IMPLEMENTATION_REPORT.md`.
+
 ## 2026-12-21 — Evidence findings and honest UI (`feat/evidence-findings`)
 
 **Added**

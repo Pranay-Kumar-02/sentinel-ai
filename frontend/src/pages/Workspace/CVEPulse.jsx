@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // SENTINEL AI — CVE Pulse (Page)
-// Real vulnerability intelligence from NIST NVD API.
-// 100% free. No API key. Exact CVE IDs, CVSS scores, severity.
+// Vulnerability intelligence from NIST NVD, ranked by exploitation evidence
+// (CISA KEV, FIRST EPSS, CISA SSVC) rather than CVSS alone. Free, no API key.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useState, useEffect } from "react";
@@ -9,6 +9,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
 import { BASE_URL } from "../../utils/api";
+import { feedsLine } from "../../utils/cvePriority";
+import PriorityBlock, { TierBadge } from "../../components/CVE/PriorityBlock";
+import PrioritizePanel from "../../components/CVE/PrioritizePanel";
 
 const BACKEND = BASE_URL;
 
@@ -57,6 +60,15 @@ function CVECard({ cve, index, colors }) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.04, type: "spring", stiffness: 260, damping: 22 }}
             onClick={() => setExpanded(e => !e)}
+            role="button"
+            tabIndex={0}
+            aria-expanded={expanded}
+            aria-label={`${cve.id}: ${expanded ? "hide" : "show"} details`}
+            onKeyDown={(e) => {
+                // Only the card itself, not links or buttons inside it.
+                if (e.target !== e.currentTarget) return;
+                if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setExpanded(v => !v); }
+            }}
             style={{
                 background: colors.bgCard,
                 border: `1px solid ${expanded ? color + "40" : colors.border}`,
@@ -95,7 +107,7 @@ function CVECard({ cve, index, colors }) {
                             fontFamily: "var(--font-mono)", fontSize: "0.5rem",
                             color: colors.textMuted, letterSpacing: "0.06em",
                         }}>
-                            CVSS
+                            {cve.cvss?.version ? `CVSS ${cve.cvss.version}` : "CVSS"}
                         </span>
                     </div>
 
@@ -108,6 +120,8 @@ function CVECard({ cve, index, colors }) {
                             }}>
                                 {cve.id}
                             </span>
+
+                            {cve.priority && <TierBadge tier={cve.priority.tier} />}
 
                             {/* Severity badge */}
                             <span style={{
@@ -174,6 +188,7 @@ function CVECard({ cve, index, colors }) {
                             style={{ overflow: "hidden" }}
                         >
                             <div style={{ paddingTop: 14, marginTop: 14, borderTop: `1px solid ${colors.border}` }}>
+                                <PriorityBlock priority={cve.priority} />
                                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12, marginBottom: 14 }}>
                                     {/* CVSS Details */}
                                     {cve.cvss?.attack_vector && (
@@ -316,7 +331,7 @@ function CVECard({ cve, index, colors }) {
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export default function CVEPulse() {
-    const { colors, gradients } = useTheme();
+    const { colors } = useTheme();
     const { setCursor, resetCursor } = useCursor();
 
     const [keyword, setKeyword] = useState("");
@@ -324,28 +339,27 @@ export default function CVEPulse() {
     const [result, setResult] = useState(null);
     const [error, setError] = useState(null);
     const [recentCVEs, setRecentCVEs] = useState(null);
-    const [dayFilter, setDayFilter] = useState(90);
+    const [dayFilter, setDayFilter] = useState(0);
     const [sevFilter, setSevFilter] = useState(null);
-    const [loadingRecent, setLoadingRecent] = useState(false);
-
-    async function loadRecent() {
-        setLoadingRecent(true);
-        try {
-            const res = await fetch(`${BACKEND}/cve/recent?days=7`);
-            if (res.ok) {
-                const data = await res.json();
-                setRecentCVEs(data);
-            }
-        } catch {
-            // silently fail — user can still search
-        } finally {
-            setLoadingRecent(false);
-        }
-    }
+    const [loadingRecent, setLoadingRecent] = useState(true);
+    const [recentError, setRecentError] = useState(null);
 
     // Load recent critical CVEs on mount
     useEffect(() => {
-        loadRecent();
+        const controller = new AbortController();
+        fetch(`${BACKEND}/cve/recent?days=7`, { signal: controller.signal })
+            .then(async (res) => {
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.detail ?? `HTTP ${res.status}`);
+                setRecentCVEs(data);
+            })
+            .catch((err) => {
+                if (err.name !== "AbortError") setRecentError(err.message || "Could not load recent CVEs");
+            })
+            .finally(() => {
+                if (!controller.signal.aborted) setLoadingRecent(false);
+            });
+        return () => controller.abort();
     }, []);
 
     async function handleSearch(kw) {
@@ -414,7 +428,7 @@ export default function CVEPulse() {
                     fontFamily: "var(--font-body)", fontSize: "0.95rem",
                     color: colors.textSub, maxWidth: 500, margin: "0 auto", lineHeight: 1.6,
                 }}>
-                    Real-time vulnerability intelligence from <strong style={{ color: colors.text }}>NIST National Vulnerability Database</strong>. Exact CVE IDs, CVSS scores, affected versions. Completely free.
+                    CVEs from the <strong style={{ color: colors.text }}>NIST National Vulnerability Database</strong>, ranked by evidence of real-world exploitation: CISA's Known Exploited Vulnerabilities, FIRST EPSS and CISA SSVC, then CVSS. Free, no account.
                 </p>
             </motion.div>
 
@@ -569,18 +583,25 @@ export default function CVEPulse() {
                 )}
             </motion.div>
 
+            {/* Rank a pasted CVE list (scanner output) by exploitation evidence */}
+            {!result && !loading && <PrioritizePanel />}
+
             {/* Recent critical CVEs — shown when no search */}
             {!result && !loading && (
                 <div>
                     <div style={{ fontFamily: "var(--font-accent)", fontSize: "0.65rem", color: colors.textMuted, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 16, display: "flex", alignItems: "center", gap: 8 }}>
                         <motion.div animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 1.5, repeat: Infinity }}
                             style={{ width: 6, height: 6, borderRadius: "50%", background: colors.red }} />
-                        Critical & High CVEs — Last 7 Days
+                        Critical & High CVEs — Last 7 Days, most urgent first
                     </div>
 
                     {loadingRecent ? (
                         <div style={{ textAlign: "center", padding: "40px", color: colors.textMuted, fontFamily: "var(--font-mono)", fontSize: "0.78rem" }}>
                             Loading recent vulnerabilities...
+                        </div>
+                    ) : recentError ? (
+                        <div role="alert" style={{ padding: "16px", color: colors.textMuted, fontFamily: "var(--font-mono)", fontSize: "0.78rem" }}>
+                            Recent CVEs unavailable: {recentError}. Search still works.
                         </div>
                     ) : recentCVEs ? (
                         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -649,6 +670,12 @@ export default function CVEPulse() {
                                 ))}
                             </div>
                         </div>
+
+                        {(result.feeds || result.note) && (
+                            <p style={{ margin: "-6px 0 14px", fontFamily: "var(--font-mono)", fontSize: "0.68rem", color: colors.textMuted }}>
+                                {feedsLine(result.feeds)}{result.note ? ` · ${result.note}` : ""}
+                            </p>
+                        )}
 
                         {result.cves.length === 0 ? (
                             <div style={{ textAlign: "center", padding: "40px", background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 14, color: colors.textMuted, fontFamily: "var(--font-mono)", fontSize: "0.82rem" }}>

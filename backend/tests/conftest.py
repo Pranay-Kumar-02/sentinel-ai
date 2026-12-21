@@ -1,0 +1,54 @@
+import os
+import sys
+from pathlib import Path
+
+import httpx
+import pytest
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(BACKEND_DIR))
+
+# Tests must never spend real API quota: blank every third-party key before
+# the app modules read them at import time.
+for key in ("OPENROUTER_API_KEY", "VIRUSTOTAL_API_KEY", "GOOGLE_SAFE_BROWSING_KEY", "URLHAUS_AUTH_KEY"):
+    os.environ[key] = ""
+
+
+class NetworkBlocked(RuntimeError):
+    pass
+
+
+@pytest.fixture(autouse=True)
+def block_network(monkeypatch):
+    """Fail loudly if any test reaches the network through httpx."""
+
+    async def _blocked(self, request, *args, **kwargs):
+        raise NetworkBlocked(f"Test tried to reach the network: {request.method} {request.url}")
+
+    monkeypatch.setattr(httpx.AsyncClient, "send", _blocked)
+
+
+@pytest.fixture
+def fake_llm():
+    """A fixed LLM result, so endpoint tests do not depend on a model."""
+    return {
+        "summary": {"verdict": "SUSPICIOUS", "confidence": 70, "attack_type": "Phishing", "severity": "MEDIUM"},
+        "auto_extracted": {"urls": []},
+    }
+
+
+@pytest.fixture
+def client(monkeypatch, fake_llm):
+    from fastapi.testclient import TestClient
+
+    import main
+
+    async def _full_analysis(text):
+        return fake_llm
+
+    async def _run_osint(url):
+        return {"overall_verdict": "SAFE", "risk_score": 0, "risk_flags": []}
+
+    monkeypatch.setattr(main, "full_analysis", _full_analysis)
+    monkeypatch.setattr(main, "run_osint", _run_osint)
+    return TestClient(main.app)

@@ -50,30 +50,83 @@ describe("calculateRiskScore", () => {
         expect(score.riskLevel).toBe("CRITICAL");
     });
 
-    // Shape copied from backend main.py /fullscan and core/analyzer.py.
-    const fullscanResponse = {
-        master_verdict: "SAFE",
-        llm_analysis: {
-            auto_extracted: { urls: ["http://paypa1-verify.example"] },
-            pre_analysis: { urgency: { score: 80 }, impersonation: { detected: true } },
-            summary: { verdict: "SAFE", confidence: 85 },
-        },
-        osint_results: [
-            { overall_verdict: "DANGEROUS", risk_score: 90, risk_flags: ["VirusTotal: 5 engines"] },
-        ],
-        summary: { verdict: "DANGEROUS", confidence: 85 },
-    };
-
-    // KNOWN BUG: calculateRiskScore expects a flat object,
-    // but /fullscan nests these fields and returns osint_results as an array,
-    // so the OSINT risk and the confidence are silently scored as zero.
-    // `it.fails` passes while the bug exists and goes red once it is fixed:
-    // switch these to `it` together with the fix.
-    it.fails("counts OSINT risk from a real /fullscan response", () => {
-        expect(calculateRiskScore(fullscanResponse).components.osint).toBeGreaterThan(0);
+    // Shapes copied from backend main.py (/fullscan), core/analyzer.py
+    // (full_analysis) and engines/osint.py (run_osint).
+    const osintReport = (overrides = {}) => ({
+        risk_score: 0,
+        overall_verdict: "SAFE",
+        virustotal: { malicious: 0 },
+        safe_browsing: { is_dangerous: false, threats: [] },
+        typosquatting: { is_typosquatting: false },
+        domain_age: { age_days: -1 },
+        ip_geolocation: { is_proxy: false, is_hosting: false },
+        ...overrides,
     });
 
-    it.fails("reads confidence from a real /fullscan response", () => {
-        expect(calculateRiskScore(fullscanResponse).confidence).toBe(85);
+    const fullscan = (osintResults, llmVerdict = "SAFE") => ({
+        master_verdict: "DANGEROUS",
+        llm_analysis: {
+            auto_extracted: { urls: ["http://paypa1-verify.example"] },
+            pre_analysis: {
+                urgency: { urgency_score: 60, is_high_urgency: true },
+                impersonation: { impersonated_brands: ["paypal"], impersonation_detected: true },
+            },
+            ai_analysis: { verdict: llmVerdict, confidence: 85 },
+            summary: { verdict: llmVerdict, confidence: 85 },
+        },
+        osint_results: osintResults,
+        summary: { verdict: "DANGEROUS", confidence: 85 },
+    });
+
+    it("counts OSINT risk from a real /fullscan response", () => {
+        const score = calculateRiskScore(fullscan([osintReport({ risk_score: 90 })]));
+        expect(score.components.osint).toBeGreaterThan(0);
+    });
+
+    it("scores the riskiest of several OSINT reports", () => {
+        const score = calculateRiskScore(fullscan([
+            osintReport({ risk_score: 10 }),
+            osintReport({ risk_score: 80 }),
+            osintReport({ risk_score: 30 }),
+        ]));
+        expect(score.components.osint).toBe(20); // 80% of 25 points
+    });
+
+    it("reads confidence, urgency, impersonation and URLs from nested fields", () => {
+        const score = calculateRiskScore(fullscan([]));
+        expect(score.confidence).toBe(85);
+        expect(score.components.urgency).toBe(12); // 60% of 20 points
+        expect(score.components.brand).toBe(20);
+        expect(score.components.urls).toBe(5);
+    });
+
+    it("uses the escalated master verdict, not the raw LLM verdict", () => {
+        expect(calculateRiskScore(fullscan([], "SAFE")).verdict).toBe("DANGEROUS");
+    });
+
+    it("counts a Google Safe Browsing hit", () => {
+        const score = calculateRiskScore(fullscan([
+            osintReport({ safe_browsing: { is_dangerous: true, threats: ["SOCIAL_ENGINEERING"] } }),
+        ]));
+        expect(score.components.safeBrowsing).toBe(15);
+    });
+
+    it("counts typosquatting, a young domain and proxy hosting", () => {
+        const score = calculateRiskScore(fullscan([osintReport({
+            typosquatting: { is_typosquatting: true, matched_brand: "paypal" },
+            domain_age: { age_days: 3 },
+            ip_geolocation: { is_proxy: true, is_hosting: true },
+        })]));
+        expect(score.components.typosquatting).toBe(15);
+        expect(score.components.domainAge).toBe(10);
+        expect(score.components.infrastructure).toBe(8);
+    });
+
+    it("treats an unknown domain age (-1) as unknown, not as brand new", () => {
+        expect(calculateRiskScore(fullscan([osintReport()])).components.domainAge).toBe(0);
+    });
+
+    it("handles a response with no OSINT results", () => {
+        expect(calculateRiskScore(fullscan([])).components.osint).toBe(0);
     });
 });

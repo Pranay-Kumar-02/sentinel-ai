@@ -7,6 +7,9 @@ from datetime import datetime
 from email import message_from_string
 from email.header import decode_header
 
+from core.netguard import is_public_ip
+from core.errors import public_error
+
 # Configured resolver with bounded timeout to prevent hanging on dead/phishing domains
 _dns_resolver = dns.resolver.Resolver()
 _dns_resolver.lifetime = 2.0
@@ -90,7 +93,7 @@ async def check_spf(domain: str, sender_ip: str) -> dict:
             "status": "ERROR",
             "record": None,
             "risk": "🟡 Could not check SPF",
-            "explanation": str(e)
+            "explanation": public_error(e, 'engines/email_forensics.py')
         }
 
 
@@ -129,7 +132,7 @@ async def check_dkim(domain: str, selector: str = "default") -> dict:
             "status": "ERROR",
             "record": None,
             "risk": "🟡 Could not check DKIM",
-            "explanation": str(e)
+            "explanation": public_error(e, 'engines/email_forensics.py')
         }
 
 
@@ -172,14 +175,16 @@ async def check_dmarc(domain: str) -> dict:
             "status": "MISSING",
             "record": None,
             "risk": "🔴 DMARC not found",
-            "explanation": str(e)
+            "explanation": public_error(e, 'engines/email_forensics.py')
         }
 
 
 # ── IP GEOLOCATION ─────────────────────────────────────────────────────────────
 async def geolocate_ip(ip: str) -> dict:
     """Geolocate an IP address."""
-    if not ip:
+    # The IP comes from headers in a user-supplied email: only send it to the
+    # geolocation API if it is really a public IP address.
+    if not ip or not is_public_ip(ip):
         return {}
     try:
         async with httpx.AsyncClient(timeout=8) as client:
@@ -453,7 +458,7 @@ async def analyze_email_headers(raw_email: str) -> dict:
 
     except Exception as e:
         return {
-            "error":           str(e),
+            "error":           public_error(e, 'forensics'),
             "overall_verdict": "UNKNOWN",
             "risk_score":      0,
             "risk_flags":      [],

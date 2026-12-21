@@ -18,11 +18,19 @@ class NetworkBlocked(RuntimeError):
     pass
 
 
+_REAL_SEND = httpx.AsyncClient.send
+
+
 @pytest.fixture(autouse=True)
 def block_network(monkeypatch):
-    """Fail loudly if any test reaches the network through httpx."""
+    """Fail loudly if any test reaches the network through httpx.
+
+    Clients built on httpx.MockTransport (in-memory fake servers) still work.
+    """
 
     async def _blocked(self, request, *args, **kwargs):
+        if isinstance(self._transport, httpx.MockTransport):
+            return await _REAL_SEND(self, request, *args, **kwargs)
         raise NetworkBlocked(f"Test tried to reach the network: {request.method} {request.url}")
 
     monkeypatch.setattr(httpx.AsyncClient, "send", _blocked)
@@ -48,6 +56,9 @@ def client(monkeypatch, fake_llm):
 
     async def _run_osint(url):
         return {"overall_verdict": "SAFE", "risk_score": 0, "risk_flags": []}
+
+    from core.ratelimit import limiter
+    limiter.configure(expensive="1000/60", default="1000/60", proxy_hops=0)
 
     monkeypatch.setattr(main, "full_analysis", _full_analysis)
     monkeypatch.setattr(main, "run_osint", _run_osint)

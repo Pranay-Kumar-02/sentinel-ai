@@ -4,6 +4,9 @@ import io
 import base64
 import tempfile
 from pathlib import Path
+
+from core.errors import public_error
+from core.uploads import SAFE_IMAGE_FORMATS
 import pytesseract
 from PIL import Image
 import cv2
@@ -32,7 +35,7 @@ async def analyze_image(file_bytes: bytes, filename: str) -> dict:
     """
     try:
         # Convert bytes to PIL Image
-        image = Image.open(io.BytesIO(file_bytes))
+        image = Image.open(io.BytesIO(file_bytes), formats=SAFE_IMAGE_FORMATS)
 
         # Convert to RGB if needed
         if image.mode not in ("RGB", "L"):
@@ -76,7 +79,7 @@ async def analyze_image(file_bytes: bytes, filename: str) -> dict:
         return {
             "file_type":   "image",
             "filename":    filename,
-            "error":       str(e),
+            "error":       public_error(e, 'forensics'),
             "extracted_text": "",
             "extracted_urls": [],
             "ready_for_analysis": False,
@@ -140,7 +143,7 @@ async def analyze_qr(file_bytes: bytes, filename: str) -> dict:
         return {
             "file_type":   "qr",
             "filename":    filename,
-            "error":       str(e),
+            "error":       public_error(e, 'forensics'),
             "qr_data":     None,
             "extracted_urls": [],
             "ready_for_analysis": False,
@@ -202,7 +205,7 @@ async def analyze_pdf(file_bytes: bytes, filename: str) -> dict:
         return {
             "file_type":   "pdf",
             "filename":    filename,
-            "error":       str(e),
+            "error":       public_error(e, 'forensics'),
             "extracted_text": "",
             "extracted_urls": [],
             "ready_for_analysis": False,
@@ -266,7 +269,7 @@ async def analyze_docx(file_bytes: bytes, filename: str) -> dict:
         return {
             "file_type":   "docx",
             "filename":    filename,
-            "error":       str(e),
+            "error":       public_error(e, 'forensics'),
             "extracted_text": "",
             "extracted_urls": [],
             "ready_for_analysis": False,

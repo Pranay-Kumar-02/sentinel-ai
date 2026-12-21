@@ -1,10 +1,12 @@
 import httpx
 import os
 import re
-import socket
 import asyncio
-from urllib.parse import urlparse
 from dotenv import load_dotenv
+
+from core.domain import check_typosquatting, hostname_from
+from core.netguard import is_public_ip, path_segment, resolve_ips
+from core.errors import public_error
 
 load_dotenv()
 
@@ -13,17 +15,14 @@ SAFE_BROWSING_KEY   = os.getenv("GOOGLE_SAFE_BROWSING_KEY")
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
 def extract_domain(url: str) -> str:
-    """Extract clean domain from any URL."""
-    if not url.startswith("http"):
-        url = "http://" + url
-    return urlparse(url).netloc.replace("www.", "")
+    """Extract the hostname from any URL (no scheme, port, path or leading www.)."""
+    return hostname_from(url)
 
-def extract_ip(domain: str) -> str:
-    """Resolve domain to IP address."""
-    try:
-        return socket.gethostbyname(domain)
-    except:
-        return None
+async def extract_ip(domain: str) -> str | None:
+    """Resolve a domain to its first IPv4 address without blocking the event loop."""
+    ips = await resolve_ips(domain)
+    ipv4 = [ip for ip in ips if ":" not in ip]
+    return (ipv4 or ips or [None])[0]
 
 # ── VirusTotal ─────────────────────────────────────────────────────────────────
 async def check_virustotal(url: str) -> dict:
@@ -105,7 +104,7 @@ async def check_virustotal(url: str) -> dict:
                 "analysis_id": analysis_id,
             }
     except Exception as e:
-        return {"error": str(e)}
+        return {"error": public_error(e, 'engines/osint.py')}
 
 
 # ── WHOIS ──────────────────────────────────────────────────────────────────────
@@ -124,7 +123,7 @@ async def check_whois(domain: str) -> dict:
     """
     try:
         async with httpx.AsyncClient(timeout=10) as client:
-            res = await client.get(f"https://rdap.org/domain/{domain}")
+            res = await client.get(f"https://rdap.org/domain/{path_segment(domain)}")
             if res.status_code == 200:
                 data = res.json()
                 events = {e["eventAction"]: e["eventDate"] for e in data.get("events", [])}
@@ -139,7 +138,7 @@ async def check_whois(domain: str) -> dict:
                 }
         return {"error": "WHOIS/RDAP lookup failed — domain may not support RDAP or does not exist"}
     except Exception as e:
-        return {"error": str(e)}
+        return {"error": public_error(e, 'engines/osint.py')}
 
 
 # ── IP GEOLOCATION ─────────────────────────────────────────────────────────────
@@ -147,6 +146,8 @@ async def check_ip_geo(ip: str) -> dict:
     """Get geolocation data for an IP address."""
     if not ip:
         return {"error": "No IP provided"}
+    if not is_public_ip(ip):
+        return {"error": "Not a public IP address; geolocation skipped"}
     try:
         async with httpx.AsyncClient(timeout=10) as client:
             res = await client.get(f"http://ip-api.com/json/{ip}?fields=status,country,regionName,city,isp,org,as,proxy,hosting,lat,lon")
@@ -170,7 +171,7 @@ async def check_ip_geo(ip: str) -> dict:
                     }
         return {"error": "IP geolocation failed"}
     except Exception as e:
-        return {"error": str(e)}
+        return {"error": public_error(e, 'engines/osint.py')}
 
 
 # ── GOOGLE SAFE BROWSING ───────────────────────────────────────────────────────
@@ -190,7 +191,8 @@ async def check_safe_browsing(url: str) -> dict:
         }
         async with httpx.AsyncClient(timeout=10) as client:
             res = await client.post(
-                f"https://safebrowsing.googleapis.com/v4/threatMatches:find?key={SAFE_BROWSING_KEY}",
+                "https://safebrowsing.googleapis.com/v4/threatMatches:find",
+                headers={"X-Goog-Api-Key": SAFE_BROWSING_KEY},  # key kept out of URLs and logs
                 json=payload
             )
             if res.status_code == 200:
@@ -204,7 +206,7 @@ async def check_safe_browsing(url: str) -> dict:
                 }
         return {"error": "Safe Browsing check failed"}
     except Exception as e:
-        return {"error": str(e)}
+        return {"error": public_error(e, 'engines/osint.py')}
 
 
 # ── DOMAIN AGE CHECK ───────────────────────────────────────────────────────────
@@ -234,47 +236,8 @@ def calculate_domain_age(created_date: str) -> dict:
         return {"age_days": -1, "age_text": "Unknown", "is_new": False, "risk": "Unknown"}
 
 
-# ── TYPOSQUATTING ──────────────────────────────────────────────────────────────
-def check_typosquatting(domain: str) -> dict:
-    """Detect if domain is typosquatting a known brand."""
-    known_brands = {
-        "google", "gmail", "facebook", "instagram", "twitter", "amazon",
-        "flipkart", "paytm", "phonepe", "gpay", "sbi", "hdfc", "icici",
-        "axis", "kotak", "rbi", "irctc", "uidai", "netflix", "microsoft",
-        "apple", "paypal", "whatsapp", "telegram", "youtube", "linkedin",
-        "uber", "ola", "zomato", "swiggy", "myntra", "snapdeal",
-    }
-
-    domain_clean = domain.lower().replace("www.", "").split(".")[0]
-
-    # Direct match check
-    if domain_clean in known_brands:
-        return {"is_typosquatting": False, "matched_brand": None, "similarity": 100}
-
-    # Similarity check
-    for brand in known_brands:
-        # Check if brand name is contained
-        if brand in domain_clean and domain_clean != brand:
-            return {
-                "is_typosquatting": True,
-                "matched_brand":    brand,
-                "domain_checked":   domain,
-                "technique":        "Brand name embedded in suspicious domain",
-                "risk":             "🔴 HIGH — Domain contains brand name but is not the official domain",
-            }
-        # Levenshtein-like check (simple)
-        if len(brand) > 4 and len(domain_clean) > 4:
-            diff = sum(a != b for a, b in zip(brand, domain_clean)) + abs(len(brand) - len(domain_clean))
-            if diff <= 2 and domain_clean != brand:
-                return {
-                    "is_typosquatting": True,
-                    "matched_brand":    brand,
-                    "domain_checked":   domain,
-                    "technique":        f"Character substitution/addition (differs by {diff} chars)",
-                    "risk":             "🔴 HIGH — Very similar to official brand domain",
-                }
-
-    return {"is_typosquatting": False, "matched_brand": None}
+# ── TYPOSQUATTING ─────────────────────────────────────────────────────────────
+# Implemented in core/domain.py (Public Suffix List + look-alike folding).
 
 
 # ── MASTER OSINT FUNCTION ──────────────────────────────────────────────────────
@@ -300,7 +263,7 @@ async def run_osint(url: str) -> dict:
     mistaken for "verified clean."
     """
     domain = extract_domain(url)
-    ip     = extract_ip(domain)
+    ip     = await extract_ip(domain)
 
     # Run all checks
     vt_result   = await check_virustotal(url)

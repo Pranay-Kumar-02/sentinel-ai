@@ -1,5 +1,23 @@
 # Engineering Changelog
 
+## 2026-12-21 — P1: detection fixes and hardening (`fix/p1-detection-hardening`)
+
+**Detection**
+- Typosquat check rewritten (`core/domain.py`): Public Suffix List parsing, look-alike folding (homoglyphs, digits, punycode), subdomain and hyphen-token checks. Hand-built sets: phishing detected 10/20 → 20/20; false positives on popular legitimate domains 18/68 → 7/68, then 1/68 after listing six brand-owned domains as official. Remaining known false positive: brand names as subdomains of community sites (apple.stackexchange.com).
+- UI risk score reads the real nested backend response (OSINT array, `summary`, `pre_analysis`, `is_dangerous`, `ip_geolocation`, `domain_age`).
+
+**Security**
+- Outbound requests (`core/netguard.py`): lookalike domains resolving to private/reserved addresses are not contacted; live checks connect to the validated IP and do not follow redirects; non-public IPs are never sent to ip-api; user input encoded into third-party URL paths; CVE IDs validated; DNS no longer blocks the event loop.
+- Uploads (`core/uploads.py`): type detected from file bytes; Pillow restricted to PNG/JPEG/WEBP/BMP; size capped while reading.
+- Errors (`core/errors.py`): clients get a category and an error id; details are logged. Safe Browsing key moved from the URL to a header.
+- Rate limiting (`core/ratelimit.py`): per-client, in-memory; `TRUSTED_PROXY_HOPS` must be 1 on Render.
+- LLM: untrusted content fenced with a per-request nonce; deterministic prompt-injection detection floors the verdict at SUSPICIOUS; models configurable.
+
+**Verification**
+- Backend 118 passed, 1 skipped locally; frontend 24 passed; pip-audit and npm audit clean; local uvicorn smoke test (CORS preflight, 429 with CORS headers, upload sniffing, CVE validation).
+- Mutation checks: new risk-score tests fail 5/24 on the old code; the image allow-list test fails without the allow-list.
+- Not verified: behaviour of a real LLM against injection attempts (tests stub the model).
+
 ## 2026-12-21 — P0: dependency security, tests, CI (`chore/p0-deps-tests-ci`)
 
 **Security**

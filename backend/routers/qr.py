@@ -18,6 +18,8 @@ import httpx
 from fastapi import APIRouter, HTTPException, UploadFile, File
 from fastapi.responses import JSONResponse
 from PIL import Image
+from core.errors import public_error
+from core.uploads import IMAGE_TYPES, SAFE_IMAGE_FORMATS, read_upload, sniff_type
 
 router = APIRouter(prefix="/qr", tags=["QR Safe Scanner"])
 
@@ -30,7 +32,7 @@ def decode_qr(image_bytes: bytes) -> list[str]:
     # Method 1: pyzbar
     try:
         from pyzbar.pyzbar import decode
-        img = Image.open(io.BytesIO(image_bytes))
+        img = Image.open(io.BytesIO(image_bytes), formats=SAFE_IMAGE_FORMATS)
         if img.mode not in ("RGB", "L"):
             img = img.convert("RGB")
         decoded = decode(img)
@@ -124,7 +126,7 @@ async def scan_url_virustotal(url: str) -> dict:
             }
 
         except Exception as e:
-            return {"available": False, "reason": str(e)}
+            return {"available": False, "reason": public_error(e, 'routers/qr.py')}
 
 
 async def check_url_safe_browsing(url: str) -> dict:
@@ -136,7 +138,8 @@ async def check_url_safe_browsing(url: str) -> dict:
     async with httpx.AsyncClient(timeout=10.0) as client:
         try:
             res = await client.post(
-                f"https://safebrowsing.googleapis.com/v4/threatMatches:find?key={gsb_key}",
+                "https://safebrowsing.googleapis.com/v4/threatMatches:find",
+                headers={"X-Goog-Api-Key": gsb_key},  # key kept out of URLs and logs
                 json={
                     "client": {"clientId": "sentinel-ai", "clientVersion": "2.0"},
                     "threatInfo": {
@@ -172,13 +175,9 @@ async def decode_and_scan(file: UploadFile = File(...)):
     Returns: decoded content, URL analysis, threat verdict.
     """
     # Validate file type
-    if not file.content_type.startswith("image/"):
-        raise HTTPException(status_code=400, detail="File must be an image (PNG, JPG, WEBP)")
-
-    # Read image
-    image_bytes = await file.read()
-    if len(image_bytes) > 10 * 1024 * 1024:  # 10MB limit
-        raise HTTPException(status_code=400, detail="Image too large. Max 10MB.")
+    image_bytes = await read_upload(file)
+    if sniff_type(image_bytes) not in IMAGE_TYPES:
+        raise HTTPException(status_code=400, detail="File must be an image (PNG, JPG, WEBP, BMP)")
 
     # Decode QR
     decoded_values = decode_qr(image_bytes)

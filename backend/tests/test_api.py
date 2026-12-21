@@ -63,7 +63,7 @@ def test_upload_rejects_disallowed_type(client):
 def test_upload_rejects_file_over_10mb(client):
     big = b"\x00" * (10 * 1024 * 1024 + 1)
     res = client.post("/forensics/upload", files={"file": ("big.png", big, "image/png")})
-    assert res.status_code == 400
+    assert res.status_code == 413
 
 
 def test_qr_rejects_non_image(client):

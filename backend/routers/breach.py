@@ -13,8 +13,11 @@
 
 import asyncio
 import httpx
+
+from core.netguard import path_segment
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import JSONResponse
+from core.errors import public_error
 
 router = APIRouter(prefix="/breach", tags=["Breach Monitor"])
 
@@ -30,7 +33,7 @@ async def fetch_breach_detail(client: httpx.AsyncClient, breach_name: str) -> di
     """
     try:
         res = await client.get(
-            f"{HIBP_BASE}/breach/{breach_name}",
+            f"{HIBP_BASE}/breach/{path_segment(breach_name)}",
             headers=HEADERS,
             timeout=10.0,
         )
@@ -60,7 +63,7 @@ async def check_breach(email: str = Query(..., description="Email address to che
         # ── Step 1: Get breach names from XposedOrNot ─────────────────────────
         try:
             xon_res = await client.get(
-                f"{XON_BASE}/check-email/{email}",
+                f"{XON_BASE}/check-email/{path_segment(email)}",
                 headers=HEADERS,
             )
         except httpx.ConnectError:
@@ -165,7 +168,7 @@ async def get_breach_detail(name: str):
     async with httpx.AsyncClient(timeout=10.0) as client:
         try:
             res = await client.get(
-                f"{HIBP_BASE}/breach/{name}",
+                f"{HIBP_BASE}/breach/{path_segment(name)}",
                 headers=HEADERS,
             )
             if res.status_code == 404:
@@ -176,4 +179,4 @@ async def get_breach_detail(name: str):
         except httpx.TimeoutException:
             raise HTTPException(status_code=504, detail="Request timed out.")
         except httpx.RequestError as e:
-            raise HTTPException(status_code=503, detail=f"Network error contacting breach service: {str(e)}")
+            raise HTTPException(status_code=503, detail=f"Network error contacting breach service: {public_error(e, 'breach')}")

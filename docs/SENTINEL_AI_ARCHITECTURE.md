@@ -35,6 +35,10 @@ KEV and EPSS are held in memory, loaded lazily and refreshed every 24 h; a faile
 
 Every reason carries its source and date. Thresholds are judgement calls, checked against KEV additions in `docs/eval/cve_priority.md`, not tuned to them.
 
+### Dependency risk (`core/deps.py`, `POST /deps/analyze`)
+
+Input is detected by content: CycloneDX/SPDX JSON, `requirements.txt`, `package-lock.json` → package list → OSV `querybatch` (500 per request, paginated) → advisory details (16 concurrent, cached 24 h). Trivy/Grype reports are used as matched by the scanner. Each vulnerability is ranked by `vulnintel.prioritize` (KEV, EPSS, CVSS from `core/cvss.py`); advisories without a CVE are ranked on severity only and say so. GHSA/PYSEC duplicates of one CVE are merged. Per package, the plan gives the smallest upgrade fixing the urgent (Act now / Attend) issues and the one fixing all. Limits: 5 MB, 2,000 packages, 600 advisory details per request. Version ordering is a generic tokeniser, approximate for some ecosystems.
+
 ### Text analysis without AI (`core/textrules.py`)
 
 `full_analysis` always runs deterministic rules (look-alike or bare-IP links, shorteners, a brand named but linked elsewhere, requests to share an OTP/PIN/password — ignoring "never share", urgency, text addressed to an AI) and reports them as findings. They decide the verdict only when the AI gave none (`summary.analysis_mode = "rules_only"`, `ai_status` = `not_configured` or `unavailable`), so rule false positives never override a working AI verdict. Rule verdicts are DANGEROUS, SUSPICIOUS or UNKNOWN, never SAFE, and carry no percentage confidence.

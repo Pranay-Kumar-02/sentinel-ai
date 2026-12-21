@@ -1,5 +1,16 @@
 # Engineering Changelog
 
+## 2026-12-21 — Dependency Risk (`feat/dependency-risk`)
+
+**Added**
+- Dependency Risk page: upload an SBOM (CycloneDX, SPDX), `requirements.txt`, `package-lock.json`, or a Trivy/Grype report, and get known vulnerabilities ranked by real-world exploitation (CISA KEV, FIRST EPSS, CVSS), with the upgrade that fixes the urgent ones and the one that fixes all. Vulnerability data from OSV.dev.
+- CVSS 3.x base-score calculator for advisories that publish only a vector.
+
+**Fixed**
+- Command palette entries for Breach Monitor, CVE Pulse, Typosquat Watchdog, QR Scanner and Sentinel Score did nothing (wrong routes).
+
+**Verified**: backend 236 passed / 1 skipped; frontend 60 passed; same 22 CVEs as pip-audit on a test file; browser check. See `docs/SENTINEL_AI_IMPLEMENTATION_REPORT.md`.
+
 ## 2026-12-21 — Scanner works without an AI key (`fix/analyze-fallback`)
 
 **Fixed**

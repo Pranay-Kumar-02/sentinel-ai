@@ -41,6 +41,7 @@ const PAGE_META = {
     "/breach": { title: "Breach Monitor", icon: "🔓", sub: "Exposure Checks" },
     "/typosquat": { title: "Typosquat Watchdog", icon: "🎯", sub: "Look-alike Domain Discovery" },
     "/cve": { title: "CVE Pulse", icon: "🛡️", sub: "Exploitation-Aware Vulnerability Intelligence" },
+    "/deps": { title: "Dependency Risk", icon: "📦", sub: "What to Patch First" },
     "/qrscanner": { title: "QR Safe Scanner", icon: "📱", sub: "QR Code Link Analysis" },
     "/score": { title: "Sentinel Score", icon: "📊", sub: "Personal Security Score" },
     "/dashboard": { title: "Personal Dashboard", icon: "🛡️", sub: "Your Security Overview" },

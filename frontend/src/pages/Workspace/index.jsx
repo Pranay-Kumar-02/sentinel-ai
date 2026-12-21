@@ -33,6 +33,17 @@ const TOOLS = [
         path: "/cve",
     },
     {
+        id: "deps",
+        icon: "📦",
+        name: "Dependency Risk",
+        tagline: "What to Patch First",
+        desc: "Upload an SBOM, requirements.txt, package-lock.json or a Trivy/Grype report. See which vulnerabilities are being exploited and the upgrade that fixes them.",
+        color: "#f97316",
+        status: "live",
+        source: "OSV.dev + CISA KEV + EPSS",
+        path: "/deps",
+    },
+    {
         id: "typosquat",
         icon: "👁️",
         name: "Typosquat Watchdog",

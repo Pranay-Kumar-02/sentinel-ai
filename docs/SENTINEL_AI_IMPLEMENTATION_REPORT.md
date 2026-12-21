@@ -2,6 +2,29 @@
 
 What each branch changed, how it was checked, and what was not checked. Newest first.
 
+## `feat/dependency-risk` (builds on PR #6; local, not pushed)
+
+### 1. Changes
+- **Dependency Risk page** (`/deps`, `POST /deps/analyze`): upload or paste a CycloneDX/SPDX SBOM, `requirements.txt`, `package-lock.json`, or a Trivy/Grype JSON report. Known vulnerabilities come from OSV.dev (or from the scanner report), ranked by CISA KEV, FIRST EPSS and CVSS with the CVE Pulse tiers.
+- **"Fix first" plan** per package: the smallest upgrade that fixes the urgent issues and the one that fixes all. Example: log4j-core 2.14.1 → 2.17.1 fixes the 4 urgent issues (2 in CISA KEV); 2.25.4 fixes all 8.
+- `core/cvss.py`: CVSS 3.0/3.1 base scores from vectors (OSV gives vectors only); v4 vectors are not scored.
+- Fixed alongside: five command-palette tool entries pointed to routes that do not exist.
+
+### 2. Verification
+| Check | Result |
+|---|---|
+| Backend tests | 236 passed, 1 skipped (22 new: CVSS reference scores, six input formats, bad input, version order, fix-version selection, ranking, duplicate merging, route errors) |
+| Frontend tests | 60 passed (3 new); new files lint clean; project-wide 80 problems (unchanged) |
+| Agreement with pip-audit | Test file (jinja2 2.10, requests 2.19.0, urllib3 1.26.4): both find the same 22 CVEs, none missed either way. Sentinel's own `requirements.txt`: both find none |
+| Live OSV | CycloneDX example (log4j, django, lodash): 57 vulnerabilities; Log4Shell and CVE-2021-45046 "Act now"; 9.4 s cold, 1.2 s with advisories cached |
+| Browser | Example loaded, results, fix plan, expandable details with dated reasons |
+
+### 3. Not verified / limitations
+- Only Python and npm lockfiles are parsed directly; other ecosystems need an SBOM or scanner report.
+- Version ordering is generic, not each ecosystem's exact rules; the page says to confirm fix versions.
+- Trivy/Grype OS-package results are used as the scanner reports them and were tested with synthetic reports, not real scanner output.
+- OSV data comes under per-source licences (Research Register R15); not reviewed for commercial use.
+
 ## `fix/analyze-fallback` (builds on PR #5; local, not pushed)
 
 ### 1. Changes

@@ -5,7 +5,7 @@ from datetime import date, timedelta
 
 import pytest
 
-import engines.osint as osint
+from engines import osint
 from core.findings import Finding
 
 REQUIRED = ("id", "category", "title", "entity", "severity", "confidence", "confidence_reason",

@@ -1,5 +1,23 @@
 # Engineering Changelog
 
+## 2026-12-21 — Evidence findings and honest UI (`feat/evidence-findings`)
+
+**Added**
+- `backend/core/findings.py`: each OSINT conclusion is a finding with source, link, time checked, and separate severity and confidence (with a written reason). `/osint` responses add `findings`, `sources`, `retrieved_at` and `cached`; existing fields are unchanged.
+- Findings panel on the OSINT Recon page.
+- `docs/`: vision, technical audit, research register, architecture, roadmap, implementation report, progress.
+
+**Fixed**
+- Domain age never worked: RDAP lookups now follow rdap.org's redirect (HTTPS only, at most 3), and RFC 3339 dates parse.
+- OSINT page crash from the raw RDAP vCard registrar value.
+- Hosting/geolocation card was always empty (wrong response key).
+- Look-alike domains held for over a year by brand-protection registrars (e.g. paypa1.com via MarkMonitor) are now low confidence and add 10, not 30, to the score.
+- Top bar showed random numbers as live metrics; it now shows real counts or "—".
+- Overstated claims (source counts, model names, uptime) corrected; Copilot's offline fallback is labelled.
+- Threat-feed widgets share one request (≤ 1 per 15 s) instead of using the whole rate limit.
+
+**Verified**: backend 151 passed / 1 skipped; frontend 44 passed; build OK; browser check of `/osint` and `/intelligence`. VirusTotal and Safe Browsing findings are tested with stubs only (no keys locally). See `docs/SENTINEL_AI_IMPLEMENTATION_REPORT.md`.
+
 ## 2026-12-21 — P2: speed, frontend fixes, repo hygiene (`perf/p2-speed-frontend-hygiene`)
 
 **Backend**

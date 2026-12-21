@@ -4,7 +4,7 @@ import re
 import asyncio
 import copy
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from dotenv import load_dotenv
 
 from core.domain import check_typosquatting, hostname_from
@@ -242,7 +242,7 @@ def _parse_registration_date(value: str):
     """Parse a registration date. RDAP (RFC 9083) uses RFC 3339 timestamps
     such as '1997-09-15T04:00:00Z'; some registries return a bare date or
     the WHOIS style '15-Sep-1997'. Returns an aware UTC datetime or None."""
-    from datetime import datetime, timezone
+    from datetime import UTC, datetime
     text = (value or "").strip()
     if not text:
         return None
@@ -253,7 +253,7 @@ def _parse_registration_date(value: str):
             parsed = datetime.strptime(text, "%d-%b-%Y")
         except ValueError:
             return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
 
 
 def calculate_domain_age(created_date: str) -> dict:
@@ -262,11 +262,11 @@ def calculate_domain_age(created_date: str) -> dict:
     FIX: the previous parser cut timestamps to 19 characters and then
     required a trailing 'Z', so every RDAP timestamp failed to parse and
     domain age was always reported as unavailable."""
-    from datetime import datetime, timezone
+    from datetime import UTC, datetime
     created = _parse_registration_date(created_date)
     if created is None:
         return {"age_days": -1, "age_text": "Unknown", "is_new": False, "risk": "Unknown"}
-    age_days = max(0, (datetime.now(timezone.utc) - created).days)
+    age_days = max(0, (datetime.now(UTC) - created).days)
     return {
         "created_date": created_date,
         "age_days":     age_days,
@@ -379,7 +379,7 @@ async def run_osint(url: str) -> dict:
         _guard(ip_and_geo(), "ip_geo"),
     )
     ip, geo_result = ip_geo if isinstance(ip_geo, tuple) else (None, ip_geo)
-    retrieved_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    retrieved_at = datetime.now(UTC).isoformat(timespec="seconds")
     typo_result = check_typosquatting(domain)
 
     # Domain age from WHOIS

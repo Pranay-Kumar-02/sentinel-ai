@@ -41,7 +41,7 @@
 |---|---|---|---|---|
 | P0 | Remove fabricated UI metrics and inaccurate claims | Audit §4 | No `Math.random` in any data display; every number traced to a source | **Done on this branch** |
 | P0 | Merge PRs #1–#3 (dependency, accuracy and security fixes) | Audit §2–3 | CI green on `main` | Waiting on owner |
-| P1 | Evidence model for OSINT (D1, step 1) | Audit §2 | Findings with separate confidence/severity, source, timestamps; tests | **Done on this branch** (backend + UI) |
+| P1 | Evidence model for OSINT (D1, step 1) | Audit §2 | Findings with separate confidence/severity, source, timestamps; tests | **Done on this branch** for `/osint` (backend + OSINT Recon page). Not yet applied to `/analyze`, email or breach results |
 | P1 | Labelled evaluation set (phishing + benign + Indian scams) and a precision/recall report | Audit §2 | Script reproduces the numbers; published in README | Open |
 | P1 | Validate LLM-reported ATT&CK IDs against v20 | R1 | Unknown IDs dropped or flagged | Open |
 | P2 | KEV + EPSS in CVE Pulse (D3) | R2, R3 | Fields shown with retrieval date; daily cache | Open |

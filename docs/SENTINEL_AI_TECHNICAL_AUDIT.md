@@ -21,6 +21,10 @@
 | One VirusTotal engine = full +40; produced google.com DANGEROUS in production | High (accuracy) | Fixed, PR #3 (+10 weak signal) |
 | OSINT risk is one 0–100 number mixing "how sure" with "how bad" | Medium | **Fixed on this branch**: findings carry separate confidence and severity |
 | Findings had no source, timestamp or rationale; only emoji flag strings | Medium | **Fixed on this branch** (`core/findings.py`) |
+| Domain age never worked: RDAP lookups did not follow rdap.org's redirect, and the date parser rejected RFC 3339 timestamps | High (accuracy; the "new domain" signal could never fire) | **Fixed on this branch**; checked live (google.com → 1997-09-15) |
+| RDAP registrar field was a raw vCard array; once lookups worked, it crashed the OSINT page | High (availability) | **Fixed on this branch** (backend extracts `fn`; frontend rejects non-strings) |
+| Hosting/geolocation card read a key the backend never sends, so it was always empty | Low | **Fixed on this branch** |
+| Defensive brand registrations (e.g. paypa1.com, held by MarkMonitor since 2000) flagged as impersonation | Medium (false positive) | **Mitigated on this branch**: confidence low, small score weight |
 | LLM verdict can vary per request (free router picks the model) | Medium | Mitigated: `LLM_MODEL` env var (PR #2); default unchanged |
 | No labelled evaluation set; accuracy claims are from hand-built sets | Medium | Open (roadmap P1) |
 

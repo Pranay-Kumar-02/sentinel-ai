@@ -2,6 +2,8 @@ import httpx
 import os
 import re
 import asyncio
+import copy
+import time
 from dotenv import load_dotenv
 
 from core.domain import check_typosquatting, hostname_from
@@ -244,6 +246,58 @@ def calculate_domain_age(created_date: str) -> dict:
 # Total number of independent signal sources this function can draw on. Used
 # to compute `confidence` below — how much of the full picture we actually
 # got, not just what the score happened to add up to.
+# Matches check_virustotal's own MALICIOUS verdict (more than 2 engines).
+VT_STRONG_HITS = 3
+
+# ── Result cache ───────────────────────────────────────────────────────────────
+# Repeated scans of the same URL (common: a user re-runs a scan, or several
+# features scan the same link) reuse the result instead of spending
+# VirusTotal's 4-requests-per-minute free quota again. In memory, per instance.
+OSINT_CACHE_TTL = int(os.getenv("OSINT_CACHE_TTL", "600"))
+OSINT_CACHE_MAX = 512
+_cache: dict[str, tuple[float, dict]] = {}
+
+
+def _cache_get(key: str) -> dict | None:
+    hit = _cache.get(key)
+    if hit and hit[0] > time.monotonic():
+        return copy.deepcopy(hit[1])
+    _cache.pop(key, None)
+    return None
+
+
+def _cache_put(key: str, value: dict) -> None:
+    if OSINT_CACHE_TTL <= 0:
+        return
+    if len(_cache) >= OSINT_CACHE_MAX:
+        now = time.monotonic()
+        for k in [k for k, (exp, _) in _cache.items() if exp <= now]:
+            del _cache[k]
+        while len(_cache) >= OSINT_CACHE_MAX:
+            del _cache[next(iter(_cache))]  # oldest insertion first
+    _cache[key] = (time.monotonic() + OSINT_CACHE_TTL, copy.deepcopy(value))
+
+
+def _cacheable(result: dict) -> bool:
+    """Cache only settled results: no pending scan and no transient failure."""
+    if result["virustotal"].get("verdict") == "PENDING":
+        return False
+    for part in ("virustotal", "whois", "safe_browsing", "ip_geolocation"):
+        err = result[part].get("error") if isinstance(result[part], dict) else None
+        if err and "not configured" not in err and "Not a public IP" not in err:
+            return False
+    return True
+
+
+async def _guard(coro, name: str):
+    """Turn an unexpected exception from one check into an error entry,
+    so one failing source never takes down the whole scan."""
+    try:
+        return await coro
+    except Exception as e:  # noqa: BLE001 - each check is optional
+        return {"error": public_error(e, f"osint {name}")}
+
+
 TOTAL_POSSIBLE_CHECKS = 5  # VirusTotal, Safe Browsing, typosquatting, domain age, IP geolocation
 
 
@@ -262,14 +316,26 @@ async def run_osint(url: str) -> dict:
     lists unavailable checks explicitly in risk_flags so it's never silently
     mistaken for "verified clean."
     """
-    domain = extract_domain(url)
-    ip     = await extract_ip(domain)
+    cache_key = url.strip()
+    cached = _cache_get(cache_key)
+    if cached is not None:
+        return cached
 
-    # Run all checks
-    vt_result   = await check_virustotal(url)
-    whois_result = await check_whois(domain)
-    geo_result  = await check_ip_geo(ip)
-    sb_result   = await check_safe_browsing(url)
+    domain = extract_domain(url)
+
+    async def ip_and_geo():
+        ip = await extract_ip(domain)
+        return ip, await check_ip_geo(ip)
+
+    # The checks are independent network calls, so run them together.
+    # Total time is the slowest check instead of the sum of all of them.
+    vt_result, whois_result, sb_result, ip_geo = await asyncio.gather(
+        _guard(check_virustotal(url), "virustotal"),
+        _guard(check_whois(domain), "whois"),
+        _guard(check_safe_browsing(url), "safe_browsing"),
+        _guard(ip_and_geo(), "ip_geo"),
+    )
+    ip, geo_result = ip_geo if isinstance(ip_geo, tuple) else (None, ip_geo)
     typo_result = check_typosquatting(domain)
 
     # Domain age from WHOIS
@@ -289,9 +355,16 @@ async def run_osint(url: str) -> dict:
         checks_unavailable.append("VirusTotal (scan pending)" if vt_pending else "VirusTotal")
     else:
         checks_run += 1
-        if vt_result.get("malicious", 0) > 0:
+        malicious = vt_result.get("malicious", 0)
+        if malicious >= VT_STRONG_HITS:
             risk_score += 40
-            risk_flags.append(f"🔴 VirusTotal: {vt_result['malicious']} engines flagged as malicious")
+            risk_flags.append(f"🔴 VirusTotal: {malicious} engines flagged as malicious")
+        elif malicious > 0:
+            # One or two engines flagging a URL is common for popular,
+            # legitimate sites. It used to add the full +40, which together
+            # with a hosting IP (+10) put google.com at DANGEROUS.
+            risk_score += 10
+            risk_flags.append(f"🟡 VirusTotal: {malicious} engine(s) flagged as malicious (weak signal on its own)")
         if vt_result.get("suspicious", 0) > 2:
             risk_score += 20
             risk_flags.append(f"🟠 VirusTotal: {vt_result['suspicious']} engines flagged as suspicious")
@@ -354,7 +427,7 @@ async def run_osint(url: str) -> dict:
         "SAFE"
     )
 
-    return {
+    result = {
         "domain":              domain,
         "ip":                  ip,
         "url_analyzed":        url,
@@ -371,3 +444,6 @@ async def run_osint(url: str) -> dict:
         "checks_run":          checks_run,
         "checks_unavailable":  checks_unavailable,
     }
+    if _cacheable(result):
+        _cache_put(cache_key, result)
+    return result

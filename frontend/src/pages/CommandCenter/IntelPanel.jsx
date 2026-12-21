@@ -11,7 +11,7 @@
 import { motion } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 import { useThreatFeed } from "../../hooks/useThreatFeed";
-import ThreatMap from "../../components/ThreatMap/ThreatMap";
+import ThreatMap from "../../components/ThreatMap/LazyThreatMap";
 import LiveFeed from "../../components/ThreatFeed/LiveFeed";
 import { SectionHead } from "../../components/Common/Tooltip";
 

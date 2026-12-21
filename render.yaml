@@ -8,3 +8,35 @@ services:
       - type: rewrite
         source: /*
         destination: /index.html
+
+  # ── Backend API (Docker) ─────────────────────────────────────────────────
+  # The live backend was created in the Render dashboard, not from this file.
+  # Commented out on purpose: if this file is synced as a Blueprint, an active
+  # entry here would create a SECOND backend service instead of adopting the
+  # existing one. To manage the backend from this file, either rename `name`
+  # to match the existing service or delete that service first, then
+  # uncomment. Secrets use `sync: false` so Render asks for them in the
+  # dashboard instead of storing them in git.
+  #
+  # - type: web
+  #   name: sentinel-ai-backend
+  #   runtime: docker
+  #   rootDir: backend
+  #   dockerfilePath: ./Dockerfile
+  #   healthCheckPath: /health
+  #   envVars:
+  #     - key: TRUSTED_PROXY_HOPS   # required on Render, see backend/.env.example
+  #       value: "1"
+  #     - key: OPENROUTER_API_KEY
+  #       sync: false
+  #     - key: VIRUSTOTAL_API_KEY
+  #       sync: false
+  #     - key: GOOGLE_SAFE_BROWSING_KEY
+  #       sync: false
+  #     - key: URLHAUS_AUTH_KEY
+  #       sync: false
+  #     - key: ALLOWED_ORIGINS
+  #       sync: false
+  #
+  # The frontend reads the backend URL at build time: set VITE_API_URL on
+  # the frontend service to the backend's https URL.

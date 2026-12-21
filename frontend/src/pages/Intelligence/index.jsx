@@ -12,7 +12,7 @@ import { useThreatFeed } from "../../hooks/useThreatFeed";
 import { SectionHead } from "../../components/Common/Tooltip";
 import { Badge } from "../../components/Common/Badge";
 import Counter from "../../components/Common/Counter";
-import ThreatMap from "../../components/ThreatMap/ThreatMap";
+import ThreatMap from "../../components/ThreatMap/LazyThreatMap";
 import LiveFeed from "../../components/ThreatFeed/LiveFeed";
 import ThreatTicker from "../../components/ThreatFeed/ThreatTicker";
 import { countryFlag, formatCountry } from "../../utils/formatters";

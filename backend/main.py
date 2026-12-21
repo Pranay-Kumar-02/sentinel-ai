@@ -164,9 +164,11 @@ async def fullscan(request: FullScanRequest):
 
         if request.run_osint:
             urls = llm_result.get("auto_extracted", {}).get("urls", [])
-            for url in urls[:3]:
-                osint_data = await run_osint(url)
-                osint_results.append(osint_data)
+            # Scan up to 3 URLs at the same time, like /forensics and /email do.
+            raw_osints = await asyncio.gather(
+                *[run_osint(u) for u in urls[:3]], return_exceptions=True
+            )
+            osint_results = [o for o in raw_osints if isinstance(o, dict)]
 
         master_verdict = llm_result.get("summary", {}).get("verdict", "UNKNOWN")
         master_verdict = escalate_verdict(

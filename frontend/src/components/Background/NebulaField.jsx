@@ -10,8 +10,6 @@ import { useTheme } from "../../hooks/useTheme";
 
 export default function NebulaField() {
     const { effects } = useTheme();
-    if (!effects.hasNebula) return null;
-
     // Fixed sparse distant stars (tiny pinpoints, subtle twinkling)
     const fixedStars = useMemo(() => {
         return [
@@ -31,6 +29,8 @@ export default function NebulaField() {
             { x: "73.8%", y: "41%", size: 0.6, opacity: 0.35, delay: 3 },
         ];
     }, []);
+
+    if (!effects.hasNebula) return null;
 
     return (
         <div

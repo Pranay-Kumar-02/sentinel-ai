@@ -1,5 +1,26 @@
 # Engineering Changelog
 
+## 2026-12-21 — P2: speed, frontend fixes, repo hygiene (`perf/p2-speed-frontend-hygiene`)
+
+**Backend**
+- OSINT checks run concurrently, both inside one scan and across the URLs in `/fullscan`. With stubbed 0.2 s sources: one scan under 0.7 s (sequential ~1.0 s), three URLs under 0.5 s (sequential ~0.6 s). Real-world gains depend on the slowest third-party API.
+- Finished scans are cached per URL (`OSINT_CACHE_TTL`, default 10 min); pending VirusTotal scans and transient errors are not cached.
+- 1–2 VirusTotal engine flags now count as a weak signal (+10 instead of +40). Likely cause of the production google.com DANGEROUS result; not confirmed against live VirusTotal.
+
+**Frontend**
+- The 3D globe (1.87 MB of JavaScript) loads when its section nears the viewport instead of with the landing page. Checked in a production build in a browser.
+- Fixed a hook-order bug in `AIReasoning` that throws when a result arrives after an empty render (reproduced by a test on the old code); same pattern fixed in `NebulaField`; duplicate style keys removed in `GlitchText`.
+- Breach descriptions are rendered as text, not injected HTML.
+- Component tests possible via happy-dom (dev dependency). Lint 92 → 87 problems; no hook-order, duplicate-key or parse errors remain.
+
+**Repository**
+- Readiness report corrected (google.com row was a false positive marked as a pass).
+- Backend service documented in `render.yaml` as a commented block, to avoid creating a duplicate service on Blueprint sync.
+- Removed the unused root `package.json` / `package-lock.json`.
+
+**Verification**
+- Clean install: frontend 31 tests, build, `npm audit --omit=dev` 0; backend 126 passed, 1 skipped; pip-audit clean.
+
 ## 2026-12-21 — P1: detection fixes and hardening (`fix/p1-detection-hardening`)
 
 **Detection**

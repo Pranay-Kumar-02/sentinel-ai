@@ -110,3 +110,56 @@ def test_fullscan_scans_urls_concurrently(client, monkeypatch):
     assert res.status_code == 200
     assert res.json()["urls_scanned"] == 3
     assert elapsed < 0.5, f"took {elapsed:.2f}s (sequential would be ~{3 * DELAY:.1f}s)"
+
+
+# ── Domain age parsing (regression: RDAP timestamps never parsed) ──────────
+@pytest.mark.parametrize("value", [
+    "1997-09-15T04:00:00Z",          # RDAP / RFC 3339, the format registries use
+    "1997-09-15T04:00:00.000Z",
+    "1997-09-15T04:00:00+00:00",
+    "1997-09-15",
+    "15-Sep-1997",                   # WHOIS style
+])
+def test_registration_dates_parse(value):
+    age = osint.calculate_domain_age(value)
+    assert age["age_days"] > 10_000
+    assert age["is_new"] is False
+
+
+@pytest.mark.parametrize("value", ["", "Unknown", "not a date", None])
+def test_unparseable_registration_dates_are_unknown(value):
+    assert osint.calculate_domain_age(value)["age_days"] == -1
+
+
+def test_rdap_lookup_follows_the_bootstrap_redirect(monkeypatch):
+    """rdap.org redirects to the registry; the lookup must follow it."""
+    import httpx
+
+    def handler(request):
+        if request.url.host == "rdap.org":
+            return httpx.Response(302, headers={"location": "https://rdap.registry.example/domain/example.com"})
+        return httpx.Response(200, json={
+            "events": [{"eventAction": "registration", "eventDate": "1995-08-14T04:00:00Z"}],
+            "entities": [],
+        })
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(osint.httpx, "AsyncClient",
+                        lambda **kw: real_client(transport=httpx.MockTransport(handler), **kw))
+    result = asyncio.run(osint.check_whois("example.com"))
+    assert result.get("created") == "1995-08-14T04:00:00Z"
+    assert osint.calculate_domain_age(result["created"])["age_days"] > 10_000
+
+
+def test_rdap_redirect_to_plain_http_is_refused(monkeypatch):
+    import httpx
+
+    def handler(request):
+        if request.url.host == "rdap.org":
+            return httpx.Response(302, headers={"location": "http://rdap.registry.example/domain/x.com"})
+        return httpx.Response(200, json={"events": [], "entities": []})
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(osint.httpx, "AsyncClient",
+                        lambda **kw: real_client(transport=httpx.MockTransport(handler), **kw))
+    assert "error" in asyncio.run(osint.check_whois("x.com"))

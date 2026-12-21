@@ -47,6 +47,10 @@ crt.sh keyword search (`dNSName=%brand%`, unexpired, 3 attempts, 2 at a time, no
 
 `full_analysis` always runs deterministic rules (look-alike or bare-IP links, shorteners, a brand named but linked elsewhere, requests to share an OTP/PIN/password — ignoring "never share", urgency, text addressed to an AI) and reports them as findings. They decide the verdict only when the AI gave none (`summary.analysis_mode = "rules_only"`, `ai_status` = `not_configured` or `unavailable`), so rule false positives never override a working AI verdict. Rule verdicts are DANGEROUS, SUSPICIOUS or UNKNOWN, never SAFE, and carry no percentage confidence. Message lures (prize, account threat, verify-your-account, callback, premium rate, failed delivery, mailbox full, digit-for-letter spelling, sender name vs address) were derived from the dev half of a labelled set and checked once on the held-out half (`backend/eval/evaluate_scam.py`, `docs/eval/scam-*.md`). DANGEROUS needs a high finding, three medium ones, or medium ones of two different kinds.
 
+### Command Check (`core/cmdcheck.py`)
+
+Pure text analysis of a pasted command: normalise cosmetic obfuscation, decode up to six nested encoding layers, then match behaviours (download-and-run, system tools fetching code, hidden windows, disguised payloads, fake verification comments, tampering, persistence). Nothing is executed or fetched, and every URL returned is defanged. DANGEROUS needs a high-severity behaviour, download-and-run plus another risky sign, or a hidden window with a policy bypass or encoded payload; when the user says a page told them to run it, any medium sign is enough. Verdicts never say SAFE. Evaluation: `backend/eval/evaluate_cmdcheck.py`.
+
 ### Email authentication (`core/emailauth.py`)
 
 Order of trust: the receiving server's topmost `Authentication-Results` header; then local DKIM verification of the message's own signatures (key looked up at the signature's `d=`/`s=`); then the sender domain's published SPF/DMARC policy, which is shown as policy, not as a pass/fail result. SPF is "not checked" without receiver evidence, since the connecting IP is unknown.

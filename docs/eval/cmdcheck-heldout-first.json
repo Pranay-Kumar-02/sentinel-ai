@@ -1,0 +1,104 @@
+{
+  "split": "heldout",
+  "run_at": "2026-12-21T15:05:37+00:00",
+  "sources": {
+    "clickgrab": {
+      "repo": "MHaggis/ClickGrab",
+      "license": "Apache-2.0",
+      "commit": "e1ecb5004f4a9d96e0673f2ee5f4badf79a398df",
+      "exports": 372,
+      "nightly_reports": 19,
+      "every_nth_report": 20,
+      "failed": [],
+      "commands": 1392
+    },
+    "unit42": {
+      "repo": "PaloAltoNetworks/Unit42-timely-threat-intel",
+      "license": "GPL-3.0 (used for measurement only, not redistributed)",
+      "commit": "ed07b1623fab690d2903c54cc279a17e5d7340b4",
+      "files": 22,
+      "commands": 16
+    },
+    "tldr": {
+      "repo": "tldr-pages/tldr",
+      "license": "CC BY 4.0",
+      "commit": "1f0a6b75b5e8d2518160a4a4f04decd9f8673600",
+      "platforms": [
+        "common",
+        "linux",
+        "osx",
+        "windows"
+      ],
+      "tldr_sha256": "38dc8d57fff192e0664cf0fca0a1b8ee325eda244aff1bd1df7cbd70a54b48fb"
+    },
+    "installers": "official install docs, hand-collected 2026-12 (all splits)"
+  },
+  "families": {
+    "clickfix": 16
+  },
+  "results": {
+    "clickfix": {
+      "n": 16,
+      "dangerous": {
+        "k": 6,
+        "n": 16,
+        "rate": 0.375,
+        "ci95": [
+          0.1848,
+          0.6136
+        ]
+      },
+      "flagged": {
+        "k": 11,
+        "n": 16,
+        "rate": 0.6875,
+        "ci95": [
+          0.444,
+          0.8584
+        ]
+      }
+    },
+    "tldr": {
+      "n": 16532,
+      "dangerous": {
+        "k": 2,
+        "n": 16532,
+        "rate": 0.0001,
+        "ci95": [
+          0.0,
+          0.0004
+        ]
+      },
+      "flagged": {
+        "k": 6,
+        "n": 16532,
+        "rate": 0.0004,
+        "ci95": [
+          0.0002,
+          0.0008
+        ]
+      }
+    },
+    "installers": {
+      "n": 32,
+      "dangerous": {
+        "k": 0,
+        "n": 32,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1072
+        ]
+      },
+      "flagged": {
+        "k": 31,
+        "n": 32,
+        "rate": 0.9688,
+        "ci95": [
+          0.8426,
+          0.9945
+        ]
+      }
+    }
+  }
+}

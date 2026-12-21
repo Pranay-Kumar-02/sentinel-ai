@@ -44,6 +44,17 @@ const TOOLS = [
         path: "/deps",
     },
     {
+        id: "cmdcheck",
+        icon: "⌨️",
+        name: "Command Check",
+        tagline: "Fake CAPTCHA / ClickFix Defence",
+        desc: "A web page told you to paste a command into Run, PowerShell or Terminal? See what it would really do first: hidden downloads, encoded payloads and fake verification messages, decoded and explained.",
+        color: "#ef4444",
+        status: "live",
+        source: "Text analysis only (nothing is run)",
+        path: "/cmdcheck",
+    },
+    {
         id: "ctwatch",
         icon: "📜",
         name: "Certificate Watch",

@@ -110,7 +110,7 @@ function scoreVirusTotal(vtResult) {
 function scoreSafeBrowsing(safeBrowsing) {
     if (!safeBrowsing) return 0;
     if (typeof safeBrowsing === "boolean") return safeBrowsing ? 15 : 0;
-    if (safeBrowsing.flagged) return 15;
+    if (safeBrowsing.flagged || safeBrowsing.is_dangerous) return 15;
     if (safeBrowsing.is_safe === false) return 15;
     if (safeBrowsing.threat_type) return 15;
     return 0;
@@ -148,20 +148,28 @@ export function calculateRiskScore(result) {
     if (!result) return nullScore();
 
     // ── Extract fields from various response shapes ─────────────
+    // Flat objects (older callers) and the nested backend responses from
+    // /fullscan, /forensics/upload and /analyze/email are both accepted.
+    // The backend nests confidence under `summary`, urgency/impersonation
+    // under `pre_analysis`, and returns `osint_results` as an array.
     const llm = result.llm_analysis ?? result;
-    const osint = result.osint_results ?? result.osint ?? {};
+    const pre = llm.pre_analysis ?? {};
+    const osint = pickRiskiestOsint(result.osint_results ?? result.osint);
     const vt = osint.virustotal ?? osint.virus_total ?? null;
     const sb = osint.safe_browsing ?? osint.google_safe_browsing ?? null;
     const typo = osint.typosquatting ?? osint.typo ?? null;
     const whois = osint.whois ?? {};
-    const geo = osint.geolocation ?? osint.ip_info ?? {};
+    const geo = osint.ip_geolocation ?? osint.geolocation ?? osint.ip_info ?? {};
 
-    const verdict = llm.verdict ?? result.master_verdict ?? "UNKNOWN";
-    const urgencyScore = llm.urgency_score ?? llm.urgency ?? 0;
-    const impersonation = llm.brand_impersonation ?? llm.impersonation ?? false;
-    const urls = llm.extracted_urls ?? llm.urls ?? [];
+    const verdict = result.master_verdict ?? llm.verdict ?? llm.summary?.verdict ?? "UNKNOWN";
+    const urgencyScore = firstNumber(llm.urgency_score, llm.urgency, pre.urgency?.urgency_score);
+    const impersonation =
+        llm.brand_impersonation ?? llm.impersonation ?? pre.impersonation?.impersonation_detected ?? false;
+    const urls = llm.extracted_urls ?? llm.urls ?? llm.auto_extracted?.urls ?? [];
     const osintRiskScore = osint.risk_score ?? 0;
-    const confidence = llm.confidence ?? result.confidence ?? 0;
+    const confidence = firstNumber(
+        llm.confidence, llm.summary?.confidence, result.summary?.confidence, result.confidence,
+    );
 
     // ── Score each component ─────────────────────────────────────
     const urgency = scoreUrgency(urgencyScore);
@@ -175,7 +183,8 @@ export function calculateRiskScore(result) {
 
     // ── Domain age bonus ─────────────────────────────────────────
     let domainAgePts = 0;
-    const domainAge = whois.domain_age_days ?? whois.age_days ?? null;
+    const rawAge = whois.domain_age_days ?? whois.age_days ?? osint.domain_age?.age_days ?? null;
+    const domainAge = typeof rawAge === "number" && rawAge >= 0 ? rawAge : null; // -1 means unknown
     if (domainAge !== null && domainAge < 30) domainAgePts = 10;
     else if (domainAge !== null && domainAge < 90) domainAgePts = 5;
 
@@ -218,6 +227,25 @@ export function calculateRiskScore(result) {
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
+
+/** First argument that is a finite number, else 0. */
+function firstNumber(...values) {
+    for (const v of values) if (typeof v === "number" && Number.isFinite(v)) return v;
+    return 0;
+}
+
+/**
+ * The backend returns one OSINT report per scanned URL. Score the riskiest
+ * one, the same way the backend's master verdict escalates to the worst case.
+ */
+function pickRiskiestOsint(osint) {
+    if (!osint) return {};
+    if (!Array.isArray(osint)) return osint;
+    return osint.reduce(
+        (worst, o) => ((o?.risk_score ?? 0) > (worst?.risk_score ?? -1) ? o : worst),
+        {},
+    ) ?? {};
+}
 
 function nullScore() {
     return {

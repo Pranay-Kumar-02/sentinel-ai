@@ -2,6 +2,28 @@
 
 What each branch changed, how it was checked, and what was not checked. Newest first.
 
+## `fix/analyze-fallback` (builds on PR #5; local, not pushed)
+
+### 1. Changes
+- **No key, no doomed requests.** Without `OPENROUTER_API_KEY`, every scan sent two requests that could only fail and reported UNKNOWN with "Internal error". Now no request is made, and the result says "AI analysis is not configured" (`ai_status: not_configured`; provider failures are `unavailable`).
+- **Rule-based verdict** (`core/textrules.py`): findings with severity, confidence and reason for look-alike or bare-IP links, shorteners, a brand named but linked elsewhere, requests to share an OTP/PIN/password, urgency, and text aimed at an AI. Used for the verdict only when the AI gave none; always shown. Never SAFE.
+- **UI:** Threat Scanner shows a "Rule-based result" notice, the rule findings, "Rule-based verdict" in place of a confidence ring, and a plain message instead of AI reasoning. "Is This Safe?" uses the findings as its reasons.
+- **Fixed alongside:** the Engine Results grid showed "0/10 complete" for every scan (it read fields the backend never sends); confidence was read from a missing field (always 0% or hidden).
+
+### 2. Verification
+| Check | Result |
+|---|---|
+| Backend tests | 214 passed, 1 skipped (13 new: scam patterns, ordinary messages incl. "never share your OTP", no network call without a key, AI verdict wins when the AI answers, provider failure falls back) |
+| Frontend tests | 57 passed (7 new for mode, confidence and engine status) |
+| Lint | Changed files clean; project-wide eslint 80 problems (was 83) |
+| Live API, no key | SBI "share the OTP" scam → DANGEROUS in 18 ms; genuine "never share your OTP" message → no warning signs, UNKNOWN; look-alike PayPal link via `/fullscan` → DANGEROUS |
+| Browser, no key | Threat Scanner: notice, 3 findings, DANGEROUS, engine grid 4/10 complete with "Not configured" / "Unavailable"; Is This Safe?: plain reasons from findings, notice in details |
+
+### 3. Not verified / limitations
+- The rules are not yet measured on a labelled message set; the cases above are hand-written. They are a fallback, not a replacement for the AI.
+- With a key configured, behaviour is unchanged except that findings and `analysis_mode` are added; not re-tested against the live AI here (no key locally).
+- AIReasoning still sets state inside an effect (existing lint error).
+
 ## `feat/eval-and-cve-priority` (builds on PR #4; local, not pushed)
 
 ### 1. Changes

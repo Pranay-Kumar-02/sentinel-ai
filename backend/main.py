@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, UploadFile, File, Form
+from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from core.analyzer import full_analysis
@@ -184,6 +184,8 @@ async def fullscan(request: FullScanRequest):
             "urls_scanned":   len(osint_results),
             "summary": {
                 "verdict":          master_verdict,
+                "analysis_mode":    llm_result.get("summary", {}).get("analysis_mode", "ai"),
+                "ai_status":        llm_result.get("summary", {}).get("ai_status", "ok"),
                 "confidence":       llm_result.get("summary", {}).get("confidence", 0),
                 "attack_type":      llm_result.get("summary", {}).get("attack_type", "Unknown"),
                 "severity":         llm_result.get("summary", {}).get("severity", "UNKNOWN"),

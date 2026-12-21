@@ -6,45 +6,14 @@
 import { motion } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 import EngineCard from "./EngineCard";
+import { engineState } from "../../utils/engineStatus";
 
 function getEngineStatus(result, engineId) {
-    if (!result) return "pending";
-    const llm = result.llm_analysis ?? result;
-    const osint = result.osint_results ?? result.osint ?? {};
-
-    switch (engineId) {
-        case "llm": return llm.verdict ? "complete" : "pending";
-        case "urgency": return llm.urgency_score !== undefined ? "complete" : "pending";
-        case "impersonation": return llm.brand_impersonation !== undefined ? "complete" : "pending";
-        case "ioc": return (llm.extracted_urls?.length > 0) ? "complete" : "pending";
-        case "mitre": return llm.mitre_techniques?.length > 0 ? "complete" : "pending";
-        case "virustotal": return osint.virustotal ? "complete" : result ? "skipped" : "pending";
-        case "safebrowsing": return osint.safe_browsing ? "complete" : result ? "skipped" : "pending";
-        case "geo": return osint.geolocation ? "complete" : result ? "skipped" : "pending";
-        case "whois": return osint.whois ? "complete" : result ? "skipped" : "pending";
-        case "typo": return osint.typosquatting ? "complete" : result ? "skipped" : "pending";
-        default: return "pending";
-    }
+    return engineState(result, engineId).status;
 }
 
 function getEngineValue(result, engineId) {
-    if (!result) return null;
-    const llm = result.llm_analysis ?? result;
-    const osint = result.osint_results ?? result.osint ?? {};
-
-    switch (engineId) {
-        case "llm": return llm.verdict ?? null;
-        case "urgency": return llm.urgency_score !== undefined ? `${llm.urgency_score}/100` : null;
-        case "impersonation": return llm.brand_impersonation ? "Detected" : null;
-        case "ioc": return llm.extracted_urls?.length ? `${llm.extracted_urls.length} URLs found` : null;
-        case "mitre": return llm.mitre_techniques?.length ? llm.mitre_techniques[0] : null;
-        case "virustotal": return osint.virustotal ? `${osint.virustotal.positives ?? 0} detections` : null;
-        case "safebrowsing": return osint.safe_browsing?.is_safe === false ? "Flagged" : osint.safe_browsing ? "Clean" : null;
-        case "geo": return osint.geolocation?.country ?? null;
-        case "whois": return osint.whois?.registrar ?? null;
-        case "typo": return osint.typosquatting?.detected ? "Detected" : osint.typosquatting ? "Clean" : null;
-        default: return null;
-    }
+    return engineState(result, engineId).value;
 }
 
 const ENGINES = [

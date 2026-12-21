@@ -35,6 +35,10 @@ KEV and EPSS are held in memory, loaded lazily and refreshed every 24 h; a faile
 
 Every reason carries its source and date. Thresholds are judgement calls, checked against KEV additions in `docs/eval/cve_priority.md`, not tuned to them.
 
+### Text analysis without AI (`core/textrules.py`)
+
+`full_analysis` always runs deterministic rules (look-alike or bare-IP links, shorteners, a brand named but linked elsewhere, requests to share an OTP/PIN/password — ignoring "never share", urgency, text addressed to an AI) and reports them as findings. They decide the verdict only when the AI gave none (`summary.analysis_mode = "rules_only"`, `ai_status` = `not_configured` or `unavailable`), so rule false positives never override a working AI verdict. Rule verdicts are DANGEROUS, SUSPICIOUS or UNKNOWN, never SAFE, and carry no percentage confidence.
+
 ### Email authentication (`core/emailauth.py`)
 
 Order of trust: the receiving server's topmost `Authentication-Results` header; then local DKIM verification of the message's own signatures (key looked up at the signature's `d=`/`s=`); then the sender domain's published SPF/DMARC policy, which is shown as policy, not as a pass/fail result. SPF is "not checked" without receiver evidence, since the connecting IP is unknown.

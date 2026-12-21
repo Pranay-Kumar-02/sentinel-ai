@@ -1,6 +1,6 @@
 import re
 import secrets
-from urllib.parse import urlparse
+from core import textrules
 from core.llm import analyze_with_llm
 
 def extract_urls(text: str) -> list:
@@ -215,16 +215,23 @@ Now perform your full threat analysis on this input.
     # Step 3 — LLM deep analysis
     llm_result = await analyze_with_llm(enriched_input)
     
-    # Step 4 — Deterministic floor. Content that tries to instruct the model
+    # Step 4 — Rule-based assessment. Always reported; it decides the verdict
+    # only when the AI produced none (not configured, or the provider failed).
+    rules = textrules.assess(user_input, urls_found, urgency_data, impersonation, injection)
+    ai_status = llm_result.get("ai_status", "ok")
+    ai_answered = ai_status == "ok" and llm_result.get("verdict", "UNKNOWN") != "UNKNOWN"
+    analysis_mode = "ai" if ai_answered else "rules_only"
+
+    # Step 5 — Deterministic floor. Content that tries to instruct the model
     # is never reported as SAFE, whatever the model concluded.
-    verdict = llm_result.get("verdict", "UNKNOWN")
+    verdict = llm_result.get("verdict", "UNKNOWN") if ai_answered else rules["verdict"]
     floor_reason = None
     if injection["detected"] and verdict in ("SAFE", "UNKNOWN"):
         verdict = "SUSPICIOUS"
         floor_reason = ("The content contains instructions aimed at an AI model, a common "
                         "manipulation tactic; the verdict was raised to SUSPICIOUS.")
 
-    # Step 5 — Build final report
+    # Step 6 — Build final report
     final_report = {
         "input_text": user_input,
         "auto_extracted": {
@@ -238,12 +245,18 @@ Now perform your full threat analysis on this input.
             "prompt_injection": injection,
         },
         "ai_analysis": llm_result,
+        "rule_assessment": rules,
+        "findings": rules["findings"],
         "verdict_color": get_verdict_color(verdict),
         "summary": {
             "verdict": verdict,
-            "confidence": llm_result.get("confidence", 0),
-            "attack_type": llm_result.get("attack_type", "Unknown"),
-            "severity": llm_result.get("severity", "UNKNOWN"),
+            "analysis_mode": analysis_mode,
+            "ai_status": ai_status,
+            # A rule verdict has no calibrated percentage; null, not 0.
+            "confidence": llm_result.get("confidence", 0) if ai_answered else None,
+            "attack_type": llm_result.get("attack_type", "Unknown") if ai_answered
+                           else (rules["findings"][0]["title"] if rules["findings"] else "Unknown"),
+            "severity": llm_result.get("severity", "UNKNOWN") if ai_answered else rules["severity"],
             "verdict_floor_reason": floor_reason,
         }
     }

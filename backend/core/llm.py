@@ -61,6 +61,10 @@ The content to analyze arrives between <<<UNTRUSTED_CONTENT nonce>>> and <<<END_
 Always be thorough. Never say "I cannot analyze this." Always give your best assessment."""
 
 
+def llm_configured() -> bool:
+    return bool(os.getenv("OPENROUTER_API_KEY") or OPENROUTER_API_KEY)
+
+
 async def analyze_with_llm(user_input: str) -> dict:
     """
     Send input to LLM and get threat analysis back.
@@ -81,6 +85,24 @@ async def analyze_with_llm(user_input: str) -> dict:
     known-reliable general-purpose model instead of silently trusting
     a non-answer.
     """
+    if not llm_configured():
+        # FIX: without a key every scan sent two requests that could only
+        # fail ("Bearer None") and reported a generic "Internal error".
+        return {
+            "verdict": "UNKNOWN",
+            "confidence": 0,
+            "attack_type": "Unknown",
+            "severity": "UNKNOWN",
+            "explanation": "AI analysis is not configured on this server (OPENROUTER_API_KEY is not set).",
+            "technical_analysis": "",
+            "mitre_attack": "None",
+            "indicators": [],
+            "recommended_actions": [],
+            "educational_note": "",
+            "model_used": None,
+            "ai_status": "not_configured",
+        }
+
     result = None
     task_failed = True
     try:
@@ -90,12 +112,14 @@ async def analyze_with_llm(user_input: str) -> dict:
         task_failed = True
 
     if not task_failed and result:
+        result["ai_status"] = "ok"
         return result
 
     try:
         retry = await _call_llm(user_input, FALLBACK_MODEL)
         retry_failed = not retry.get("explanation", "").strip() and retry.get("confidence", 0) == 0
         if not retry_failed:
+            retry["ai_status"] = "ok"
             return retry
     except Exception as e:
         retry = {
@@ -113,6 +137,7 @@ async def analyze_with_llm(user_input: str) -> dict:
         }
 
     retry["verdict"] = "UNKNOWN"
+    retry["ai_status"] = "unavailable"
     retry["parsing_note"] = (
         "Both the primary and fallback models were unavailable or failed to produce a "
         "structured analysis for this input. Please retry the scan."
@@ -123,7 +148,7 @@ async def analyze_with_llm(user_input: str) -> dict:
 async def _call_llm(user_input: str, model: str) -> dict:
     """Make one actual request to OpenRouter with the given model."""
     headers = {
-        "Authorization": f"Bearer {OPENROUTER_API_KEY}",
+        "Authorization": f"Bearer {os.getenv('OPENROUTER_API_KEY') or OPENROUTER_API_KEY}",
         "Content-Type": "application/json",
         "HTTP-Referer": "https://sentinel-ai.app",
         "X-Title": "Sentinel AI"

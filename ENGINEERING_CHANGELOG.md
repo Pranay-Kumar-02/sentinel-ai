@@ -1,5 +1,14 @@
 # Engineering Changelog
 
+## 2026-12-21 — Scanner works without an AI key (`fix/analyze-fallback`)
+
+**Fixed**
+- Without an AI key, Threat Scanner, `/analyze` and `/fullscan` returned UNKNOWN with "Internal error" after two failed network calls. They now skip the call, say AI analysis is not configured, and give a verdict from rule-based checks (look-alike links, OTP/password requests, a brand named but linked elsewhere, and others), each shown as a finding. Rule verdicts are never SAFE. When the AI answers, its verdict is used as before.
+- The Engine Results grid showed "0/10 complete" on every scan; it now reads the real response and shows "Not configured" or "Unavailable" where that is the case.
+- Confidence was read from a field that does not exist (always 0% or hidden).
+
+**Verified**: backend 214 passed / 1 skipped; frontend 57 passed; live API and browser check without a key. Rules not yet measured on labelled messages.
+
 ## 2026-12-21 — Measured detection and exploitation-aware CVE priority (`feat/eval-and-cve-priority`)
 
 **Added**

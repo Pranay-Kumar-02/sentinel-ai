@@ -1,0 +1,240 @@
+{
+  "evaluated_at": "2026-12-21T14:21:48+00:00",
+  "split": "heldout",
+  "sources": {
+    "sms": "Mishra & Soni, SMS Phishing Dataset, Mendeley Data, doi:10.17632/f45bkkt8pr.1 (CC BY 4.0)",
+    "nazario": "Champa, Phishing Email Curated Datasets, Zenodo, doi:10.5281/zenodo.8339691 (CC BY 4.0): Nazario.csv",
+    "spamassassin": "Champa, Phishing Email Curated Datasets, Zenodo, doi:10.5281/zenodo.8339691 (CC BY 4.0): SpamAssasin.csv"
+  },
+  "datasets": {
+    "sms": {
+      "verdicts": {
+        "legit": {
+          "UNKNOWN": 2411,
+          "DANGEROUS": 1
+        },
+        "scam": {
+          "SUSPICIOUS": 126,
+          "DANGEROUS": 22,
+          "UNKNOWN": 140
+        },
+        "spam": {
+          "UNKNOWN": 213,
+          "SUSPICIOUS": 12
+        }
+      },
+      "scam_flagged": {
+        "k": 148,
+        "n": 288,
+        "rate": 0.5138888888888888,
+        "ci": [
+          0.4563621861698183,
+          0.5710499442461333
+        ]
+      },
+      "scam_dangerous": {
+        "k": 22,
+        "n": 288,
+        "rate": 0.0763888888888889,
+        "ci": [
+          0.05098417762362489,
+          0.1129458446898493
+        ]
+      },
+      "legit_flagged": {
+        "k": 1,
+        "n": 2412,
+        "rate": 0.00041459369817578774,
+        "ci": [
+          7.318783466918484e-05,
+          0.002344851493737114
+        ]
+      },
+      "legit_dangerous": {
+        "k": 1,
+        "n": 2412,
+        "rate": 0.00041459369817578774,
+        "ci": [
+          7.318783466918484e-05,
+          0.002344851493737114
+        ]
+      },
+      "spam_flagged": {
+        "k": 12,
+        "n": 225,
+        "rate": 0.05333333333333334,
+        "ci": [
+          0.030768515164315127,
+          0.09089467894025327
+        ]
+      },
+      "findings_by_label": {
+        "scam": {
+          "Promises a prize, cash or reward": 111,
+          "Premium-rate number or short code": 100,
+          "Asks you to call or text a number about money or an account": 38,
+          "Digits disguised as letters": 16,
+          "Says your account or card is blocked or at risk": 10,
+          "Names a brand but links somewhere else": 3,
+          "Shortened link hides the destination": 3,
+          "Link imitates apple": 1,
+          "Asks you to verify or update account details": 1,
+          "Failed-delivery notice with a link or number": 1,
+          "Link points to a bare IP address": 1
+        },
+        "spam": {
+          "Premium-rate number or short code": 72,
+          "Promises a prize, cash or reward": 6,
+          "Asks you to call or text a number about money or an account": 5,
+          "Link points to a bare IP address": 1,
+          "Digits disguised as letters": 1,
+          "Shortened link hides the destination": 1
+        },
+        "legit": {
+          "Asks you to share a secret code or password": 1
+        }
+      },
+      "counts": {
+        "legit": 2412,
+        "scam": 288,
+        "spam": 225
+      },
+      "duplicates_with_conflicting_labels": 34
+    },
+    "email": {
+      "verdicts": {
+        "scam": {
+          "UNKNOWN": 376,
+          "SUSPICIOUS": 305,
+          "DANGEROUS": 76
+        },
+        "legit": {
+          "UNKNOWN": 2019,
+          "SUSPICIOUS": 21,
+          "DANGEROUS": 2
+        },
+        "spam": {
+          "UNKNOWN": 770,
+          "SUSPICIOUS": 91,
+          "DANGEROUS": 2
+        }
+      },
+      "scam_flagged": {
+        "k": 381,
+        "n": 757,
+        "rate": 0.5033025099075297,
+        "ci": [
+          0.46775793610682553,
+          0.5388137340016438
+        ]
+      },
+      "scam_dangerous": {
+        "k": 76,
+        "n": 757,
+        "rate": 0.10039630118890357,
+        "ci": [
+          0.08096415574167255,
+          0.1238637611335351
+        ]
+      },
+      "legit_flagged": {
+        "k": 23,
+        "n": 2042,
+        "rate": 0.011263467189030362,
+        "ci": [
+          0.007517068590699906,
+          0.016845325839054577
+        ]
+      },
+      "legit_dangerous": {
+        "k": 2,
+        "n": 2042,
+        "rate": 0.0009794319294809011,
+        "ci": [
+          0.00026863104262208194,
+          0.003564314772928839
+        ]
+      },
+      "spam_flagged": {
+        "k": 93,
+        "n": 863,
+        "rate": 0.10776361529548088,
+        "ci": [
+          0.08878633986627815,
+          0.13021745506003826
+        ]
+      },
+      "findings_by_label": {
+        "scam": {
+          "Says your account or card is blocked or at risk": 144,
+          "Mailbox full or messages held: a common login lure": 92,
+          "Asks you to verify or update account details": 50,
+          "Uses urgency or threats": 49,
+          "Sender name says Usaa, address does not": 48,
+          "Asks you to call or text a number about money or an account": 40,
+          "Mentions account details alongside a link": 24,
+          "Sender name says Paypal, address does not": 21,
+          "Names a brand but links somewhere else": 15,
+          "Sender name says Apple, address does not": 14,
+          "Sender name says Dhl, address does not": 8,
+          "Sender name says Bank Of America, address does not": 7,
+          "Asks you to share a secret code or password": 7,
+          "Sender name says American Express, address does not": 7,
+          "Sender name says Chase, address does not": 6,
+          "Sender name says Microsoft, address does not": 4,
+          "Sender name says Netflix, address does not": 4,
+          "Shortened link hides the destination": 3,
+          "Sender name says Wells Fargo, address does not": 3,
+          "Sender name says Ups, address does not": 3,
+          "Sender name says Linkedin, address does not": 2,
+          "Sender name says Fedex, address does not": 2,
+          "Failed-delivery notice with a link or number": 2,
+          "Sender name says Docusign, address does not": 2,
+          "Sender name says Blockchain, address does not": 2,
+          "Sender name says Natwest, address does not": 1,
+          "Sender name says Amex, address does not": 1,
+          "Sender name says Hsbc, address does not": 1,
+          "Promises a prize, cash or reward": 1,
+          "Sender name says Adobe, address does not": 1,
+          "Sender name says Outlook, address does not": 1,
+          "Link points to a bare IP address": 1,
+          "Sender name says Office 365, address does not": 1,
+          "Sender name says Amazon, address does not": 1,
+          "Digits disguised as letters": 1,
+          "Sender name says Binance, address does not": 1
+        },
+        "legit": {
+          "Names a brand but links somewhere else": 114,
+          "Mentions account details alongside a link": 45,
+          "Mailbox full or messages held: a common login lure": 7,
+          "Promises a prize, cash or reward": 5,
+          "Shortened link hides the destination": 4,
+          "Digits disguised as letters": 3,
+          "Premium-rate number or short code": 2,
+          "Uses urgency or threats": 2,
+          "Asks you to share a secret code or password": 1,
+          "Sender name says Apple, address does not": 1,
+          "Asks you to call or text a number about money or an account": 1
+        },
+        "spam": {
+          "Link points to a bare IP address": 58,
+          "Mentions account details alongside a link": 57,
+          "Asks you to call or text a number about money or an account": 38,
+          "Uses urgency or threats": 23,
+          "Names a brand but links somewhere else": 19,
+          "Mailbox full or messages held: a common login lure": 11,
+          "Promises a prize, cash or reward": 8,
+          "Digits disguised as letters": 2,
+          "Premium-rate number or short code": 1,
+          "Sender name says Aol, address does not": 1
+        }
+      },
+      "counts": {
+        "scam": 757,
+        "legit": 2042,
+        "spam": 863
+      },
+      "duplicates_with_conflicting_labels": 0
+    }
+  }
+}

@@ -1,5 +1,16 @@
 # Engineering Changelog
 
+## 2026-12-21 — Scam-message evaluation (`feat/scam-eval`)
+
+**Added**
+- Evaluation of the rule-based scam verdict on real labelled SMS and email (`backend/eval/evaluate_scam.py` → `docs/eval/scam-*.md`), with a baseline measured before any rule change.
+- Rules for prize lures, account threats, verify-your-account requests, callback numbers, premium-rate numbers, failed-delivery notices, mailbox-full lures, digit-for-letter spelling and sender names that do not match the address.
+
+**Changed**
+- A brand named alongside an unrelated link is a weak sign unless the message also demands an account action. Two medium signs of different kinds give DANGEROUS.
+
+**Verified**: held-out, SMS scams flagged 1.7% → 51.4%, phishing email 4.2% → 50.3%, legitimate email flagged 5.7% → 1.1%; backend 266 passed / 1 skipped. About half of scams are still missed without AI.
+
 ## 2026-12-21 — Certificate Watch (`feat/ct-watch`)
 
 **Added**

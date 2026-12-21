@@ -45,11 +45,9 @@ export default function GlitchText({
             transition={{ duration: 0.3, ease: "linear" }}
             style={{
                 position: "relative",
-                display: "inline-block",
                 fontFamily,
                 fontSize,
                 fontWeight,
-                color: textColor,
                 display: gradient ? "inline-block" : "inline",
                 background: gradient ? "var(--gradient-accent)" : "none",
                 WebkitBackgroundClip: gradient ? "text" : "unset",

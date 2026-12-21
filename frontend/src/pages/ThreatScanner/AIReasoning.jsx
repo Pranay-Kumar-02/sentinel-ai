@@ -17,9 +17,9 @@ export default function AIReasoning({ result, autoType = true, speed = 12 }) {
     const indexRef = useRef(0);
     const timerRef = useRef(null);
 
-    if (!result) return null;
-
-    const llm = result.llm_analysis ?? result;
+    // Hooks must run on every render, so values are derived null-safely here
+    // and the "no result" return happens after the effect below.
+    const llm = result?.llm_analysis ?? result ?? {};
     const aiData = llm.ai_analysis ?? llm;
     const explanation = aiData.explanation ?? aiData.reasoning ?? llm.explanation ?? "";
     const attackType = aiData.attack_type ?? llm.summary?.attack_type ?? llm.attack_type ?? null;
@@ -56,6 +56,8 @@ export default function AIReasoning({ result, autoType = true, speed = 12 }) {
 
         return () => clearTimeout(timerRef.current);
     }, [explanation, autoType, speed]);
+
+    if (!result) return null;
 
     if (!explanation) {
         return (

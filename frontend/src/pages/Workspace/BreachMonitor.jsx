@@ -9,6 +9,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
 import { BASE_URL } from "../../utils/api";
+import { htmlToText, truncate } from "../../utils/text";
 
 const BACKEND = BASE_URL;
 
@@ -163,11 +164,9 @@ function BreachCard({ breach, index, colors }) {
                                         fontFamily: "var(--font-body)", fontSize: "0.8rem",
                                         color: colors.textSub, lineHeight: 1.6,
                                         margin: "0 0 14px",
-                                    }}
-                                        dangerouslySetInnerHTML={{
-                                            __html: breach.Description.replace(/<[^>]*>/g, "").slice(0, 300) + "..."
-                                        }}
-                                    />
+                                    }}>
+                                        {truncate(htmlToText(breach.Description), 300)}
+                                    </p>
                                 )}
 
                                 {/* Exposed data types */}

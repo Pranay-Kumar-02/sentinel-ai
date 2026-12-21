@@ -1,12 +1,4 @@
-"""
-Detection logic tests: verdict escalation, LLM output parsing, typosquatting.
-
-Cases marked xfail(strict=True) are KNOWN BUGS in check_typosquatting:
-only the first hostname label is checked, and brands are matched as plain
-substrings. They are expected to fail today.
-`strict=True` makes the suite go red the moment one starts passing, so the
-marker must be removed together with the fix.
-"""
+"""Detection logic tests: verdict escalation, LLM output parsing, typosquatting."""
 import pytest
 
 from core.llm import parse_llm_response
@@ -65,38 +57,40 @@ def test_parse_recovers_verdict_from_unstructured_text():
     assert r["confidence"] == 60
 
 
-# ── Typosquatting: behaviour that works today ─────────────────────────────
-@pytest.mark.parametrize("url", [
-    "http://paypa1.com",                # one-character substitution
-    "https://paypal-login-secure.com",  # brand embedded in label
-    "https://netflix-billing.com",
+# ── Typosquatting ──────────────────────────────────────────────────────────
+@pytest.mark.parametrize("url, brand", [
+    ("http://paypa1.com", "paypal"),                       # digit for letter
+    ("https://xn--pypal-4ve.com", "paypal"),               # Cyrillic а (punycode)
+    ("https://g00gle.com", "google"),
+    ("https://rnicrosoft.com", "microsoft"),               # rn looks like m
+    ("https://goggle.com", "google"),                      # one edit
+    ("https://paypal-login-secure.com", "paypal"),         # brand as hyphen token
+    ("https://netflix-billing.com", "netflix"),
+    ("https://paypalsecure.net", "paypal"),                # brand + word
+    ("https://paypal.account-verify.xyz/login", "paypal"), # brand only in subdomain
+    ("https://sbi.kyc-update.in", "sbi"),
+    ("https://secure.paypa1.com", "paypal"),
+    ("https://login.paypal-verify.com:8443/x", "paypal"),  # port is ignored
 ])
-def test_typosquat_detected(url):
-    assert check_typosquatting(extract_domain(url))["is_typosquatting"] is True
+def test_typosquat_detected(url, brand):
+    result = check_typosquatting(extract_domain(url))
+    assert result["is_typosquatting"] is True
+    assert result["matched_brand"] == brand
 
 
-@pytest.mark.parametrize("url", ["https://paypal.com", "https://www.google.com", "https://example.org"])
+@pytest.mark.parametrize("url", [
+    "https://paypal.com", "https://www.google.com", "https://google.co.in",
+    "https://mail.google.com", "https://example.org",
+    "https://motorola.com", "https://cocacola.com", "https://applebees.com",
+    "https://taxisbooking.com",
+    "https://tomato.com", "https://kodak.com", "https://email.com",  # one edit from short brands
+    "https://s3.amazonaws.com", "https://youtu.be/x",
+    "http://192.168.1.10", "http://localhost:8000",
+])
 def test_legitimate_domains_not_flagged(url):
     assert check_typosquatting(extract_domain(url))["is_typosquatting"] is False
 
 
-# ── Typosquatting: known bugs ────────────────────────────────────────────
-@pytest.mark.xfail(strict=True, reason="Known bug: only the first hostname label is checked")
-@pytest.mark.parametrize("url", [
-    "https://paypal.account-verify.xyz/login",
-    "https://sbi.kyc-update.in",
-    "https://secure.paypa1.com",
-])
-def test_brand_in_subdomain_is_detected(url):
-    assert check_typosquatting(extract_domain(url))["is_typosquatting"] is True
-
-
-@pytest.mark.xfail(strict=True, reason="Known bug: plain substring match flags real brands")
-@pytest.mark.parametrize("url", [
-    "https://motorola.com",
-    "https://cocacola.com",
-    "https://applebees.com",
-    "https://taxisbooking.com",
-])
-def test_unrelated_brands_not_flagged(url):
-    assert check_typosquatting(extract_domain(url))["is_typosquatting"] is False
+def test_extract_domain_strips_port_path_and_leading_www_only():
+    assert extract_domain("https://www.example.com:8443/a?b=c") == "example.com"
+    assert extract_domain("awww.example.com") == "awww.example.com"

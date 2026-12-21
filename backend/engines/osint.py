@@ -3,8 +3,9 @@ import os
 import re
 import socket
 import asyncio
-from urllib.parse import urlparse
 from dotenv import load_dotenv
+
+from core.domain import check_typosquatting, hostname_from
 
 load_dotenv()
 
@@ -13,10 +14,8 @@ SAFE_BROWSING_KEY   = os.getenv("GOOGLE_SAFE_BROWSING_KEY")
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
 def extract_domain(url: str) -> str:
-    """Extract clean domain from any URL."""
-    if not url.startswith("http"):
-        url = "http://" + url
-    return urlparse(url).netloc.replace("www.", "")
+    """Extract the hostname from any URL (no scheme, port, path or leading www.)."""
+    return hostname_from(url)
 
 def extract_ip(domain: str) -> str:
     """Resolve domain to IP address."""
@@ -234,47 +233,8 @@ def calculate_domain_age(created_date: str) -> dict:
         return {"age_days": -1, "age_text": "Unknown", "is_new": False, "risk": "Unknown"}
 
 
-# ── TYPOSQUATTING ──────────────────────────────────────────────────────────────
-def check_typosquatting(domain: str) -> dict:
-    """Detect if domain is typosquatting a known brand."""
-    known_brands = {
-        "google", "gmail", "facebook", "instagram", "twitter", "amazon",
-        "flipkart", "paytm", "phonepe", "gpay", "sbi", "hdfc", "icici",
-        "axis", "kotak", "rbi", "irctc", "uidai", "netflix", "microsoft",
-        "apple", "paypal", "whatsapp", "telegram", "youtube", "linkedin",
-        "uber", "ola", "zomato", "swiggy", "myntra", "snapdeal",
-    }
-
-    domain_clean = domain.lower().replace("www.", "").split(".")[0]
-
-    # Direct match check
-    if domain_clean in known_brands:
-        return {"is_typosquatting": False, "matched_brand": None, "similarity": 100}
-
-    # Similarity check
-    for brand in known_brands:
-        # Check if brand name is contained
-        if brand in domain_clean and domain_clean != brand:
-            return {
-                "is_typosquatting": True,
-                "matched_brand":    brand,
-                "domain_checked":   domain,
-                "technique":        "Brand name embedded in suspicious domain",
-                "risk":             "🔴 HIGH — Domain contains brand name but is not the official domain",
-            }
-        # Levenshtein-like check (simple)
-        if len(brand) > 4 and len(domain_clean) > 4:
-            diff = sum(a != b for a, b in zip(brand, domain_clean)) + abs(len(brand) - len(domain_clean))
-            if diff <= 2 and domain_clean != brand:
-                return {
-                    "is_typosquatting": True,
-                    "matched_brand":    brand,
-                    "domain_checked":   domain,
-                    "technique":        f"Character substitution/addition (differs by {diff} chars)",
-                    "risk":             "🔴 HIGH — Very similar to official brand domain",
-                }
-
-    return {"is_typosquatting": False, "matched_brand": None}
+# ── TYPOSQUATTING ─────────────────────────────────────────────────────────────
+# Implemented in core/domain.py (Public Suffix List + look-alike folding).
 
 
 # ── MASTER OSINT FUNCTION ──────────────────────────────────────────────────────

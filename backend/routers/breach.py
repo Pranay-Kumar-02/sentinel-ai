@@ -17,6 +17,7 @@ import httpx
 from core.netguard import path_segment
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import JSONResponse
+from core.errors import public_error
 
 router = APIRouter(prefix="/breach", tags=["Breach Monitor"])
 
@@ -178,4 +179,4 @@ async def get_breach_detail(name: str):
         except httpx.TimeoutException:
             raise HTTPException(status_code=504, detail="Request timed out.")
         except httpx.RequestError as e:
-            raise HTTPException(status_code=503, detail=f"Network error contacting breach service: {str(e)}")
+            raise HTTPException(status_code=503, detail=f"Network error contacting breach service: {public_error(e, 'breach')}")

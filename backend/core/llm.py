@@ -2,6 +2,7 @@ import httpx
 import os
 import re
 from dotenv import load_dotenv
+from core.errors import public_error
 
 load_dotenv()
 
@@ -97,7 +98,7 @@ async def analyze_with_llm(user_input: str) -> dict:
             "confidence": 0,
             "attack_type": "Unknown",
             "severity": "UNKNOWN",
-            "explanation": f"LLM inference temporarily unavailable: {str(e)}",
+            "explanation": f"LLM inference temporarily unavailable: {public_error(e, 'llm')}",
             "technical_analysis": "",
             "mitre_attack": "None",
             "indicators": [],

@@ -23,6 +23,10 @@ app.include_router(typosquat_router)
 from routers.cve import router as cve_router
 app.include_router(cve_router)
 from routers.qr import router as qr_router
+from core.errors import public_error
+from core.uploads import EXTENSIONS, read_upload, sniff_type
+from core.ratelimit import RateLimitMiddleware
+from pathlib import Path
 app.include_router(qr_router)
 # ── CORS ──────────────────────────────────────────────────────────────────
 # FIX: allow_origins=["*"] combined with allow_credentials=True is invalid
@@ -43,6 +47,10 @@ _default_origins = [
 ]
 _extra_origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
 ALLOWED_ORIGINS = _default_origins + _extra_origins
+
+# Added before CORS so CORS wraps it: 429/413 responses still carry CORS
+# headers and reach the frontend as readable errors.
+app.add_middleware(RateLimitMiddleware)
 
 app.add_middleware(
     CORSMiddleware,
@@ -133,7 +141,7 @@ async def analyze(request: AnalysisRequest):
     try:
         return await full_analysis(request.text)
     except Exception as e:
-        raise HTTPException(500, f"Analysis failed: {str(e)}")
+        raise HTTPException(500, f"Analysis failed: {public_error(e, 'Analysis failed')}")
 
 @app.post("/osint")
 async def osint(request: OSINTRequest):
@@ -143,7 +151,7 @@ async def osint(request: OSINTRequest):
     try:
         return await run_osint(request.url)
     except Exception as e:
-        raise HTTPException(500, f"OSINT scan failed: {str(e)}")
+        raise HTTPException(500, f"OSINT scan failed: {public_error(e, 'OSINT scan failed')}")
 
 @app.post("/fullscan")
 async def fullscan(request: FullScanRequest):
@@ -181,7 +189,7 @@ async def fullscan(request: FullScanRequest):
             }
         }
     except Exception as e:
-        raise HTTPException(500, f"Full scan failed: {str(e)}")
+        raise HTTPException(500, f"Full scan failed: {public_error(e, 'Full scan failed')}")
 
 @app.post("/forensics/upload")
 async def forensics_upload(file: UploadFile = File(...)):
@@ -190,27 +198,20 @@ async def forensics_upload(file: UploadFile = File(...)):
     Upload screenshot, QR code, PDF, or DOCX.
     Extracts text/URLs then runs full threat analysis.
     """
-    # File size limit — 10MB
-    MAX_SIZE = 10 * 1024 * 1024
-    file_bytes = await file.read()
-
-    if len(file_bytes) > MAX_SIZE:
-        raise HTTPException(400, "File too large. Max 10MB.")
-
-    allowed_types = [
-        "image/png", "image/jpeg", "image/jpg", "image/webp",
-        "image/bmp", "application/pdf",
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    ]
-    if file.content_type and file.content_type not in allowed_types:
-        raise HTTPException(400, f"Unsupported file type: {file.content_type}")
+    # Size is capped while reading; the type comes from the file's own bytes,
+    # never from the client-supplied content type or file name.
+    file_bytes = await read_upload(file)
+    real_type = sniff_type(file_bytes)
+    if real_type is None:
+        raise HTTPException(400, "Unsupported file type. Upload a PNG, JPEG, WEBP, BMP, PDF or DOCX file.")
+    safe_name = Path(file.filename or "uploaded_file").stem[:100] + EXTENSIONS[real_type]
 
     try:
         # Step 1 — Extract content from file
         forensics_result = await run_forensics(
             file_bytes    = file_bytes,
-            filename      = file.filename or "uploaded_file",
-            content_type  = file.content_type or "",
+            filename      = safe_name,
+            content_type  = real_type,
         )
 
         if not forensics_result.get("ready_for_analysis"):
@@ -271,7 +272,7 @@ Extracted Content:
         }
 
     except Exception as e:
-        raise HTTPException(500, f"Forensics analysis failed: {str(e)}")
+        raise HTTPException(500, f"Forensics analysis failed: {public_error(e, 'Forensics analysis failed')}")
 
 
 @app.post("/analyze/email")
@@ -356,7 +357,7 @@ Analyze this email for threats, phishing, BEC, spoofing, or malicious intent.
             }
         }
     except Exception as e:
-        raise HTTPException(500, f"Email analysis failed: {str(e)}")
+        raise HTTPException(500, f"Email analysis failed: {public_error(e, 'Email analysis failed')}")
 
 
 @app.get("/threat-feed/live")
@@ -368,11 +369,12 @@ async def threat_feed_live(limit: int = 30):
     to respect URLhaus's fair-use rate limit — replaces the old frontend
     random-data simulator entirely.
     """
+    limit = max(1, min(limit, 100))
     try:
         items = await fetch_recent_threats(limit=limit)
         return {"items": items, "count": len(items), "source": "URLhaus (abuse.ch)"}
     except Exception as e:
-        raise HTTPException(500, f"Threat feed fetch failed: {str(e)}")
+        raise HTTPException(500, f"Threat feed fetch failed: {public_error(e, 'Threat feed fetch failed')}")
 
 # ── Run ───────────────────────────────────────────────────────────────────
 if __name__ == "__main__":

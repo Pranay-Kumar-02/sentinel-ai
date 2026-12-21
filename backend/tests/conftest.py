@@ -57,6 +57,9 @@ def client(monkeypatch, fake_llm):
     async def _run_osint(url):
         return {"overall_verdict": "SAFE", "risk_score": 0, "risk_flags": []}
 
+    from core.ratelimit import limiter
+    limiter.configure(expensive="1000/60", default="1000/60", proxy_hops=0)
+
     monkeypatch.setattr(main, "full_analysis", _full_analysis)
     monkeypatch.setattr(main, "run_osint", _run_osint)
     return TestClient(main.app)

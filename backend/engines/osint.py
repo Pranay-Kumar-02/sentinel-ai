@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 
 from core.domain import check_typosquatting, hostname_from
 from core.netguard import is_public_ip, path_segment, resolve_ips
+from core.errors import public_error
 
 load_dotenv()
 
@@ -103,7 +104,7 @@ async def check_virustotal(url: str) -> dict:
                 "analysis_id": analysis_id,
             }
     except Exception as e:
-        return {"error": str(e)}
+        return {"error": public_error(e, 'engines/osint.py')}
 
 
 # ── WHOIS ──────────────────────────────────────────────────────────────────────
@@ -137,7 +138,7 @@ async def check_whois(domain: str) -> dict:
                 }
         return {"error": "WHOIS/RDAP lookup failed — domain may not support RDAP or does not exist"}
     except Exception as e:
-        return {"error": str(e)}
+        return {"error": public_error(e, 'engines/osint.py')}
 
 
 # ── IP GEOLOCATION ─────────────────────────────────────────────────────────────
@@ -170,7 +171,7 @@ async def check_ip_geo(ip: str) -> dict:
                     }
         return {"error": "IP geolocation failed"}
     except Exception as e:
-        return {"error": str(e)}
+        return {"error": public_error(e, 'engines/osint.py')}
 
 
 # ── GOOGLE SAFE BROWSING ───────────────────────────────────────────────────────
@@ -190,7 +191,8 @@ async def check_safe_browsing(url: str) -> dict:
         }
         async with httpx.AsyncClient(timeout=10) as client:
             res = await client.post(
-                f"https://safebrowsing.googleapis.com/v4/threatMatches:find?key={SAFE_BROWSING_KEY}",
+                "https://safebrowsing.googleapis.com/v4/threatMatches:find",
+                headers={"X-Goog-Api-Key": SAFE_BROWSING_KEY},  # key kept out of URLs and logs
                 json=payload
             )
             if res.status_code == 200:
@@ -204,7 +206,7 @@ async def check_safe_browsing(url: str) -> dict:
                 }
         return {"error": "Safe Browsing check failed"}
     except Exception as e:
-        return {"error": str(e)}
+        return {"error": public_error(e, 'engines/osint.py')}
 
 
 # ── DOMAIN AGE CHECK ───────────────────────────────────────────────────────────

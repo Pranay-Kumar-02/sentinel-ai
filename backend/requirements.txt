@@ -14,7 +14,7 @@ httpx==0.28.1
 idna==3.18
 lxml==6.1.1
 numpy==2.5.0
-opencv-python-headless==4.13.0.92
+opencv-python-headless==5.1.0.95
 packaging==26.2
 pillow==13.0.0
 pydantic==2.13.4

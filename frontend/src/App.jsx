@@ -50,6 +50,7 @@ import Workspace from "./pages/Workspace";
 import BreachMonitor from "./pages/Workspace/BreachMonitor";
 import TyposquatWatchdog from "./pages/Workspace/TyposquatWatchdog";
 import CVEPulse from "./pages/Workspace/CVEPulse";
+import DependencyRisk from "./pages/Workspace/DependencyRisk";
 import QRSafeScanner from "./pages/Workspace/QRSafeScanner";
 import SentinelScore from "./pages/Workspace/SentinelScore";
 // ── Pages — lazy (code-splitting) ─────────────────────────────────────────────
@@ -90,6 +91,7 @@ const ROUTES = {
   "/breach": BreachMonitor,
   "/typosquat": TyposquatWatchdog,
   "/cve": CVEPulse,
+  "/deps": DependencyRisk,
   "/qrscanner": QRSafeScanner,
   "/score": SentinelScore,
   "/dashboard": PersonalDashboard,
@@ -111,6 +113,7 @@ const PAGE_TITLES = {
   "/breach": "Breach Monitor — Sentinel AI",
   "/typosquat": "Typosquat Watchdog — Sentinel AI",
   "/cve": "CVE Pulse — Sentinel AI",
+  "/deps": "Dependency Risk — Sentinel AI",
   "/qrscanner": "QR Safe Scanner — Sentinel AI",
   "/dashboard": "Personal Dashboard — Sentinel AI",
   "/easy": "Is This Safe? — Sentinel AI",

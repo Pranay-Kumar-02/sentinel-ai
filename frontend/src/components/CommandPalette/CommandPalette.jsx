@@ -25,11 +25,12 @@ const ALL_COMMANDS = [
     { id: "about", label: "About Sentinel AI", icon: "ℹ️", category: "Navigate", path: "/about", shortcut: null, desc: "Platform information" },
 
     // Tools
-    { id: "breach", label: "Breach Monitor", icon: "🔓", category: "Tools", path: "/workspace/breach", shortcut: null, desc: "Check email breach history (HIBP)" },
-    { id: "cve", label: "CVE Pulse", icon: "🛡️", category: "Tools", path: "/workspace/cve", shortcut: null, desc: "Live vulnerability intelligence (NIST)" },
-    { id: "typosquat", label: "Typosquat Watchdog", icon: "👁️", category: "Tools", path: "/workspace/typosquat", shortcut: null, desc: "Domain impersonation detection" },
-    { id: "qr", label: "QR Safe Scanner", icon: "📱", category: "Tools", path: "/workspace/qr", shortcut: null, desc: "Decode & analyze QR codes safely" },
-    { id: "score", label: "Sentinel Score", icon: "📊", category: "Tools", path: "/workspace/score", shortcut: null, desc: "Your digital security score" },
+    { id: "breach", label: "Breach Monitor", icon: "🔓", category: "Tools", path: "/breach", shortcut: null, desc: "Check email breach history (HIBP)" },
+    { id: "cve", label: "CVE Pulse", icon: "🛡️", category: "Tools", path: "/cve", shortcut: null, desc: "Vulnerabilities ranked by exploitation (KEV, EPSS)" },
+    { id: "deps", label: "Dependency Risk", icon: "📦", category: "Tools", path: "/deps", shortcut: null, desc: "Which dependency vulnerabilities to patch first" },
+    { id: "typosquat", label: "Typosquat Watchdog", icon: "👁️", category: "Tools", path: "/typosquat", shortcut: null, desc: "Domain impersonation detection" },
+    { id: "qr", label: "QR Safe Scanner", icon: "📱", category: "Tools", path: "/qrscanner", shortcut: null, desc: "Decode & analyze QR codes safely" },
+    { id: "score", label: "Sentinel Score", icon: "📊", category: "Tools", path: "/score", shortcut: null, desc: "Your digital security score" },
 
     // Actions
     { id: "new-scan", label: "New Threat Scan", icon: "➕", category: "Actions", path: "/scanner", shortcut: "Ctrl K", desc: "Start a new investigation" },

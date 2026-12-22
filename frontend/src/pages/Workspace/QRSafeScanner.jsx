@@ -7,6 +7,7 @@
 import { useState, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
+import { markCheckUsed } from "../../utils/scoreEngine";
 import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
 import { BASE_URL } from "../../utils/api";
 
@@ -77,6 +78,7 @@ export default function QRSafeScanner() {
             }
 
             setResult(data);
+            markCheckUsed("qr");
         } catch (err) {
             setError(err.message ?? "Scan failed. Make sure backend is running and pyzbar is installed.");
         } finally {
@@ -117,7 +119,7 @@ export default function QRSafeScanner() {
                     QR Safe Scanner
                 </h1>
                 <p style={{ fontFamily: "var(--font-body)", fontSize: "0.95rem", color: colors.textSub, maxWidth: 480, margin: "0 auto", lineHeight: 1.6 }}>
-                    Upload any QR code image. We decode it and scan the URL through VirusTotal <strong style={{ color: colors.text }}>before you ever visit it.</strong> Zero risk.
+                    Upload any QR code image. We decode it and scan the URL through VirusTotal <strong style={{ color: colors.text }}>before you visit it.</strong>
                 </p>
             </motion.div>
 
@@ -274,19 +276,6 @@ export default function QRSafeScanner() {
                         </motion.div>
                     )}
 
-                    {/* Install hint */}
-                    <div style={{
-                        marginTop: 12, padding: "10px 14px",
-                        background: colors.bgSurface, border: `1px solid ${colors.border}`,
-                        borderRadius: 8,
-                    }}>
-                        <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.65rem", color: colors.textMuted, marginBottom: 4 }}>
-                            📦 Required: pyzbar + Pillow
-                        </div>
-                        <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.65rem", color: colors.accent }}>
-                            pip install pyzbar Pillow
-                        </div>
-                    </div>
                 </div>
 
                 {/* Results */}

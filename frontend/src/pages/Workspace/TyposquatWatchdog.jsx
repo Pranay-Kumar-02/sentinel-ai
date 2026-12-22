@@ -1,12 +1,13 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // SENTINEL AI — Typosquat Watchdog (Page)
 // 100% free. No API key. Pure algorithmic + DNS.
-// Generates 200+ permutations, checks which are registered via DNS.
+// Generates look-alike permutations, checks which are registered via DNS.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
+import { markCheckUsed } from "../../utils/scoreEngine";
 import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
 import { BASE_URL } from "../../utils/api";
 
@@ -105,6 +106,7 @@ export default function TyposquatWatchdog() {
             }
             const data = await res.json();
             setResult(data);
+            markCheckUsed("typosquat");
         } catch (err) {
             setError(err.message ?? "Failed to check. Make sure backend is running.");
         } finally {
@@ -155,7 +157,7 @@ export default function TyposquatWatchdog() {
                     fontFamily: "var(--font-body)", fontSize: "0.95rem",
                     color: colors.textSub, maxWidth: 520, margin: "0 auto", lineHeight: 1.6,
                 }}>
-                    Enter your domain — we generate <strong style={{ color: colors.text }}>200+ permutations</strong> and check which ones are registered via DNS. Catch brand impersonation before your users do.
+                    Enter your domain — we generate <strong style={{ color: colors.text }}>common misspellings and variations</strong> and check which ones are registered via DNS.
                 </p>
             </motion.div>
 
@@ -230,6 +232,9 @@ export default function TyposquatWatchdog() {
                 {/* Check live toggle */}
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                     <motion.button
+                        role="switch"
+                        aria-checked={checkLive}
+                        aria-label="Also check if registered domains serve live websites"
                         onClick={() => setCheckLive(v => !v)}
                         whileTap={{ scale: 0.95 }}
                         style={{

@@ -81,7 +81,7 @@ export default function IntelPanel() {
                         }}
                     >
                         <motion.span animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 0.8, repeat: Infinity }}>●</motion.span>
-                        {stats.critical} CRITICAL THREAT{stats.critical !== 1 ? "S" : ""} ACTIVE RIGHT NOW
+                        {stats.critical} critical URL{stats.critical !== 1 ? "s" : ""} in the latest feed data
                     </motion.div>
                 )}
             </div>

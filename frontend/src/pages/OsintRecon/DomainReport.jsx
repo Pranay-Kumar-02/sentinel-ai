@@ -9,7 +9,7 @@ import { useTheme } from "../../hooks/useTheme";
 import OSINTResults from "../../components/OSINT/OSINTResults";
 import FindingsPanel from "../../components/OSINT/FindingsPanel";
 import ConfidenceRing from "../../components/VerdictDisplay/ConfidenceRing";
-import { Badge } from "../../components/Common/Badge";
+import { Badge, RiskFlag } from "../../components/Common/Badge";
 import { scoreToColor } from "../../utils/riskCalculator";
 import { extractDomain } from "../../utils/helpers";
 
@@ -66,7 +66,7 @@ export default function DomainReport({ result, query }) {
                     {riskFlags.length > 0 && (
                         <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                             {riskFlags.map((flag, i) => (
-                                <Badge key={i} variant="red" size="xs">{flag}</Badge>
+                                <RiskFlag key={i} flag={flag} />
                             ))}
                         </div>
                     )}

@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useThemeSwitcher } from "../../context/ThemeContext";
+import { useDismiss } from "../../hooks/useDismiss";
 import { useTheme } from "../../hooks/useTheme";
 import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
 
@@ -27,13 +28,16 @@ export default function ThemeSwitcher({ compact = false, isMobile = false }) {
     const { colors } = useTheme();
     const { setCursor, resetCursor } = useCursor();
     const [expanded, setExpanded] = useState(false);
+    const menuRef = useDismiss(expanded, setExpanded);
 
     // Compact mode — just show current + expand on click
     if (compact) {
         return (
-            <div style={{ position: "relative" }}>
+            <div ref={menuRef} style={{ position: "relative" }}>
                 <motion.button
                     onClick={() => setExpanded((v) => !v)}
+                    aria-label={`Change theme. Current: ${themes.find((t) => t.id === themeId)?.name ?? "default"}`}
+                    aria-expanded={expanded}
                     onMouseEnter={() => setCursor(CURSOR_STATES.INTERACTIVE, "THEME")}
                     onMouseLeave={resetCursor}
                     whileHover={{ scale: 1.05 }}
@@ -42,6 +46,7 @@ export default function ThemeSwitcher({ compact = false, isMobile = false }) {
                         display: "flex",
                         alignItems: "center",
                         gap: 6,
+                        minHeight: 34,
                         padding: isMobile ? "6px 8px" : "6px 12px",
                         background: colors.bgSurface,
                         border: `1px solid ${colors.border}`,
@@ -83,8 +88,7 @@ export default function ThemeSwitcher({ compact = false, isMobile = false }) {
                                 position: "absolute",
                                 top: "calc(100% + 8px)",
                                 right: 0,
-                                background: colors.bgCard,
-                                backdropFilter: "var(--backdrop-blur)",
+                                background: colors.bgSurface,
                                 border: `1px solid ${colors.border}`,
                                 borderRadius: 12,
                                 padding: 8,

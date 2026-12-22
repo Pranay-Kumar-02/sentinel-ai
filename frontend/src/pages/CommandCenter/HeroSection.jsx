@@ -24,7 +24,7 @@
 //     Not decoration — it's the actual live feed.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { useState, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { motion, AnimatePresence, useMotionValue, useSpring } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
@@ -33,7 +33,9 @@ import GlitchText from "../../components/Common/GlitchText";
 import Counter from "../../components/Common/Counter";
 import { countryFlag } from "../../utils/formatters";
 import { timeAgo, truncate } from "../../utils/helpers";
-import api from "../../utils/api";
+import { useBackendHealth } from "../../hooks/useBackendHealth";
+import { useMotionReduced } from "../../hooks/useMotionReduced";
+import { LIVE_TOOLS } from "../Workspace/tools";
 
 const heroContainer = {
     hidden: {},
@@ -187,66 +189,35 @@ function CircuitLines({ accent }) {
     );
 }
 
-// ── Real system status readout — genuine backend check, not decoration ──────
+// ── System status readout: only what this page has really checked ────────────
 function SystemStatusReadout() {
     const { colors } = useTheme();
-    const [lines, setLines] = useState([]);
+    const { alive } = useBackendHealth();
+    const { feed, error } = useThreatFeed({ maxItems: 6, intervalMs: 20000 });
 
-    useEffect(() => {
-        let mounted = true;
-        const steps = ["LOADING INTELLIGENCE ENGINES", "SYNCING THREAT FEED"];
-
-        let i = 0;
-        const interval = setInterval(() => {
-            if (!mounted) return;
-            if (i < steps.length) {
-                setLines((prev) => [...prev, { text: steps[i], ok: null }]);
-                i++;
-            } else {
-                clearInterval(interval);
-            }
-        }, 260);
-
-        api.health()
-            .then(() => { if (mounted) setLines((prev) => [...prev, { text: "SENTINEL CORE", ok: true }]); })
-            .catch(() => { if (mounted) setLines((prev) => [...prev, { text: "SENTINEL CORE", ok: false }]); });
-
-        return () => { mounted = false; clearInterval(interval); };
-    }, []);
+    const waiting = { text: "CHECKING", color: colors.textMuted };
+    const lines = [
+        {
+            name: "SENTINEL SERVER",
+            ...(alive == null ? waiting : alive ? { text: "ONLINE", color: colors.green } : { text: "OFFLINE", color: colors.red }),
+        },
+        {
+            name: "THREAT FEED",
+            ...(error ? { text: "UNAVAILABLE", color: colors.amber } : feed.length ? { text: "LIVE", color: colors.green } : waiting),
+        },
+    ];
 
     return (
-        <div style={{
+        <div role="status" style={{
             display: "flex", flexDirection: "column", gap: 3, marginBottom: 18,
-            fontFamily: "var(--font-mono)", fontSize: "0.62rem", letterSpacing: "0.06em", minHeight: 54,
+            fontFamily: "var(--font-mono)", fontSize: "0.62rem", letterSpacing: "0.06em",
         }}>
-            <AnimatePresence>
-                {lines.map((line) => (
-                    <motion.div
-                        key={line.text}
-                        initial={{ opacity: 0, x: -8 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ duration: 0.3 }}
-                        style={{ display: "flex", alignItems: "center", gap: 8, color: colors.textMuted }}
-                    >
-                        <span style={{ color: colors.textDim }}>{`>`}</span>
-                        <span>{line.text}</span>
-                        {line.ok !== null && (
-                            <span style={{ color: line.ok ? colors.green : colors.red, fontWeight: 700 }}>
-                                {line.ok ? "ONLINE" : "OFFLINE"}
-                            </span>
-                        )}
-                        {line.ok === null && (
-                            <motion.span
-                                animate={{ opacity: [1, 0.3, 1] }}
-                                transition={{ duration: 0.8, repeat: Infinity }}
-                                style={{ color: colors.accent }}
-                            >
-                                ···
-                            </motion.span>
-                        )}
-                    </motion.div>
-                ))}
-            </AnimatePresence>
+            {lines.map((line) => (
+                <div key={line.name} style={{ display: "flex", alignItems: "center", gap: 8, color: colors.textMuted }}>
+                    <span>{line.name}</span>
+                    <span style={{ color: line.color, fontWeight: 700 }}>{line.text}</span>
+                </div>
+            ))}
         </div>
     );
 }
@@ -333,7 +304,7 @@ function LiveReadoutPanel() {
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, marginBottom: 20 }}>
                 {[
-                    { label: "Detected", value: stats.total, color: colors.accent },
+                    { label: "In feed", value: stats.total, color: colors.accent },
                     { label: "Critical", value: stats.critical, color: colors.red },
                     { label: "High", value: stats.high, color: colors.orange },
                 ].map((s) => (
@@ -406,6 +377,7 @@ function LiveReadoutPanel() {
 }
 
 export default function HeroSection({ onNavigate }) {
+    const reduced = useMotionReduced();
     const { colors, gradients } = useTheme();
     const { setCursor, resetCursor } = useCursor();
 
@@ -441,7 +413,7 @@ export default function HeroSection({ onNavigate }) {
                     maskImage: "radial-gradient(ellipse at 30% 50%, black 0%, transparent 70%)",
                     WebkitMaskImage: "radial-gradient(ellipse at 30% 50%, black 0%, transparent 70%)",
                 }} />
-                <ConstellationField accent={colors.accent} />
+                {!reduced && <ConstellationField accent={colors.accent} />}
             </div>
 
             <CircuitLines accent={colors.accent} />
@@ -477,7 +449,7 @@ export default function HeroSection({ onNavigate }) {
                             fontFamily: "var(--font-accent)", fontSize: "0.7rem", fontWeight: 700,
                             letterSpacing: "0.12em", textTransform: "uppercase", color: colors.accent,
                         }}>
-                            India's First AI-Native CTI Platform
+                            AI and rule-based threat checks
                         </span>
                     </motion.div>
 
@@ -551,12 +523,11 @@ export default function HeroSection({ onNavigate }) {
 
                     <motion.div variants={heroItem} style={{ display: "flex", gap: 36, flexWrap: "wrap" }}>
                         {[
-                            { value: 10, suffix: "+", label: "Intelligence Engines" },
-                            { value: 9, suffix: "", label: "Free Data Sources" },
-                            { value: 100, suffix: "%", label: "Free Forever" },
+                            { value: LIVE_TOOLS.length, label: "Workspace Tools" },
+                            { value: 0, prefix: "₹", label: "Cost To You" },
                         ].map((stat, i) => (
                             <div key={i}>
-                                <Counter value={stat.value} suffix={stat.suffix} fontSize="1.6rem" color={colors.accent} duration={1.6} />
+                                <Counter value={stat.value} prefix={stat.prefix} fontSize="1.6rem" color={colors.accent} />
                                 <div style={{
                                     fontFamily: "var(--font-mono)", fontSize: "0.68rem", color: colors.textMuted,
                                     textTransform: "uppercase", letterSpacing: "0.06em", marginTop: 4,

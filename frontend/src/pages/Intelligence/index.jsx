@@ -210,7 +210,7 @@ export default function Intelligence() {
                     margin: "32px 0",
                 }}>
                     {[
-                        { value: stats.total, label: "Total Detected", color: colors.accent },
+                        { value: stats.total, label: "URLs In Feed", color: colors.accent },
                         { value: stats.critical, label: "Critical", color: colors.red },
                         { value: stats.high, label: "High", color: colors.orange },
                         { value: stats.medium, label: "Medium", color: colors.amber },
@@ -240,7 +240,7 @@ export default function Intelligence() {
                                     —
                                 </span>
                             ) : (
-                                <Counter value={s.value} fontSize="1.7rem" color={s.color} duration={1.2} />
+                                <Counter value={s.value} fontSize="1.7rem" color={s.color} />
                             )}
                             <div style={{
                                 fontFamily: "var(--font-mono)",
@@ -261,7 +261,7 @@ export default function Intelligence() {
                     className="intel-page-grid"
                     style={{
                         display: "grid",
-                        gridTemplateColumns: "1.4fr 1fr",
+                        gridTemplateColumns: "minmax(0, 1.4fr) minmax(0, 1fr)",
                         gap: 20,
                         marginBottom: 32,
                     }}
@@ -275,7 +275,7 @@ export default function Intelligence() {
                     className="intel-page-grid"
                     style={{
                         display: "grid",
-                        gridTemplateColumns: "1.3fr 1fr",
+                        gridTemplateColumns: "minmax(0, 1.3fr) minmax(0, 1fr)",
                         gap: 20,
                     }}
                 >
@@ -386,7 +386,7 @@ export default function Intelligence() {
 
             <style>{`
                 @media (max-width: 968px) {
-                    .intel-page-grid { grid-template-columns: 1fr !important; }
+                    .intel-page-grid { grid-template-columns: minmax(0, 1fr) !important; }
                 }
             `}</style>
         </motion.div>

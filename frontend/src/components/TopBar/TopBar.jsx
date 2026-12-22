@@ -21,6 +21,8 @@ import { useTheme } from "../../hooks/useTheme";
 import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
 import { useThreatFeed } from "../../hooks/useThreatFeed";
 import { useBackendHealth } from "../../hooks/useBackendHealth";
+import { useDismiss } from "../../hooks/useDismiss";
+import { useIsMobile } from "../../hooks/useIsMobile";
 import { timeAgo } from "../../utils/helpers";
 import LiveStatus from "./LiveStatus";
 import ThemeSwitcher from "./ThemeSwitcher";
@@ -95,6 +97,7 @@ export default function TopBar({ activePath = "/", sidebarOpen = true, onToggleS
     const { colors, nav, gradients } = useTheme();
     const { setCursor, resetCursor } = useCursor();
     const [notifOpen, setNotifOpen] = useState(false);
+    const notifRef = useDismiss(notifOpen, setNotifOpen);
     const [scanNotifs, setScanNotifs] = useState(() => getScanNotifications());
     const [scanErrors, setScanErrors] = useState([]); // transient, in-memory — cleared on reload
     const [lastRead, setLastRead] = useState(() => getLastReadTime());
@@ -196,6 +199,13 @@ export default function TopBar({ activePath = "/", sidebarOpen = true, onToggleS
         setLastRead(setLastReadNow());
     }, []);
 
+    // The bar is narrower than the window by the sidebar's width, so each step
+    // is measured on what the bar really has.
+    const sidebarWidth = isMobile ? 0 : (sidebarOpen ? 240 : 64);
+    const showMetrics = !useIsMobile(sidebarWidth + 900);
+    const showLabels = !useIsMobile(sidebarWidth + 600);
+    const showIcon = !useIsMobile(360);
+
     const meta = PAGE_META[activePath] ?? PAGE_META["/"];
 
     return (
@@ -203,7 +213,7 @@ export default function TopBar({ activePath = "/", sidebarOpen = true, onToggleS
             style={{
                 position: "fixed",
                 top: 0,
-                left: isMobile ? 0 : (sidebarOpen ? 240 : 64),
+                left: sidebarWidth,
                 right: 0,
                 height: 64,
                 zIndex: isMobile ? 600 : 400,
@@ -251,10 +261,10 @@ export default function TopBar({ activePath = "/", sidebarOpen = true, onToggleS
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 8 }}
                     transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                    style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}
+                    style={{ display: "flex", alignItems: "center", gap: 10, flex: "0 1 auto", minWidth: 0 }}
                 >
-                    <span style={{ fontSize: "1.1rem" }}>{meta.icon}</span>
-                    <div>
+                    {showIcon && <span aria-hidden="true" style={{ fontSize: "1.1rem", flexShrink: 0 }}>{meta.icon}</span>}
+                    <div style={{ minWidth: 0 }}>
                         <div style={{
                             fontFamily: "var(--font-display)",
                             fontSize: isMobile ? "0.85rem" : "0.95rem",
@@ -262,10 +272,11 @@ export default function TopBar({ activePath = "/", sidebarOpen = true, onToggleS
                             color: colors.text,
                             lineHeight: 1.1,
                             letterSpacing: "-0.01em",
-                            maxWidth: isMobile ? 120 : "none",
                             overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
+                            // Long names use a second line on phones.
+                            display: "-webkit-box",
+                            WebkitBoxOrient: "vertical",
+                            WebkitLineClamp: isMobile ? 2 : 1,
                         }}>
                             {meta.title}
                         </div>
@@ -274,7 +285,10 @@ export default function TopBar({ activePath = "/", sidebarOpen = true, onToggleS
                                 fontFamily: "var(--font-mono)",
                                 fontSize: "0.62rem",
                                 color: colors.textMuted,
-                                lineHeight: 1,
+                                lineHeight: 1.3,
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap",
                             }}>
                                 {meta.sub}
                             </div>
@@ -283,18 +297,18 @@ export default function TopBar({ activePath = "/", sidebarOpen = true, onToggleS
                 </motion.div>
             </AnimatePresence>
 
-            {/* ── Divider & Live status metrics (desktop only) ── */}
-            {!isMobile && (
+            {/* ── Live metrics, when there is room ── */}
+            {showMetrics && (
                 <>
                     <div style={{ width: 1, height: 28, background: colors.border, flexShrink: 0 }} />
-                    <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
+                    <div style={{ flexShrink: 0, display: "flex", alignItems: "center" }}>
                         <LiveStatus />
                     </div>
                 </>
             )}
 
-            {/* Spacer on mobile */}
-            {isMobile && <div style={{ flex: 1 }} />}
+            {/* Pushes the actions to the right edge */}
+            <div style={{ flex: 1 }} />
 
             {/* ── Right side actions ───────────────────────────── */}
             <div style={{
@@ -304,14 +318,15 @@ export default function TopBar({ activePath = "/", sidebarOpen = true, onToggleS
                 flexShrink: 0,
             }}>
                 {/* Theme switcher */}
-                <ThemeSwitcher compact isMobile={isMobile} />
+                <ThemeSwitcher compact isMobile={!showLabels} />
 
                 {/* Divider */}
-                <div style={{ width: 1, height: 24, background: colors.border }} />
+                {showLabels && <div style={{ width: 1, height: 24, background: colors.border }} />}
 
                 {/* New scan CTA */}
                 <motion.button
                     onClick={() => onNavigate?.("/scanner")}
+                    aria-label="New Scan"
                     onMouseEnter={() => setCursor(CURSOR_STATES.INTERACTIVE, "SCAN")}
                     onMouseLeave={resetCursor}
                     whileHover={{ scale: 1.03, y: -1 }}
@@ -320,7 +335,8 @@ export default function TopBar({ activePath = "/", sidebarOpen = true, onToggleS
                         display: "flex",
                         alignItems: "center",
                         gap: 6,
-                        padding: isMobile ? "7px 10px" : "7px 16px",
+                        padding: showLabels ? "7px 16px" : "7px 10px",
+                        minHeight: 34,
                         background: gradients.primary,
                         border: "none",
                         borderRadius: 8,
@@ -347,14 +363,16 @@ export default function TopBar({ activePath = "/", sidebarOpen = true, onToggleS
                             pointerEvents: "none",
                         }}
                     />
-                    <span>🔍</span>
-                    {!isMobile && <span>New Scan</span>}
+                    <span aria-hidden="true">🔍</span>
+                    {showLabels && <span>New Scan</span>}
                 </motion.button>
 
                 {/* Notifications */}
-                <div style={{ position: "relative" }}>
+                <div ref={notifRef} style={{ position: "relative" }}>
                     <motion.button
                         onClick={() => setNotifOpen((v) => !v)}
+                        aria-label={unreadCount > 0 ? `Alerts, ${unreadCount} unread` : "Alerts"}
+                        aria-expanded={notifOpen}
                         onMouseEnter={() => setCursor(CURSOR_STATES.INTERACTIVE, "ALERTS")}
                         onMouseLeave={resetCursor}
                         whileHover={{ scale: 1.08 }}
@@ -398,22 +416,18 @@ export default function TopBar({ activePath = "/", sidebarOpen = true, onToggleS
                     <AnimatePresence>
                         {notifOpen && (
                             <>
-                                <div
-                                    onClick={() => setNotifOpen(false)}
-                                    style={{ position: "fixed", inset: 0, zIndex: 998 }}
-                                />
                                 <motion.div
                                     initial={{ opacity: 0, y: -8, scale: 0.95 }}
                                     animate={{ opacity: 1, y: 0, scale: 1 }}
                                     exit={{ opacity: 0, y: -8, scale: 0.95 }}
                                     transition={{ type: "spring", stiffness: 400, damping: 28 }}
                                     style={{
-                                        position: "absolute",
-                                        top: "calc(100% + 8px)",
-                                        right: 0,
-                                        width: 320,
-                                        background: colors.bgCard,
-                                        backdropFilter: "var(--backdrop-blur)",
+                                        // On phones the panel spans the screen, not the bell.
+                                        ...(isMobile
+                                            ? { position: "fixed", top: 72, left: 12, right: 12 }
+                                            : { position: "absolute", top: "calc(100% + 8px)", right: 0, width: 320 }),
+                                        // Solid: the page scrolls behind this panel.
+                                        background: colors.bgSurface,
                                         border: `1px solid ${colors.border}`,
                                         borderRadius: 12,
                                         zIndex: 999,
@@ -461,7 +475,7 @@ export default function TopBar({ activePath = "/", sidebarOpen = true, onToggleS
                                             fontSize: "0.74rem",
                                             color: colors.textDim,
                                         }}>
-                                            No alerts right now — nothing critical in your scans, and the live feed is quiet.
+                                            No alerts. Risky scan results, feed items and system problems appear here.
                                         </div>
                                     ) : (
                                         allNotifs.map((n, i) => {

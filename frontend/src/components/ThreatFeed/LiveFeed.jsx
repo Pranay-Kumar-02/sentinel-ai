@@ -28,6 +28,7 @@ export default function LiveFeed({
     });
 
     const status = feedStatus({ isLive, isPaused, error });
+    const noData = Boolean(error) && feed.length === 0;
     const streaming = status.state === "live";
     const statusColor = { live: colors.green, offline: colors.amber, paused: colors.textMuted }[status.state];
 
@@ -63,10 +64,11 @@ export default function LiveFeed({
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
+                    flexWrap: "wrap",
                     gap: 12,
                     flexShrink: 0,
                 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
                         {/* Live indicator */}
                         <div style={{ position: "relative" }}>
                             <div style={{
@@ -117,7 +119,7 @@ export default function LiveFeed({
                                         fontWeight: 700,
                                     }}
                                 >
-                                    {s.value} {s.label}
+                                    {noData ? "—" : s.value} {s.label}
                                 </span>
                             ))}
                         </div>
@@ -198,7 +200,7 @@ export default function LiveFeed({
                         {f}
                         {f !== "ALL" && (
                             <span style={{ marginLeft: 4, opacity: 0.7 }}>
-                                {stats[f.toLowerCase()] ?? 0}
+                                {noData ? "—" : stats[f.toLowerCase()] ?? 0}
                             </span>
                         )}
                     </motion.button>
@@ -249,7 +251,7 @@ export default function LiveFeed({
                     color: colors.textMuted,
                     fontFamily: "var(--font-mono)",
                 }}>
-                    {stats.total} total threats detected
+                    {noData ? "Counts unavailable" : `${stats.total} URLs in the latest feed data`}
                 </span>
                 <motion.div
                     animate={{ opacity: streaming ? [1, 0.4, 1] : status.state === "offline" ? 1 : 0.4 }}

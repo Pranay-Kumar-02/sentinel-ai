@@ -7,6 +7,7 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
+import { useMotionReduced } from "../../hooks/useMotionReduced";
 
 export default function GlitchText({
     children,
@@ -22,16 +23,18 @@ export default function GlitchText({
 }) {
     const { colors, gradients } = useTheme();
     const [glitching, setGlitching] = useState(false);
+    const reduced = useMotionReduced();
     const Tag = motion[as] ?? motion.span;
 
     // Trigger glitch periodically
     useEffect(() => {
+        if (reduced) return;
         const interval = setInterval(() => {
             setGlitching(true);
             setTimeout(() => setGlitching(false), 400);
         }, glitchInterval);
         return () => clearInterval(interval);
-    }, [glitchInterval]);
+    }, [glitchInterval, reduced]);
 
     const textColor = color ?? (gradient ? "transparent" : colors.accent);
 

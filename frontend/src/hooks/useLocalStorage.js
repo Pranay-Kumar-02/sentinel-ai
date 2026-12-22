@@ -40,6 +40,17 @@ function writeToStorage(key, value) {
     }
 }
 
+// The browser's "storage" event only reaches other tabs. This one tells other
+// components in this tab, so a changed setting applies at once.
+const SAME_TAB_EVENT = "sentinel:local-storage";
+
+function announce(key, value) {
+    if (!isClient()) return;
+    queueMicrotask(() => {
+        window.dispatchEvent(new CustomEvent(SAME_TAB_EVENT, { detail: { key, value } }));
+    });
+}
+
 // ── Core Hook ─────────────────────────────────────────────────────────────────
 
 /**
@@ -77,6 +88,7 @@ export function useLocalStorage(key, defaultValue, options = {}) {
                         : valueOrUpdater;
 
                 writeToStorage(keyRef.current, next);
+                announce(keyRef.current, next);
                 return next;
             });
         },
@@ -86,8 +98,19 @@ export function useLocalStorage(key, defaultValue, options = {}) {
     // ── Remover ────────────────────────────────────────────────
     const removeValue = useCallback(() => {
         writeToStorage(keyRef.current, undefined);
+        announce(keyRef.current, defaultValue);
         setStoredValue(defaultValue);
     }, [defaultValue]);
+
+    // ── Same-tab sync ──────────────────────────────────────────
+    useEffect(() => {
+        if (!isClient()) return;
+        function handleSameTab(e) {
+            if (e.detail.key === key) setStoredValue(e.detail.value);
+        }
+        window.addEventListener(SAME_TAB_EVENT, handleSameTab);
+        return () => window.removeEventListener(SAME_TAB_EVENT, handleSameTab);
+    }, [key]);
 
     // ── Cross-tab sync ─────────────────────────────────────────
     useEffect(() => {
@@ -229,8 +252,9 @@ export const STORAGE_KEYS = {
 
 /** Sidebar collapsed state */
 export function useSidebarState() {
-    const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
-    return useLocalStorageToggle(STORAGE_KEYS.SIDEBAR_OPEN, !isMobile);
+    // Tablets start with the narrow sidebar, so the page keeps most of the width.
+    const roomy = typeof window === "undefined" || window.innerWidth >= 1024;
+    return useLocalStorageToggle(STORAGE_KEYS.SIDEBAR_OPEN, roomy);
 }
 
 /** Scan history array — last 50 scans */
@@ -282,7 +306,7 @@ export function useGridVisible() {
     return useLocalStorageToggle(STORAGE_KEYS.GRID_VISIBLE, true);
 }
 
-/** User-preferred reduced motion (overrides system) */
+/** Reduce Motion setting. Components should read useMotionReduced(), which adds the system setting. */
 export function useReducedMotionPref() {
     return useLocalStorageToggle(STORAGE_KEYS.REDUCED_MOTION, false);
 }

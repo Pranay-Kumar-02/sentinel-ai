@@ -439,7 +439,7 @@ export default function BreachMonitor() {
                                     No Breaches Found
                                 </h2>
                                 <p style={{ fontFamily: "var(--font-body)", fontSize: "0.88rem", color: colors.textSub, margin: "0 0 20px", lineHeight: 1.6 }}>
-                                    <strong style={{ color: colors.text }}>{email}</strong> was not found in any known data breaches. Your email appears clean.
+                                    <strong style={{ color: colors.text }}>{email}</strong> was not found in the breaches this service knows about. Newer or private leaks may not be listed.
                                 </p>
                                 <div style={{
                                     display: "inline-flex", alignItems: "center", gap: 6,

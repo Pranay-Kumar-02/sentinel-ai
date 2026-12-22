@@ -3,44 +3,16 @@
 // Live threat counters, engine status, and scan rate in the top bar
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 import { useThreatFeed } from "../../hooks/useThreatFeed";
 import { countScansToday } from "../../utils/scanHistory";
 
-function AnimatedCounter({ value, color }) {
-    const [display, setDisplay] = useState(value);
-    const prevRef = useRef(value);
-
-    useEffect(() => {
-        const from = prevRef.current;
-        const to = value;
-        if (from === to) return;
-
-        const diff = to - from;
-        const steps = Math.min(Math.abs(diff), 20);
-        const stepSize = diff / steps;
-        let current = from;
-        let step = 0;
-
-        const interval = setInterval(() => {
-            step++;
-            current += stepSize;
-            setDisplay(Math.round(current));
-            if (step >= steps) {
-                setDisplay(to);
-                clearInterval(interval);
-            }
-        }, 40);
-
-        prevRef.current = to;
-        return () => clearInterval(interval);
-    }, [value]);
-
+function MetricValue({ value, color }) {
     return (
         <motion.span
-            key={display}
+            key={value}
             initial={{ y: -8, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ duration: 0.2 }}
@@ -51,7 +23,7 @@ function AnimatedCounter({ value, color }) {
                 color,
             }}
         >
-            {display.toLocaleString()}
+            {value.toLocaleString()}
         </motion.span>
     );
 }
@@ -157,7 +129,7 @@ export default function LiveStatus() {
                             {m.value === null ? (
                                 <span style={{ fontFamily: "var(--font-mono)", fontWeight: 700, color: colors.textMuted }}>—</span>
                             ) : (
-                                <AnimatedCounter value={m.value} color={m.color} />
+                                <MetricValue value={m.value} color={m.color} />
                             )}
                             <span style={{
                                 fontSize: "0.58rem",

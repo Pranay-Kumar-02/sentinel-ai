@@ -4,196 +4,11 @@
 // Every point is traceable to a specific action. Zero approximations.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { useState, useEffect, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState } from "react";
+import { motion } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
-
-// ── Read real data from localStorage ─────────────────────────────────────────
-function getLocalData() {
-    try {
-        // Scan history
-        const rawHistory = localStorage.getItem("sentinel_scan_history") ?? "[]";
-        const history = JSON.parse(rawHistory);
-
-        // Platform usage
-        const lastVisit = localStorage.getItem("sentinel_last_visit");
-        const firstVisit = localStorage.getItem("sentinel_first_visit");
-
-        // Feature usage flags
-        const hasCVECheck = localStorage.getItem("sentinel_cve_checked") === "true";
-        const hasTyposquat = localStorage.getItem("sentinel_typosquat_checked") === "true";
-        const hasQRScan = localStorage.getItem("sentinel_qr_scanned") === "true";
-
-        return { history, lastVisit, firstVisit, hasCVECheck, hasTyposquat, hasQRScan };
-    } catch {
-        return { history: [], lastVisit: null, firstVisit: null, hasCVECheck: false, hasTyposquat: false, hasQRScan: false };
-    }
-}
-
-// ── Score calculation — every deduction is traceable ─────────────────────────
-function calculateScore(data) {
-    const { history, lastVisit, hasCVECheck, hasTyposquat, hasQRScan } = data;
-
-    let score = 100;
-    const factors = [];
-    const now = Date.now();
-    const day = 86400000;
-    const week = 7 * day;
-
-    // ── Positive factors ──────────────────────────────────────────────────────
-
-    // Has used platform at all
-    if (history.length > 0) {
-        factors.push({ type: "positive", label: "Platform activated", points: 0, desc: "You are actively monitoring threats" });
-    }
-
-    // Recent activity bonus
-    const lastVisitTime = lastVisit ? new Date(lastVisit).getTime() : 0;
-    const daysSinceVisit = (now - lastVisitTime) / day;
-    if (daysSinceVisit <= 7) {
-        score += 5;
-        factors.push({ type: "positive", label: "Active this week", points: +5, desc: "Used Sentinel AI in the last 7 days" });
-    }
-
-    // Regular scanning
-    const recentScans = history.filter(h => (now - new Date(h.timestamp).getTime()) < week * 4);
-    if (recentScans.length >= 10) {
-        score += 5;
-        factors.push({ type: "positive", label: "Regular scanning habit", points: +5, desc: `${recentScans.length} scans in the last 4 weeks` });
-    }
-
-    // All recent scans clean
-    const recentVerdicts = recentScans.map(h => h.verdict?.toUpperCase());
-    const allClean = recentVerdicts.length > 0 && recentVerdicts.every(v => v === "SAFE" || v === "CLEAN");
-    if (allClean && recentVerdicts.length >= 3) {
-        score += 10;
-        factors.push({ type: "positive", label: "All recent scans clean", points: +10, desc: "No threats found in your last scans" });
-    }
-
-    // CVE awareness
-    if (hasCVECheck) {
-        score += 5;
-        factors.push({ type: "positive", label: "CVE monitoring active", points: +5, desc: "You check for software vulnerabilities" });
-    }
-
-    // Domain protection
-    if (hasTyposquat) {
-        score += 5;
-        factors.push({ type: "positive", label: "Domain protection active", points: +5, desc: "You monitor for domain impersonation" });
-    }
-
-    // QR safety awareness
-    if (hasQRScan) {
-        score += 5;
-        factors.push({ type: "positive", label: "QR safety awareness", points: +5, desc: "You verify QR codes before scanning" });
-    }
-
-    // ── Negative factors ──────────────────────────────────────────────────────
-
-    // Count threats by severity
-    const criticalCount = history.filter(h => h.verdict?.toUpperCase() === "CRITICAL").length;
-    const dangerousCount = history.filter(h => h.verdict?.toUpperCase() === "DANGEROUS").length;
-    const suspiciousCount = history.filter(h => h.verdict?.toUpperCase() === "SUSPICIOUS").length;
-
-    if (criticalCount > 0) {
-        const deduction = Math.min(criticalCount * 15, 30);
-        score -= deduction;
-        factors.push({
-            type: "negative", label: "Critical threats encountered",
-            points: -deduction,
-            desc: `${criticalCount} CRITICAL threat${criticalCount > 1 ? "s" : ""} found in your scan history`,
-        });
-    }
-
-    if (dangerousCount > 0) {
-        const deduction = Math.min(dangerousCount * 10, 20);
-        score -= deduction;
-        factors.push({
-            type: "negative", label: "Dangerous threats encountered",
-            points: -deduction,
-            desc: `${dangerousCount} DANGEROUS threat${dangerousCount > 1 ? "s" : ""} found in your scan history`,
-        });
-    }
-
-    if (suspiciousCount > 0) {
-        const deduction = Math.min(suspiciousCount * 5, 15);
-        score -= deduction;
-        factors.push({
-            type: "negative", label: "Suspicious content detected",
-            points: -deduction,
-            desc: `${suspiciousCount} SUSPICIOUS item${suspiciousCount > 1 ? "s" : ""} found in scans`,
-        });
-    }
-
-    // Inactivity penalty
-    if (history.length === 0) {
-        score -= 10;
-        factors.push({
-            type: "negative", label: "No scans performed yet",
-            points: -10,
-            desc: "Run your first threat scan to improve your score",
-        });
-    } else if (daysSinceVisit > 30) {
-        score -= 10;
-        factors.push({
-            type: "negative", label: "Inactive for 30+ days",
-            points: -10,
-            desc: "Regular scanning keeps your threat awareness current",
-        });
-    } else if (daysSinceVisit > 7) {
-        score -= 5;
-        factors.push({
-            type: "negative", label: "Inactive this week",
-            points: -5,
-            desc: "Visit Sentinel AI weekly to maintain your score",
-        });
-    }
-
-    // Missing features
-    if (!hasCVECheck) {
-        score -= 5;
-        factors.push({
-            type: "negative", label: "No CVE monitoring",
-            points: -5,
-            desc: "Check CVE Pulse to monitor software vulnerabilities",
-        });
-    }
-
-    if (!hasTyposquat) {
-        score -= 5;
-        factors.push({
-            type: "negative", label: "No domain protection",
-            points: -5,
-            desc: "Use Typosquat Watchdog to protect your domain",
-        });
-    }
-
-    // Clamp 0-100
-    score = Math.max(0, Math.min(100, score));
-
-    // Grade
-    const grade =
-        score >= 90 ? { label: "A+", color: "green", desc: "Excellent — Your security posture is outstanding" } :
-            score >= 80 ? { label: "A", color: "green", desc: "Great — Strong security awareness" } :
-                score >= 70 ? { label: "B", color: "teal", desc: "Good — Room for improvement" } :
-                    score >= 60 ? { label: "C", color: "amber", desc: "Fair — Take action on the recommendations below" } :
-                        score >= 40 ? { label: "D", color: "orange", desc: "Poor — Your security posture needs attention" } :
-                            { label: "F", color: "red", desc: "Critical — Immediate action required" };
-
-    // Stats
-    const stats = {
-        totalScans: history.length,
-        criticalFound: criticalCount,
-        dangerousFound: dangerousCount,
-        suspiciousFound: suspiciousCount,
-        safeFound: history.filter(h => h.verdict?.toUpperCase() === "SAFE" || h.verdict?.toUpperCase() === "CLEAN").length,
-        lastScan: history.length > 0 ? history[history.length - 1]?.timestamp : null,
-        daysSinceVisit: Math.floor(daysSinceVisit),
-    };
-
-    return { score, grade, factors, stats };
-}
+import { MIN_SCANS_FOR_SCORE, calculateScore, readScoreData } from "../../utils/scoreEngine";
 
 // ── Score gauge ────────────────────────────────────────────────────────────────
 function ScoreGauge({ score, grade, colors }) {
@@ -277,68 +92,71 @@ function ScoreGauge({ score, grade, colors }) {
     );
 }
 
+// ── Shown until there are enough scans to base a score on ─────────────────────
+function NotEnoughActivity({ scans, colors, onNavigate }) {
+    const left = MIN_SCANS_FOR_SCORE - scans;
+    return (
+        <div style={{ padding: "12px 0" }}>
+            <h2 style={{ fontFamily: "var(--font-display)", fontSize: "1.15rem", fontWeight: 700, color: colors.text, margin: "0 0 10px" }}>
+                Not enough activity yet
+            </h2>
+            <p style={{ fontFamily: "var(--font-body)", fontSize: "0.85rem", color: colors.textSub, lineHeight: 1.6, margin: "0 0 16px" }}>
+                {scans} of {MIN_SCANS_FOR_SCORE} scans done. Run {left} more and your score appears here.
+            </p>
+            <button
+                onClick={() => onNavigate?.("/scanner")}
+                style={{
+                    padding: "10px 20px", background: colors.accentSoft, border: `1px solid ${colors.borderHover}`,
+                    borderRadius: 8, cursor: "pointer", color: colors.accent,
+                    fontFamily: "var(--font-body)", fontSize: "0.85rem", fontWeight: 600,
+                }}
+            >
+                Run a scan
+            </button>
+        </div>
+    );
+}
+
+function HowItWorks({ colors }) {
+    const rows = [
+        ["Goes up", "Recent scans, clean results, and using the CVE, look-alike domain and QR checks."],
+        ["Goes down", "Critical, dangerous or suspicious results, and long gaps without a scan."],
+        ["Not measured", "Your devices, accounts and network. The score only knows what was scanned here."],
+    ];
+    return (
+        <section style={{ background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 16, padding: 20 }}>
+            <h2 style={{ fontFamily: "var(--font-display)", fontSize: "0.92rem", fontWeight: 700, color: colors.text, margin: "0 0 14px" }}>
+                How the score works
+            </h2>
+            <dl style={{ margin: 0, display: "grid", gap: 12 }}>
+                {rows.map(([term, text]) => (
+                    <div key={term}>
+                        <dt style={{ fontFamily: "var(--font-body)", fontSize: "0.82rem", fontWeight: 600, color: colors.text }}>{term}</dt>
+                        <dd style={{ margin: "2px 0 0", fontFamily: "var(--font-body)", fontSize: "0.82rem", color: colors.textSub, lineHeight: 1.6 }}>{text}</dd>
+                    </div>
+                ))}
+            </dl>
+        </section>
+    );
+}
+
 // ── Main page ─────────────────────────────────────────────────────────────────
-export default function SentinelScore() {
+export default function SentinelScore({ onNavigate }) {
     const { colors } = useTheme();
     const { setCursor, resetCursor } = useCursor();
-    const [data, setData] = useState(null);
-    const [result, setResult] = useState(null);
-    const [loading, setLoading] = useState(true);
-
-    useEffect(() => {
-        // Record this visit
-        if (!localStorage.getItem("sentinel_first_visit")) {
-            localStorage.setItem("sentinel_first_visit", new Date().toISOString());
-        }
-        localStorage.setItem("sentinel_last_visit", new Date().toISOString());
-
-        // Load and calculate
-        const localData = getLocalData();
-        setData(localData);
-        setResult(calculateScore(localData));
-        setLoading(false);
-    }, []);
+    const [result, setResult] = useState(() => calculateScore(readScoreData()));
 
     function refresh() {
-        setLoading(true);
-        setTimeout(() => {
-            const localData = getLocalData();
-            setData(localData);
-            setResult(calculateScore(localData));
-            setLoading(false);
-        }, 600);
+        setResult(calculateScore(readScoreData()));
     }
 
-    if (loading || !result) {
-        return (
-            <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <motion.div
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 0.9, ease: "linear", repeat: Infinity }}
-                    style={{ width: 32, height: 32, borderRadius: "50%", border: `2px solid ${colors.border}`, borderTopColor: colors.accent }}
-                />
-            </div>
-        );
-    }
-
-    const gradeColor = colors[result.grade.color] ?? colors.accent;
-    const gradeSoft = colors[result.grade.color + "Soft"] ?? colors.accentSoft;
+    const gradeColor = colors[result.grade?.color] ?? colors.accent;
+    const gradeSoft = colors[`${result.grade?.color}Soft`] ?? colors.accentSoft;
 
     const positives = result.factors.filter(f => f.type === "positive");
     const negatives = result.factors.filter(f => f.type === "negative");
 
-    // Recommendations based on actual deficiencies
-    const recommendations = negatives.map(n => ({
-        issue: n.label,
-        action: n.label.includes("CVE") ? "Go to Workspace → CVE Pulse and search for software you use" :
-            n.label.includes("domain") ? "Go to Workspace → Typosquat Watchdog and check your domain" :
-                n.label.includes("QR") ? "Go to Workspace → QR Safe Scanner before scanning unknown QRs" :
-                    n.label.includes("scan") ? "Go to Threat Scanner and analyze any suspicious content you receive" :
-                        n.label.includes("Inactive") ? "Visit Sentinel AI at least once a week to stay protected" :
-                            n.label.includes("Critical") ? "Review your scan history and avoid the sources of critical threats" :
-                                n.label.includes("Dangerous") ? "Avoid re-engaging with sources that triggered dangerous verdicts" :
-                                    "Take action to improve this area",
-    }));
+    const recommendations = negatives.map(({ label, action }) => ({ issue: label, action }));
 
     return (
         <motion.div
@@ -362,7 +180,7 @@ export default function SentinelScore() {
                     Sentinel Score
                 </h1>
                 <p style={{ fontFamily: "var(--font-body)", fontSize: "0.95rem", color: colors.textSub, maxWidth: 500, margin: "0 auto", lineHeight: 1.6 }}>
-                    Your security score calculated from <strong style={{ color: colors.text }}>real activity data only</strong>. Every point is traceable to a specific action you took.
+                    A score based only on <strong style={{ color: colors.text }}>the scans and checks run in this browser</strong>. Every point is listed below.
                 </p>
             </motion.div>
 
@@ -386,7 +204,11 @@ export default function SentinelScore() {
                             boxShadow: `0 0 60px ${gradeSoft}`,
                         }}
                     >
-                        <ScoreGauge score={result.score} grade={result.grade} colors={colors} />
+                        {result.ready ? (
+                            <ScoreGauge score={result.score} grade={result.grade} colors={colors} />
+                        ) : (
+                            <NotEnoughActivity scans={result.stats.totalScans} colors={colors} onNavigate={onNavigate} />
+                        )}
 
                         {/* Refresh */}
                         <motion.button
@@ -428,7 +250,7 @@ export default function SentinelScore() {
                                 { label: "Dangerous Found", value: result.stats.dangerousFound, color: colors.orange },
                                 { label: "Suspicious Found", value: result.stats.suspiciousFound, color: colors.amber },
                                 { label: "Clean Scans", value: result.stats.safeFound, color: colors.green },
-                                { label: "Days Since Active", value: result.stats.daysSinceVisit, color: colors.textSub },
+                                { label: "Days Since Last Scan", value: result.stats.daysSinceScan ?? "—", color: colors.textSub },
                             ].map(s => (
                                 <div key={s.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                                     <span style={{ fontFamily: "var(--font-body)", fontSize: "0.78rem", color: colors.textSub }}>{s.label}</span>
@@ -442,7 +264,7 @@ export default function SentinelScore() {
                 {/* Right — factors + recommendations */}
                 <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                     {/* Score breakdown */}
-                    <motion.div
+                    {result.ready && <motion.div
                         initial={{ opacity: 0, y: 12 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.15 }}
@@ -541,7 +363,8 @@ export default function SentinelScore() {
                                 {result.score}/100
                             </span>
                         </div>
-                    </motion.div>
+                    </motion.div>}
+                    {!result.ready && <HowItWorks colors={colors} />}
 
                     {/* Recommendations */}
                     {recommendations.length > 0 && (

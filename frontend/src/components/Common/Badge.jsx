@@ -6,6 +6,19 @@
 import { motion } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 
+// ── Risk flag ─────────────────────────────────────────────────────────────────
+// A backend risk flag. Its first symbol carries the severity; "⚪" marks a note
+// such as a check that could not run, which is not a risk and never shown red.
+export function RiskFlag({ flag }) {
+    const text = String(flag);
+    const variant = text.startsWith("⚪") ? "muted" : text.startsWith("🟡") ? "amber" : "red";
+    return (
+        <Badge variant={variant} size="xs" style={{ whiteSpace: "normal", overflowWrap: "anywhere", lineHeight: 1.5 }}>
+            {text}
+        </Badge>
+    );
+}
+
 // ── Badge ─────────────────────────────────────────────────────────────────────
 
 export function Badge({

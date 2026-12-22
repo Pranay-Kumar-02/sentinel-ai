@@ -31,32 +31,30 @@ import { useTheme } from "../../hooks/useTheme";
 // transform to recompute against. This is what makes position math stable
 // regardless of what state the cursor is in.
 const RING_BASE = 40;
-const DOT_BASE = 8;
 
 // Response speed — higher = tighter/faster tracking. These are now used as
 // exponential-decay rates (per second), not fixed per-frame fractions, so
 // the cursor tracks identically on a 60Hz and a 144Hz display instead of
 // feeling laggier on lower refresh rates.
 const SPEED_OUTER = 22; // ring: quick with a touch of smoothing
-const SPEED_INNER = 40; // dot: essentially glued to the real pointer
 
 function getStateConfig(state, accent, colors) {
     switch (state) {
         case CURSOR_STATES.INTERACTIVE:
-            return { scale: 1, border: `1.5px dashed ${accent}`, radius: "50%", rotate: true, opacity: 1, dotScale: 0.4, dotBg: accent, dotShadow: `0 0 10px ${accent}`, color: accent };
+            return { scale: 1, border: `1.5px dashed ${accent}`, radius: "50%", rotate: true, opacity: 1, color: accent };
         case CURSOR_STATES.THREAT:
         case CURSOR_STATES.DANGER:
-            return { scale: 0.95, border: `1.5px solid ${colors.red}`, radius: "4px", rotate: false, opacity: 1, dotScale: 0.9, dotBg: colors.red, dotShadow: `0 0 14px ${colors.redGlow}`, color: colors.red, pulse: true };
+            return { scale: 0.95, border: `1.5px solid ${colors.red}`, radius: "4px", rotate: false, opacity: 1, color: colors.red };
         case CURSOR_STATES.AI:
-            return { scale: 1, border: `1.5px solid ${colors.purple}`, radius: "50%", rotate: true, opacity: 1, dotScale: 0.75, dotBg: colors.purple, dotShadow: `0 0 12px ${colors.purpleGlow}`, color: colors.purple };
+            return { scale: 1, border: `1.5px solid ${colors.purple}`, radius: "50%", rotate: true, opacity: 1, color: colors.purple };
         case CURSOR_STATES.SAFE:
-            return { scale: 0.9, border: `1.5px solid ${colors.green}`, radius: "50%", rotate: false, opacity: 1, dotScale: 0.6, dotBg: colors.green, dotShadow: `0 0 12px ${colors.greenGlow}`, color: colors.green };
+            return { scale: 0.9, border: `1.5px solid ${colors.green}`, radius: "50%", rotate: false, opacity: 1, color: colors.green };
         case CURSOR_STATES.LOADING:
-            return { scale: 0.9, border: `1.5px dashed ${colors.amber}`, radius: "50%", rotate: true, opacity: 0.9, dotScale: 0.5, dotBg: colors.amber, dotShadow: `0 0 8px ${colors.amberGlow}`, color: colors.amber };
+            return { scale: 0.9, border: `1.5px dashed ${colors.amber}`, radius: "50%", rotate: true, opacity: 0.9, color: colors.amber };
         case CURSOR_STATES.TEXT:
-            return { scale: 0.05, border: "none", radius: "50%", rotate: false, opacity: 0, dotScale: 2.75, dotBg: "transparent", dotShadow: "none", color: accent, textCursor: true };
+            return { scale: 0.05, border: "none", radius: "50%", rotate: false, opacity: 0, color: accent };
         default:
-            return { scale: 0.65, border: `1px solid ${accent}`, radius: "50%", rotate: false, opacity: 0.65, dotScale: 0.6, dotBg: accent, dotShadow: `0 0 8px ${accent}`, color: accent };
+            return { scale: 0.65, border: `1px solid ${accent}`, radius: "50%", rotate: false, opacity: 0.65, color: accent };
     }
 }
 
@@ -67,7 +65,6 @@ export default function SmartCursor() {
     const [visible, setVisible] = useState(false);
 
     const ringRef = useRef(null);
-    const dotRef = useRef(null);
     const labelRef = useRef(null);
 
     // Raw target — updated directly by the mousemove handler, no React
@@ -75,17 +72,6 @@ export default function SmartCursor() {
     const target = useRef({ x: -999, y: -999 });
     // Current lerped positions, owned entirely by the rAF loop.
     const ringPos = useRef({ x: -999, y: -999 });
-    const dotPos = useRef({ x: -999, y: -999 });
-
-    // ── Inject cursor:none once, globally ───────────────────────────────────
-    useEffect(() => {
-        if (document.getElementById("sentinel-cursor-hide")) return;
-        const style = document.createElement("style");
-        style.id = "sentinel-cursor-hide";
-        style.textContent = `* { cursor: none !important; }`;
-        document.head.appendChild(style);
-        return () => style.remove();
-    }, []);
 
     // ── Mouse tracking — writes to a ref only, never React state ───────────
     useEffect(() => {
@@ -129,20 +115,13 @@ export default function SmartCursor() {
             // fixed per-frame multiplier feels laggy on high refresh-rate
             // displays and jumpy on low ones; this feels the same on both.
             const outerT = 1 - Math.exp(-SPEED_OUTER * dt);
-            const innerT = 1 - Math.exp(-SPEED_INNER * dt);
 
             ringPos.current.x += (t.x - ringPos.current.x) * outerT;
             ringPos.current.y += (t.y - ringPos.current.y) * outerT;
-            dotPos.current.x += (t.x - dotPos.current.x) * innerT;
-            dotPos.current.y += (t.y - dotPos.current.y) * innerT;
 
             if (ringRef.current) {
                 ringRef.current.style.transform =
                     `translate3d(${ringPos.current.x}px, ${ringPos.current.y}px, 0) translate(-50%, -50%)`;
-            }
-            if (dotRef.current) {
-                dotRef.current.style.transform =
-                    `translate3d(${dotPos.current.x}px, ${dotPos.current.y}px, 0) translate(-50%, -50%)`;
             }
             if (labelRef.current) {
                 labelRef.current.style.transform =
@@ -238,38 +217,6 @@ export default function SmartCursor() {
                         transform: `scale(${cfg.scale})`,
                         transition: "border 0.2s ease, border-radius 0.2s ease, opacity 0.2s ease, transform 0.25s cubic-bezier(0.34,1.56,0.64,1)",
                         animation: cfg.rotate ? "sentinel-cursor-spin 2.5s linear infinite" : "none",
-                    }}
-                />
-            </div>
-
-            {/* Inner dot — same anchor/visual split */}
-            <div
-                ref={dotRef}
-                style={{
-                    position: "fixed",
-                    top: 0,
-                    left: 0,
-                    width: 0,
-                    height: 0,
-                    pointerEvents: "none",
-                    zIndex: 2147483647,
-                    willChange: "transform",
-                }}
-            >
-                <div
-                    style={{
-                        position: "absolute",
-                        top: -DOT_BASE / 2,
-                        left: -DOT_BASE / 2,
-                        width: DOT_BASE,
-                        height: DOT_BASE,
-                        background: cfg.dotBg,
-                        borderRadius: cfg.textCursor ? "2px" : "50%",
-                        boxShadow: cfg.dotShadow,
-                        opacity: visible ? 1 : 0,
-                        transform: `scale(${cfg.dotScale})`,
-                        transition: "background 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.2s cubic-bezier(0.34,1.56,0.64,1)",
-                        animation: cfg.pulse ? "sentinel-cursor-pulse 0.6s ease-in-out infinite" : "none",
                     }}
                 />
             </div>

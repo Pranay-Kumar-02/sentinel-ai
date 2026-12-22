@@ -11,6 +11,7 @@
 import { memo } from "react";
 import { useTheme } from "../../hooks/useTheme";
 import { useGridVisible } from "../../hooks/useLocalStorage";
+import { useMotionReduced } from "../../hooks/useMotionReduced";
 
 import GradientMesh from "./GradientMesh";
 import MatrixRain from "./MatrixRain";
@@ -27,6 +28,8 @@ import AmbientGlow from "./AmbientGlow";
 function Background({ mode = "idle", verdictLevel = null }) {
     const { colors, effects } = useTheme();
     const [gridVisible] = useGridVisible();
+    // Canvas layers only exist to move, so reduced motion leaves them out.
+    const reduced = useMotionReduced();
 
     // Verdict color for pulse waves
     const verdictPulseColor = verdictLevel
@@ -85,28 +88,28 @@ function Background({ mode = "idle", verdictLevel = null }) {
             )}
 
             {/* Layer 2b — Matrix rain (matrix theme only) */}
-            <MatrixRain />
+            {!reduced && <MatrixRain />}
 
             {/* Layer 2c — Black Nebula deep space atmosphere */}
             <NebulaField />
 
             {/* Layer 3 — Hex neural grid */}
-            {gridVisible && <HexGrid />}
+            {gridVisible && !reduced && <HexGrid />}
 
             {/* Layer 4 — Particle field */}
-            <ParticleField mode={mode} />
+            {!reduced && <ParticleField mode={mode} />}
 
             {/* Layer 5 — Threat pulse waves */}
-            <ThreatPulse verdictColor={verdictPulseColor} />
+            {!reduced && <ThreatPulse verdictColor={verdictPulseColor} />}
 
             {/* Layer 6 — Radar sweep */}
-            <RadarSweep />
+            {!reduced && <RadarSweep />}
 
             {/* Layer 7 — Light rays */}
             <LightRays />
 
             {/* Layer 8 — Digital dust */}
-            <DigitalDust />
+            {!reduced && <DigitalDust />}
 
             {/* Layer 9 — Film grain + scanlines */}
             <ScanLine />

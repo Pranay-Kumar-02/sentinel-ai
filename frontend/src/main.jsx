@@ -10,6 +10,7 @@ import App from "./App.jsx";
 
 import { initTheme } from "./themes/index";
 import { injectKeyframes } from "./animations/keyframes";
+import { applyReducedMotion, isMotionReduced } from "./hooks/useMotionReduced";
 
 import "./App.css";
 
@@ -19,6 +20,7 @@ import "./App.css";
 
 initTheme();
 injectKeyframes();
+applyReducedMotion(isMotionReduced());
 
 // ── Mount ──────────────────────────────────────────────────────────────────────
 

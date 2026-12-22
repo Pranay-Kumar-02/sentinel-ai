@@ -9,7 +9,7 @@ import DomainCard from "./DomainCard";
 import VirusTotalCard from "./VirusTotalCard";
 import GeoCard from "./GeoCard";
 import WhoisCard from "./WhoisCard";
-import { Badge } from "../Common/Badge";
+import { Badge, RiskFlag } from "../Common/Badge";
 
 export default function OSINTResults({ osint = {}, domain = "" }) {
     const { colors } = useTheme();
@@ -73,7 +73,7 @@ export default function OSINTResults({ osint = {}, domain = "" }) {
                     {riskFlags.length > 0 && (
                         <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginLeft: "auto" }}>
                             {riskFlags.slice(0, 4).map((flag, i) => (
-                                <Badge key={i} variant="red" size="xs">{flag}</Badge>
+                                <RiskFlag key={i} flag={flag} />
                             ))}
                             {riskFlags.length > 4 && (
                                 <Badge variant="muted" size="xs">+{riskFlags.length - 4} more</Badge>

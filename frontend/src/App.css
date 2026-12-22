@@ -160,8 +160,6 @@ body {
   color: var(--text);
   min-height: 100vh;
   overflow-x: hidden;
-  cursor: none;
-  /* custom cursor takes over */
   transition: background var(--transition-slow), color var(--transition-slow);
 }
 
@@ -2449,6 +2447,17 @@ h6 {
   .bg-radar-sweep::before {
     animation: none !important;
   }
+}
+
+/* The same rules for "Reduce Motion" in Settings (hooks/useMotionReduced.js) */
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }
 
 /* ============================================================

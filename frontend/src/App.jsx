@@ -21,11 +21,11 @@
 //      exit animation.
 //   4. Gradient text block — gradient text uses CSS vars + display:
 //      inline-block + color:transparent instead of JS gradient strings.
-//   5. Cursor in sidebar — cursor:none applied globally via injected CSS so
-//      the sidebar's pointer-events can't block the custom cursor.
+//   5. The app shows as soon as it is ready: no timed start-up screen. The
+//      system cursor always stays visible.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { useState, useEffect, useCallback, useRef, Suspense, lazy, Component } from "react";
+import { useState, useEffect, useLayoutEffect, useCallback, useRef, Suspense, lazy, Component } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
 // ── Providers ──────────────────────────────────────────────────────────────────
@@ -37,6 +37,7 @@ import { useTheme } from "./hooks/useTheme";
 import { useSidebarState } from "./hooks/useLocalStorage";
 import { useSentinelShortcuts } from "./hooks/useKeyboard";
 import { useIsMobile } from "./hooks/useIsMobile";
+import { applyReducedMotion, useMotionReduced } from "./hooks/useMotionReduced";
 
 // ── Layout — eager (needed on first paint) ────────────────────────────────────
 import Background from "./components/Background";
@@ -44,7 +45,6 @@ import SmartCursor from "./components/Cursor/SmartCursor";
 import CursorTrail from "./components/Cursor/CursorTrail";
 import Sidebar from "./components/Sidebar/Sidebar";
 import TopBar from "./components/TopBar/TopBar";
-import LoadingSequence from "./components/LoadingSequence/LoadingSequence";
 import CommandPalette from "./components/CommandPalette/CommandPalette";
 import Workspace from "./pages/Workspace";
 import BreachMonitor from "./pages/Workspace/BreachMonitor";
@@ -127,6 +127,7 @@ const PAGE_TITLES = {
   "/workflows": "Workflow Audit — Sentinel AI",
   "/secrets": "Secret Scanner — Sentinel AI",
   "/qrscanner": "QR Safe Scanner — Sentinel AI",
+  "/score": "Sentinel Score — Sentinel AI",
   "/dashboard": "Personal Dashboard — Sentinel AI",
   "/easy": "Is This Safe? — Sentinel AI",
 
@@ -280,11 +281,16 @@ function AppShell() {
   const { cursorState } = useCursor();
   const [sidebarOpen, toggleSidebar] = useSidebarState();
   const isMobile = useIsMobile();
+  const reduced = useMotionReduced();
+  useLayoutEffect(() => applyReducedMotion(reduced), [reduced]);
+  // Always-mounted parts restart with this key, so running loops stop at once.
+  const motionKey = reduced ? "still" : "moving";
 
   const [path, setPath] = useState(() => {
     const current = window.location.pathname;
     return ROUTES[current] ? current : "/";
   });
+  const [navigated, setNavigated] = useState(false);
   const [copilotOpen, setCopilotOpen] = useState(false);
   const [particleMode, setParticleMode] = useState("idle");
   const [activeVerdict, setActiveVerdict] = useState(null);
@@ -293,6 +299,7 @@ function AppShell() {
   // ── navigate — THE only routing function ──────────────────────────────────
   const navigate = useCallback((newPath) => {
     if (!ROUTES[newPath]) return;
+    setNavigated(true);
     setPath(newPath);
     if (window.location.pathname !== newPath) {
       window.history.pushState({ path: newPath }, "", newPath);
@@ -305,6 +312,7 @@ function AppShell() {
     const handlePopState = () => {
       const current = window.location.pathname;
       if (ROUTES[current]) {
+        setNavigated(true);
         setPath(current);
       }
     };
@@ -323,15 +331,6 @@ function AppShell() {
   useEffect(() => {
     document.title = PAGE_TITLES[path] ?? "Sentinel AI";
   }, [path]);
-
-  // Force cursor:none on every element — fixes sidebar cursor blocking
-  useEffect(() => {
-    const style = document.createElement("style");
-    style.id = "sentinel-cursor-override";
-    style.textContent = "*, *::before, *::after { cursor: none !important; } #sentinel-cursor-override { pointer-events: none; }";
-    document.head.appendChild(style);
-    return () => document.head.removeChild(style);
-  }, []);
 
   // Background reacts to verdict
   const handleVerdict = useCallback((verdict) => {
@@ -382,17 +381,18 @@ function AppShell() {
       overflowX: "hidden",
     }}>
       {/* Background layers — fixed, z-0 */}
-      <Background mode={particleMode} verdictLevel={activeVerdict} />
+      <Background key={`bg-${motionKey}`} mode={particleMode} verdictLevel={activeVerdict} />
 
-      {/* Custom cursor — z-99999 */}
-      <CursorTrail />
-      <SmartCursor />
+      {/* Pointer effects around the system cursor */}
+      {!reduced && <CursorTrail />}
+      {!reduced && <SmartCursor />}
 
       {/* Sidebar — fixed left, z-500 */}
-      <Sidebar activePath={path} onNavigate={navigate} />
+      <Sidebar key={`sidebar-${motionKey}`} activePath={path} onNavigate={navigate} />
 
       {/* TopBar — fixed top, z-400 */}
       <TopBar
+        key={`topbar-${motionKey}`}
         activePath={path}
         sidebarOpen={sidebarOpen}
         onToggleSidebar={toggleSidebar}
@@ -402,9 +402,11 @@ function AppShell() {
 
       {/* Main content */}
       <motion.main
+        initial={false}
         animate={{ marginLeft: isMobile ? 0 : (sidebarOpen ? 240 : 64) }}
         transition={{ type: "spring", stiffness: 320, damping: 32, mass: 1 }}
-        style={{ position: "relative", zIndex: 1, minHeight: "100vh" }}
+        // On phones the space below keeps the Copilot button off the last lines.
+        style={{ position: "relative", zIndex: 1, minHeight: "100vh", paddingBottom: isMobile ? 96 : 0 }}
       >
         {/*
                   Suspense is INSIDE AnimatePresence child, not outside.
@@ -414,7 +416,7 @@ function AppShell() {
         <AnimatePresence mode="wait">
           <motion.div
             key={path}
-            initial={{ opacity: 0, filter: "blur(6px)", scale: 0.99 }}
+            initial={navigated ? { opacity: 0, filter: "blur(6px)", scale: 0.99 } : false}
             animate={{ opacity: 1, filter: "blur(0px)", scale: 1 }}
             exit={{ opacity: 0, filter: "blur(4px)", scale: 0.98 }}
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
@@ -432,6 +434,7 @@ function AppShell() {
       {/* AI Copilot — floats bottom-right */}
       <Suspense fallback={null}>
         <AICopilot
+          key={`copilot-${motionKey}`}
           isOpen={copilotOpen}
           onToggle={() => setCopilotOpen((v) => !v)}
           onClose={() => setCopilotOpen(false)}
@@ -452,31 +455,10 @@ function AppShell() {
 
 // ── Root ───────────────────────────────────────────────────────────────────────
 export default function App() {
-  const [booted, setBooted] = useState(false);
-
   return (
     <ThemeProvider>
       <CursorProvider>
-        <AnimatePresence>
-          {!booted && (
-            <LoadingSequence
-              onComplete={() => setBooted(true)}
-              minDuration={2400}
-            />
-          )}
-        </AnimatePresence>
-
-        <motion.div
-          initial={false}
-          animate={{ opacity: booted ? 1 : 0 }}
-          transition={{ duration: 0.5, ease: "easeOut" }}
-          style={{
-            visibility: booted ? "visible" : "hidden",
-            pointerEvents: booted ? "auto" : "none",
-          }}
-        >
-          <AppShell />
-        </motion.div>
+        <AppShell />
       </CursorProvider>
     </ThemeProvider>
   );

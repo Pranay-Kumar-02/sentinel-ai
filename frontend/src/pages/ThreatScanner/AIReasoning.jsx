@@ -7,11 +7,13 @@
 import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
+import { useMotionReduced } from "../../hooks/useMotionReduced";
 import { formatAttackType } from "../../utils/formatters";
 import { Badge } from "../../components/Common/Badge";
 
 export default function AIReasoning({ result, autoType = true, speed = 12 }) {
     const { colors } = useTheme();
+    const reduced = useMotionReduced();
     const [displayedText, setDisplayedText] = useState("");
     const [isTyping, setIsTyping] = useState(true);
     const indexRef = useRef(0);
@@ -31,7 +33,7 @@ export default function AIReasoning({ result, autoType = true, speed = 12 }) {
     useEffect(() => {
         if (!explanation) return;
 
-        if (!autoType) {
+        if (!autoType || reduced) {
             setDisplayedText(explanation);
             setIsTyping(false);
             return;
@@ -55,7 +57,7 @@ export default function AIReasoning({ result, autoType = true, speed = 12 }) {
         timerRef.current = setTimeout(tick, speed);
 
         return () => clearTimeout(timerRef.current);
-    }, [explanation, autoType, speed]);
+    }, [explanation, autoType, speed, reduced]);
 
     if (!result) return null;
 

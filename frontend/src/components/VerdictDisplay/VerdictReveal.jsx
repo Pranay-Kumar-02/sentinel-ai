@@ -18,7 +18,7 @@ import { reportView } from "../../utils/reportView";
 import { copyToClipboard } from "../../utils/helpers";
 import VerdictBanner from "./VerdictBanner";
 import ConfidenceRing from "./ConfidenceRing";
-import { Badge } from "../Common/Badge";
+import { Badge, RiskFlag } from "../Common/Badge";
 
 // ── IOC Tag ───────────────────────────────────────────────────────────────────
 
@@ -245,7 +245,7 @@ export default function VerdictReveal({ result, embedded = false }) {
                     {osint.risk_flags?.length > 0 && (
                         <div style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 6 }}>
                             {osint.risk_flags.map((flag, i) => (
-                                <Badge key={i} variant="red" size="xs">{flag}</Badge>
+                                <RiskFlag key={i} flag={flag} />
                             ))}
                         </div>
                     )}

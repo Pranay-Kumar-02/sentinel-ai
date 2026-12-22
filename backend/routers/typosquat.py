@@ -3,7 +3,7 @@
 # 100% free. No API key. No external paid service.
 #
 # How it works:
-#   1. Generate 200+ domain permutations algorithmically
+#   1. Generate domain permutations algorithmically
 #   2. DNS resolve each one — if it resolves, it EXISTS
 #   3. For existing domains, check HTTP response (is it a live site?)
 #   4. Result: exact list of registered lookalike domains

@@ -22,6 +22,7 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 import { feedStatus, useThreatFeed } from "../../hooks/useThreatFeed";
+import { useMotionReduced } from "../../hooks/useMotionReduced";
 import { countryFlag } from "../../utils/formatters";
 
 // Every detected threat arcs toward this point — India, since Sentinel AI
@@ -84,6 +85,8 @@ export default function ThreatMap({ height = 480, maxNodes = 40 }) {
             });
     }, []);
 
+    const reduced = useMotionReduced();
+
     // ── Responsive sizing — react-globe.gl needs explicit pixel width ──────
     useEffect(() => {
         const el = containerRef.current;
@@ -100,12 +103,13 @@ export default function ThreatMap({ height = 480, maxNodes = 40 }) {
     useEffect(() => {
         if (!globeEl.current) return;
         const controls = globeEl.current.controls();
-        controls.autoRotate = true;
+        controls.autoRotate = !reduced;
         controls.autoRotateSpeed = 0.35;
         controls.enableZoom = true;
 
         globeEl.current.pointOfView(CAMERA_WAYPOINTS[0], 0);
 
+        if (reduced) return;
         let i = 0;
         const drift = setInterval(() => {
             i = (i + 1) % CAMERA_WAYPOINTS.length;
@@ -113,7 +117,7 @@ export default function ThreatMap({ height = 480, maxNodes = 40 }) {
         }, 9000);
 
         return () => clearInterval(drift);
-    }, []);
+    }, [reduced]);
 
     // ── Genuine bloom — defensive: silently skipped if it fails to compile ──
     useEffect(() => {
@@ -295,10 +299,10 @@ export default function ThreatMap({ height = 480, maxNodes = 40 }) {
                     arcDashLength="dashLength"
                     arcDashGap="dashGap"
                     arcDashInitialGap="gapPhase"
-                    arcDashAnimateTime="dashTime"
+                    arcDashAnimateTime={reduced ? 0 : "dashTime"}
                     arcsTransitionDuration={0}
                     // Rings — persistent ambient beacons + landing pulses
-                    ringsData={rings}
+                    ringsData={reduced ? [] : rings}
                     ringColor={(r) => (t) => `rgba(${r.rgb},${1 - t})`}
                     ringMaxRadius={(r) => r.maxR}
                     ringPropagationSpeed={(r) => r.speed}

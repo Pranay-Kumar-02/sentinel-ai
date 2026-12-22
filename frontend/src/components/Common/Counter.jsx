@@ -28,15 +28,15 @@ export default function Counter({
     const [display, setDisplay] = useState(triggerOnView ? from : value);
     const rafRef = useRef(null);
     const startRef = useRef(null);
-    const hasRun = useRef(false);
+    // What is on screen now, so a changed value counts on from there.
+    const shownRef = useRef(display);
 
     const shouldStart = triggerOnView ? isInView : true;
 
     useEffect(() => {
-        if (!shouldStart || hasRun.current) return;
-        hasRun.current = true;
+        if (!shouldStart || shownRef.current === value) return;
 
-        const startVal = from;
+        const startVal = shownRef.current;
         const endVal = value;
         const totalMs = duration * 1000;
 
@@ -52,11 +52,13 @@ export default function Counter({
             const eased = easeOut(progress);
             const current = startVal + (endVal - startVal) * eased;
 
+            shownRef.current = current;
             setDisplay(parseFloat(current.toFixed(decimals)));
 
             if (progress < 1) {
                 rafRef.current = requestAnimationFrame(tick);
             } else {
+                shownRef.current = endVal;
                 setDisplay(endVal);
             }
         }
@@ -66,7 +68,7 @@ export default function Counter({
         return () => {
             if (rafRef.current) cancelAnimationFrame(rafRef.current);
         };
-    }, [shouldStart, value, from, duration, decimals]);
+    }, [shouldStart, value, duration, decimals]);
 
     const displayText = decimals > 0
         ? display.toFixed(decimals)

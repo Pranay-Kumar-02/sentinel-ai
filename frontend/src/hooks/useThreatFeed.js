@@ -33,6 +33,18 @@ export function resetSharedThreatFeed() {
     Object.assign(shared, { at: 0, data: null, error: null, inflight: null });
 }
 
+/**
+ * What a feed panel may claim about itself. "offline" means the last request
+ * failed, so an empty list then says nothing about threats.
+ */
+export function feedStatus({ isLive = true, isPaused = false, error = null } = {}) {
+    if (!isLive || isPaused) return { state: "paused", label: "○ PAUSED", empty: "Feed paused" };
+    if (error) {
+        return { state: "offline", label: "○ OFFLINE", empty: "Threat feed unavailable. Retrying automatically." };
+    }
+    return { state: "live", label: "● STREAMING", empty: "Awaiting threats..." };
+}
+
 export function fetchThreatFeedShared(now = Date.now) {
     if (shared.inflight) return shared.inflight;
     if (now() - shared.at < SHARED_MIN_INTERVAL_MS) {

@@ -1,5 +1,15 @@
 # Engineering Changelog
 
+## 2026-12-22 — Threat feed crash (`fix/threat-feed`)
+
+**Fixed**
+- `/threat-feed/live` returned 500 on every request. `extract_ip` became async in `769e559`, and the feed still called it without `await`. A host whose DNS does not answer within 5 seconds is now listed without a location.
+- When the feed is down, the pages say so instead of showing zeros and "STREAMING".
+- The Intelligence page's totals stayed at 0 after the feed loaded: `Counter` ignored value changes.
+- Page text claimed honeypots and an intelligence network. It now names the only source, URLhaus.
+
+**Verified**: backend 383 passed / 1 skipped; frontend 136 passed; browser check against a fake URLhaus (no key here, so not against the real one).
+
 ## 2026-12-22 — Checked ATT&CK IDs and result panels (`feat/attack-ids`)
 
 **Added**: technique IDs from the AI are checked against MITRE ATT&CK v20.1; unknown ones are left out and named.

@@ -28,7 +28,7 @@ import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence, useMotionValue, useSpring } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
-import { useThreatFeed } from "../../hooks/useThreatFeed";
+import { feedStatus, useThreatFeed } from "../../hooks/useThreatFeed";
 import GlitchText from "../../components/Common/GlitchText";
 import Counter from "../../components/Common/Counter";
 import { countryFlag } from "../../utils/formatters";
@@ -299,7 +299,8 @@ function MagneticButton({ children, onClick, onMouseEnter, onMouseLeave, style =
 // Intelligence page. Not a decorative object — this is the actual live feed.
 function LiveReadoutPanel() {
     const { colors } = useTheme();
-    const { feed, stats } = useThreatFeed({ maxItems: 6, intervalMs: 20000 });
+    const { feed, stats, error } = useThreatFeed({ maxItems: 6, intervalMs: 20000 });
+    const noData = Boolean(error) && feed.length === 0;
     const recent = feed.slice(0, 4);
 
     return (
@@ -314,9 +315,13 @@ function LiveReadoutPanel() {
         }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 18 }}>
                 <motion.div
-                    animate={{ opacity: [1, 0.3, 1] }}
-                    transition={{ duration: 1, repeat: Infinity }}
-                    style={{ width: 6, height: 6, borderRadius: "50%", background: colors.green, boxShadow: `0 0 6px ${colors.greenGlow}` }}
+                    animate={{ opacity: error ? 1 : [1, 0.3, 1] }}
+                    transition={{ duration: 1, repeat: error ? 0 : Infinity }}
+                    style={{
+                        width: 6, height: 6, borderRadius: "50%",
+                        background: error ? colors.amber : colors.green,
+                        boxShadow: error ? "none" : `0 0 6px ${colors.greenGlow}`,
+                    }}
                 />
                 <span style={{
                     fontFamily: "var(--font-accent)", fontSize: "0.68rem", fontWeight: 700,
@@ -337,7 +342,7 @@ function LiveReadoutPanel() {
                         borderRadius: 10, padding: "10px 8px", textAlign: "center",
                     }}>
                         <div style={{ fontFamily: "var(--font-display)", fontSize: "1.3rem", fontWeight: 800, color: s.color }}>
-                            {s.value}
+                            {noData ? "—" : s.value}
                         </div>
                         <div style={{
                             fontFamily: "var(--font-mono)", fontSize: "0.56rem", color: colors.textMuted,
@@ -355,10 +360,10 @@ function LiveReadoutPanel() {
                 <AnimatePresence initial={false}>
                     {recent.length === 0 ? (
                         <div style={{
-                            fontFamily: "var(--font-mono)", fontSize: "0.68rem", color: colors.textDim,
+                            fontFamily: "var(--font-mono)", fontSize: "0.68rem", color: error ? colors.textSub : colors.textDim,
                             textAlign: "center", padding: "20px 0",
                         }}>
-                            Awaiting threats...
+                            {feedStatus({ error }).empty}
                         </div>
                     ) : (
                         recent.map((item) => {
@@ -394,7 +399,7 @@ function LiveReadoutPanel() {
                 marginTop: 16, fontFamily: "var(--font-mono)", fontSize: "0.56rem",
                 color: colors.textDim, textAlign: "center", letterSpacing: "0.05em",
             }}>
-                SOURCE: URLHAUS (ABUSE.CH) · UPDATED EVERY 20S
+                SOURCE: URLHAUS (ABUSE.CH) · UPDATED EVERY 5 MIN
             </div>
         </div>
     );

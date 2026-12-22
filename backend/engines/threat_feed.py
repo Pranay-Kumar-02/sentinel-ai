@@ -62,6 +62,10 @@ _cache = {
 # frontend components poll concurrently against a cold cache.
 _fetch_lock = asyncio.Lock()
 
+# Reported hosts are often already dead, and their DNS can hang. Give up on the
+# location rather than hold back the whole feed.
+DNS_TIMEOUT_SECONDS = 5
+
 IP_RE = re.compile(r"^\d{1,3}(\.\d{1,3}){3}$")
 
 
@@ -167,9 +171,19 @@ def _confidence(record: dict) -> int:
     return min(score, 99)
 
 
+async def _resolve(host: str) -> Optional[str]:
+    """The host's IP address, or None if it does not resolve in time."""
+    if IP_RE.match(host):
+        return host
+    try:
+        return await asyncio.wait_for(extract_ip(host), DNS_TIMEOUT_SECONDS)
+    except asyncio.TimeoutError:
+        return None
+
+
 async def _geo_lookup(host: str, client: httpx.AsyncClient) -> dict:
     """Resolve host to IP + country code + lat/lon (for map/globe plotting)."""
-    ip = host if IP_RE.match(host) else extract_ip(host)
+    ip = await _resolve(host)
     if not ip:
         return {"ip": None, "country_code": None, "country": "Unknown", "lat": None, "lon": None}
 

@@ -140,7 +140,10 @@ function SectorBar({ sector, pct, index, colors }) {
 
 export default function Intelligence() {
     const { colors } = useTheme();
-    const { feed, stats } = useThreatFeed({ maxItems: 60, intervalMs: 3000 });
+    const { feed, stats, error } = useThreatFeed({ maxItems: 60, intervalMs: 3000 });
+
+    // Zeros would read as "no threats" when the feed simply failed to load.
+    const noData = Boolean(error) && feed.length === 0;
 
     // Derive trending campaign types from live feed
     const campaigns = useMemo(() => {
@@ -196,7 +199,7 @@ export default function Intelligence() {
                 <SectionHead
                     label="Live Intelligence"
                     title="Global Threat Feed"
-                    sub="Real-time intelligence aggregated from OSINT feeds, community reports, and honeypots across our network."
+                    sub="Malicious URLs recently reported to URLhaus (abuse.ch), refreshed every five minutes."
                 />
 
                 {/* Top stats */}
@@ -225,7 +228,20 @@ export default function Intelligence() {
                                 textAlign: "center",
                             }}
                         >
-                            <Counter value={s.value} fontSize="1.7rem" color={s.color} duration={1.2} />
+                            {noData ? (
+                                <span style={{
+                                    fontFamily: "var(--font-accent)",
+                                    fontSize: "1.7rem",
+                                    fontWeight: 700,
+                                    lineHeight: 1,
+                                    display: "inline-block",
+                                    color: colors.textMuted,
+                                }}>
+                                    —
+                                </span>
+                            ) : (
+                                <Counter value={s.value} fontSize="1.7rem" color={s.color} duration={1.2} />
+                            )}
                             <div style={{
                                 fontFamily: "var(--font-mono)",
                                 fontSize: "0.65rem",
@@ -306,8 +322,8 @@ export default function Intelligence() {
                             {sectors.length > 0 ? sectors.map((s, i) => (
                                 <SectorBar key={s.sector} {...s} index={i} colors={colors} />
                             )) : (
-                                <div style={{ fontSize: "0.75rem", color: colors.textDim, fontFamily: "var(--font-mono)" }}>
-                                    Gathering data...
+                                <div style={{ fontSize: "0.75rem", color: noData ? colors.textSub : colors.textDim, fontFamily: "var(--font-mono)" }}>
+                                    {noData ? "No data: feed unavailable" : "Gathering data..."}
                                 </div>
                             )}
                         </div>

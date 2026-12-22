@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
-import { useThreatFeed } from "../../hooks/useThreatFeed";
+import { feedStatus, useThreatFeed } from "../../hooks/useThreatFeed";
 import ThreatItem from "./ThreatItem";
 
 const FILTERS = ["ALL", "CRITICAL", "HIGH", "MEDIUM", "LOW"];
@@ -22,10 +22,14 @@ export default function LiveFeed({
     const { colors } = useTheme();
     const [filter, setFilter] = useState("ALL");
 
-    const { feed, stats, isLive, isPaused, pause, resume, clearFeed } = useThreatFeed({
+    const { feed, stats, isLive, isPaused, error, pause, resume, clearFeed } = useThreatFeed({
         maxItems,
         intervalMs: 3200,
     });
+
+    const status = feedStatus({ isLive, isPaused, error });
+    const streaming = status.state === "live";
+    const statusColor = { live: colors.green, offline: colors.amber, paused: colors.textMuted }[status.state];
 
     const filtered = filter === "ALL"
         ? feed
@@ -69,9 +73,9 @@ export default function LiveFeed({
                                 width: 8,
                                 height: 8,
                                 borderRadius: "50%",
-                                background: isLive && !isPaused ? colors.green : colors.textMuted,
+                                background: statusColor,
                             }} />
-                            {isLive && !isPaused && (
+                            {streaming && (
                                 <motion.div
                                     animate={{ scale: [1, 2.5], opacity: [0.5, 0] }}
                                     transition={{ duration: 1.5, repeat: Infinity }}
@@ -212,11 +216,11 @@ export default function LiveFeed({
                     <div style={{
                         padding: "40px 20px",
                         textAlign: "center",
-                        color: colors.textDim,
+                        color: status.state === "offline" ? colors.textSub : colors.textDim,
                         fontFamily: "var(--font-mono)",
                         fontSize: "0.78rem",
                     }}>
-                        {isPaused ? "Feed paused" : "Awaiting threats..."}
+                        {status.empty}
                     </div>
                 ) : (
                     <AnimatePresence initial={false} mode="popLayout">
@@ -248,15 +252,15 @@ export default function LiveFeed({
                     {stats.total} total threats detected
                 </span>
                 <motion.div
-                    animate={{ opacity: isLive && !isPaused ? [1, 0.4, 1] : 0.4 }}
+                    animate={{ opacity: streaming ? [1, 0.4, 1] : status.state === "offline" ? 1 : 0.4 }}
                     transition={{ duration: 1.5, repeat: Infinity }}
                     style={{
                         fontSize: "0.6rem",
-                        color: isLive && !isPaused ? colors.green : colors.textMuted,
+                        color: statusColor,
                         fontFamily: "var(--font-mono)",
                     }}
                 >
-                    {isLive && !isPaused ? "● STREAMING" : "○ PAUSED"}
+                    {status.label}
                 </motion.div>
             </div>
         </div>

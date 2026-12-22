@@ -199,6 +199,12 @@ npm test
 
 GitHub Actions runs all of the above, plus the production build and `npm audit`, on every push and pull request.
 
+To check the deployed site itself (main pages, threat feed, CVE data and the offline checkers), run the smoke test from the repository root. It needs only Python and never calls the AI or other paid services. GitHub Actions also runs it after each push to `main`, once the deploy is live.
+
+```bash
+python scripts/smoke_live.py
+```
+
 ## What's Next
 
 The LLM analysis engine, OSINT recon, file forensics, email forensics, live threat feed, three-dimensional visualization, breach monitoring, and typosquatting detection are all built and functional today. Ahead: a personal security score, an attack surface monitor, a CVE explorer, a full investigation workspace for tracking ongoing analyses over time, a browser extension, a public API for other developers to build against, and eventually a community-contributed threat intelligence network, where every user's scan makes the platform smarter for everyone else's.

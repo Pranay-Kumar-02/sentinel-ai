@@ -138,7 +138,9 @@ async def root():
 
 @app.get("/health")
 async def health():
-    return {"status": "healthy", "version": "3.0.0"}
+    # Render sets RENDER_GIT_COMMIT; scripts/smoke_live.py uses it to tell when
+    # a deploy is live. None anywhere else.
+    return {"status": "healthy", "version": "3.0.0", "commit": os.getenv("RENDER_GIT_COMMIT")}
 
 @app.post("/analyze")
 async def analyze(request: AnalysisRequest):

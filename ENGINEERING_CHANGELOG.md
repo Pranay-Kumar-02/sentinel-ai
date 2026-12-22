@@ -1,9 +1,22 @@
 # Engineering Changelog
 
+## 2026-12-22 — Live smoke test (`feat/live-smoke-test`)
+
+**Added**
+- `scripts/smoke_live.py` checks the deployed site: pages, direct links, CORS, threat feed, CVE data, Command Check and Workflow Audit. It refuses any endpoint not on its allowed list, so it cannot use AI or other paid quota.
+- `.github/workflows/smoke.yml` runs it after each push to `main`, after waiting up to 20 minutes for the deploy.
+- `/health` and the page's HTML report the deployed commit (from Render's `RENDER_GIT_COMMIT`).
+
+**Known failure**: direct links such as `/scanner` return 404 until the Render rewrite rule `/*` → `/index.html` is added.
+
+**Correction**: the threat feed crash below happened only when the latest entries included a domain name, not on every request.
+
+**Verified**: 6 of 7 live checks pass, all but direct links; backend 405 passed / 1 skipped; frontend 136 passed. Waiting for a deploy is tested only against a fake site until this is merged.
+
 ## 2026-12-22 — Threat feed crash (`fix/threat-feed`)
 
 **Fixed**
-- `/threat-feed/live` returned 500 on every request. `extract_ip` became async in `769e559`, and the feed still called it without `await`. A host whose DNS does not answer within 5 seconds is now listed without a location.
+- `/threat-feed/live` returned 500 when the latest entries included a domain name. `extract_ip` became async in `769e559`, and the feed still called it without `await`. A host whose DNS does not answer within 5 seconds is now listed without a location.
 - When the feed is down, the pages say so instead of showing zeros and "STREAMING".
 - The Intelligence page's totals stayed at 0 after the feed loaded: `Counter` ignored value changes.
 - Page text claimed honeypots and an intelligence network. It now names the only source, URLhaus.

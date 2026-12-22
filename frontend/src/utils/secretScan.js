@@ -162,10 +162,19 @@ export function scanText(text, file = "", now = Date.now()) {
         });
     }
 
+    // Many headers can share one end line, so it is looked up once, not once per header.
+    let endMark = 0;
+    let endClose = 0;
     for (const m of text.matchAll(PEM_BEGIN)) {
-        const endMark = text.indexOf("-----END ", m.index + 20);
-        const end = endMark === -1 || endMark - m.index > 20000 ? m.index + m[0].length : text.indexOf("-----", endMark + 9) + 5;
-        const bodyText = text.slice(m.index + m[0].length, endMark === -1 ? m.index + m[0].length : endMark);
+        if (findings.length >= MAX_FINDINGS) break;
+        if (endMark < m.index + 20) {
+            endMark = text.indexOf("-----END ", m.index + 20);
+            if (endMark === -1) break; // no header after this one has an end either
+            endClose = text.indexOf("-----", endMark + 9) + 5;
+        }
+        const bodyStart = m.index + m[0].length;
+        const end = endMark - m.index > 20000 ? bodyStart : endClose;
+        const bodyText = text.slice(bodyStart, Math.min(endMark, bodyStart + 4000)); // enough to tell a key from a mention
         if (bodyText.replace(/[^A-Za-z0-9+/=]/g, "").length < 40) continue; // a header mentioned in code or docs
         const locked = m[1].includes("ENCRYPTED") || /Proc-Type: 4,ENCRYPTED/.test(bodyText);
         add({ id: "private-key", name: "Private key", revoke: KEY_REVOKE }, m.index, Math.max(end, m.index + m[0].length),

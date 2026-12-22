@@ -38,8 +38,11 @@ jobs:
       - name: Run tests
         run: pytest
 
+      # CVE-2026-137940: crash in Pillow's ImageMath, which neither this app nor
+      # its dependencies use. No fixed release exists yet. When Pillow 13.1.0 is
+      # out, update requirements.txt and remove this --ignore-vuln.
       - name: Audit dependencies for known vulnerabilities
-        run: pip-audit -r requirements.txt
+        run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
 
   frontend:
     name: Frontend (tests + build + audit)

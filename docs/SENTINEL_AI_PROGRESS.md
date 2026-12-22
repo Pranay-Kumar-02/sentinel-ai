@@ -18,8 +18,8 @@ PRs #1–#11 were merged into `main` in order on 2026-12-22, and CI passed on th
 | PR #9 | `feat/scam-eval` | Scam-message evaluation and stronger rule-based verdict | Merged |
 | PR #10 | `feat/command-check` | Command Check: is a pasted command a ClickFix attack? | Merged |
 | PR #11 | `feat/workflow-audit` | Workflow Audit: GitHub Actions security checks | Merged |
-| PR #18 | `feat/secret-scanner` | Secret Scanner: find and revoke leaked credentials, in the browser | Open, CI passed |
-| — | `feat/attack-ids` | Checked ATT&CK technique IDs; result panels fixed (builds on PR #18) | Local only, not pushed |
+| PR #18 | `feat/secret-scanner` | Secret Scanner: find and revoke leaked credentials, in the browser | Merged |
+| PR #19 | `feat/attack-ids` | Checked ATT&CK technique IDs; result panels fixed | Open |
 
 ## Roadmap status (from `SENTINEL_AI_INNOVATION_ROADMAP.md`)
 | Item | Status |
@@ -44,6 +44,6 @@ PRs #1–#11 were merged into `main` in order on 2026-12-22, and CI passed on th
 | Persistence and auth for saved investigations | Not started; needs a decision (see Architecture) |
 
 ## Needs a decision from the owner
-- Merge PR #18, then push `feat/attack-ids` and open its PR.
+- When Pillow 13.1.0 is released, update it and remove the CVE-2026-137940 exception from `.github/workflows/ci.yml`.
 - Confirm on Render that the site and backend were redeployed from `main`; this has not been checked.
 - Configure `VIRUSTOTAL_API_KEY`, `GOOGLE_SAFE_BROWSING_KEY` and `URLHAUS_AUTH_KEY` on Render. Without them, those sources show as "not configured".

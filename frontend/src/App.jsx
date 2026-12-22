@@ -54,6 +54,7 @@ import DependencyRisk from "./pages/Workspace/DependencyRisk";
 import CTWatch from "./pages/Workspace/CTWatch";
 import CommandCheck from "./pages/Workspace/CommandCheck";
 import WorkflowAudit from "./pages/Workspace/WorkflowAudit";
+import SecretScanner from "./pages/Workspace/SecretScanner";
 import QRSafeScanner from "./pages/Workspace/QRSafeScanner";
 import SentinelScore from "./pages/Workspace/SentinelScore";
 // ── Pages — lazy (code-splitting) ─────────────────────────────────────────────
@@ -98,6 +99,7 @@ const ROUTES = {
   "/ctwatch": CTWatch,
   "/cmdcheck": CommandCheck,
   "/workflows": WorkflowAudit,
+  "/secrets": SecretScanner,
   "/qrscanner": QRSafeScanner,
   "/score": SentinelScore,
   "/dashboard": PersonalDashboard,
@@ -123,6 +125,7 @@ const PAGE_TITLES = {
   "/ctwatch": "Certificate Watch — Sentinel AI",
   "/cmdcheck": "Command Check — Sentinel AI",
   "/workflows": "Workflow Audit — Sentinel AI",
+  "/secrets": "Secret Scanner — Sentinel AI",
   "/qrscanner": "QR Safe Scanner — Sentinel AI",
   "/dashboard": "Personal Dashboard — Sentinel AI",
   "/easy": "Is This Safe? — Sentinel AI",

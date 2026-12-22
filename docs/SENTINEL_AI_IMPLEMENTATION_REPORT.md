@@ -2,7 +2,35 @@
 
 What each branch changed, how it was checked, and what was not checked. Newest first.
 
-## `feat/workflow-audit` (builds on PR #10; local, not pushed)
+## `feat/secret-scanner` (builds on `main`; local, not pushed)
+
+### 1. Changes
+- **Secret Scanner** page (`/secrets`): finds passwords, API keys, tokens and private keys in pasted text, files, a folder or a public GitHub repository, says how to revoke each one, and offers a copy of pasted text with the secrets removed.
+- Runs entirely in the browser. There is no backend endpoint; public repositories are read from GitHub by the browser.
+- `utils/secretRules.js`: 50 known token formats with the provider's revocation page. `utils/secretScan.js`: these plus private keys, JWTs (role and expiry decoded), passwords in addresses, authorization headers, SQL commands and `name = value` secrets. `utils/secretSources.js`: files and repositories.
+- GitHub and npm tokens carry a checksum. A mismatch lowers the rating but never hides the finding.
+- Results hold a masked preview only: at most a quarter of a key, nothing of a password.
+
+### 2. Verification
+| Check | Result |
+|---|---|
+| Held-out half of Samsung/CredData, scored once ([secretscan-heldout](eval/secretscan-heldout.md)) | 2,525 files, 168 repositories. Found 64.8% of 1,795 labelled credentials (detect-secrets 1.5.0: 30.4%), flagged 3.1% of lines labelled "not a credential" (5.0%), precision on labelled lines 83.0% (58.7%) |
+| Medium and high findings only, same run | Found 42.9%, flagged 0.8%, precision 92.7% |
+| No data leaves the browser | With fetch, XHR, beacon and WebSocket recorded, scanning pasted text and files made no request; no secret in the results, storage or address |
+| Hostile input | Eight texts built to slow the patterns each finish in under 3 seconds |
+| Frontend tests | 128 passed (47 new) |
+| Browser | Example, files, image only, invalid name, this project's repository (274 files in about 4 s), 375 px width |
+
+### 3. Not verified / limitations
+- **About one in three labelled credentials is missed**, mostly simple passwords in source code, short keys and values with no telling name.
+- CredData counts test and sample credentials as real, and its candidates came from other scanners. The figures compare tools; they are not the share of live leaks found.
+- detect-secrets ran with its default settings. At medium and high only, it finds slightly more plain passwords than Sentinel (36.3% against 30.6%).
+- Some provider formats are too rare in the data to measure; unit tests cover ten of them with made-up tokens.
+- Git history, private repositories (choose the folder instead) and files over 2 MB are not scanned. At most 400 files are read from a repository.
+- Sentinel never tests whether a secret still works.
+- The masking cap and file limit changed after held-out scoring. Neither affects detection; the dev score was identical before and after.
+
+## `feat/workflow-audit` (builds on PR #10; PR #11)
 
 ### 1. Changes
 - **Workflow Audit** page (`/workflows`, `POST /workflow/audit`): checks GitHub Actions workflows from a public repository, uploaded files or pasted text. The browser reads public repositories directly from GitHub, so the server fetches nothing. Files are parsed, never run or stored.

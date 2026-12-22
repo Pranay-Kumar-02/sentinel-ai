@@ -1,0 +1,31 @@
+name: Live smoke test
+
+# Checks the deployed site after each push to main, once Render has finished
+# deploying it. Free to run: it never calls the AI or other paid services.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Only the newest push matters.
+concurrency:
+  group: smoke-live
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Live site
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Full history: the script finds the last change to each service in it.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Wait for the deploy, then check the live site
+        run: python3 scripts/smoke_live.py --wait 1200

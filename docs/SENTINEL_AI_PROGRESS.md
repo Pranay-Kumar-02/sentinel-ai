@@ -20,7 +20,8 @@ PRs #1–#11 were merged into `main` in order on 2026-12-22, and CI passed on th
 | PR #11 | `feat/workflow-audit` | Workflow Audit: GitHub Actions security checks | Merged |
 | PR #18 | `feat/secret-scanner` | Secret Scanner: find and revoke leaked credentials, in the browser | Merged |
 | PR #19 | `feat/attack-ids` | Checked ATT&CK technique IDs; result panels fixed | Merged |
-| — | `fix/threat-feed` | Threat feed crash; honest outage state; totals stuck at 0 | Local branch |
+| PR #20 | `fix/threat-feed` | Threat feed crash; honest outage state; totals stuck at 0 | Merged; confirmed on the live site |
+| — | `feat/live-smoke-test` | Smoke test of the deployed site after each deploy | Local branch |
 
 ## Roadmap status (from `SENTINEL_AI_INNOVATION_ROADMAP.md`)
 | Item | Status |

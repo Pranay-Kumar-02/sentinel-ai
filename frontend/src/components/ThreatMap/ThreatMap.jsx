@@ -21,7 +21,7 @@ import * as THREE from "three";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
-import { useThreatFeed } from "../../hooks/useThreatFeed";
+import { feedStatus, useThreatFeed } from "../../hooks/useThreatFeed";
 import { countryFlag } from "../../utils/formatters";
 
 // Every detected threat arcs toward this point — India, since Sentinel AI
@@ -60,7 +60,7 @@ const CAMERA_WAYPOINTS = [
 
 export default function ThreatMap({ height = 480, maxNodes = 40 }) {
     const { colors } = useTheme();
-    const { feed } = useThreatFeed({ maxItems: maxNodes, intervalMs: 20000 });
+    const { feed, error } = useThreatFeed({ maxItems: maxNodes, intervalMs: 20000 });
 
     const containerRef = useRef(null);
     const globeEl = useRef(null);
@@ -395,13 +395,13 @@ export default function ThreatMap({ height = 480, maxNodes = 40 }) {
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    color: colors.textDim,
+                    color: error ? colors.textSub : colors.textDim,
                     fontFamily: "var(--font-mono)",
                     fontSize: "0.78rem",
                     pointerEvents: "none",
                     zIndex: 3,
                 }}>
-                    Awaiting threats...
+                    {feedStatus({ error }).empty}
                 </div>
             )}
 
@@ -450,12 +450,12 @@ export default function ThreatMap({ height = 480, maxNodes = 40 }) {
                 zIndex: 4,
             }}>
                 <motion.div
-                    animate={{ opacity: [1, 0.3, 1] }}
-                    transition={{ duration: 1, repeat: Infinity }}
-                    style={{ width: 5, height: 5, borderRadius: "50%", background: colors.green }}
+                    animate={{ opacity: error ? 1 : [1, 0.3, 1] }}
+                    transition={{ duration: 1, repeat: error ? 0 : Infinity }}
+                    style={{ width: 5, height: 5, borderRadius: "50%", background: error ? colors.amber : colors.green }}
                 />
                 <span style={{ fontSize: "0.65rem", color: colors.textSub, fontFamily: "var(--font-mono)" }}>
-                    {points.length} active zones · live
+                    {points.length} active zones · {error ? "offline" : "live"}
                 </span>
             </div>
         </motion.div>

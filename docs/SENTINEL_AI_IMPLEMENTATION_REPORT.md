@@ -2,6 +2,13 @@
 
 What each branch changed, how it was checked, and what was not checked. Newest first.
 
+## `fix/threat-feed` (builds on `main`)
+
+- **Cause**: `_geo_lookup` called the async `extract_ip` without `await`, so every item with a domain name held a coroutine that could not be turned into JSON. No test covered the endpoint with data; `tests/test_threat_feed.py` now does, with URLhaus, DNS and ip-api faked.
+- **Pages**: the feed, map, home panel and Intelligence totals share one status (`feedStatus`) and show "unavailable" or "offline" when the request fails. They recover without a reload.
+- **Checks**: backend 383 passed / 1 skipped, frontend 136 passed, browser check of the down, recovered and dropped-out states at desktop width and the down state at 375 px.
+- **Not verified**: the real URLhaus and ip-api services; no key is configured here.
+
 ## `feat/attack-ids` (builds on `main`; PR #19)
 
 ### 1. Changes

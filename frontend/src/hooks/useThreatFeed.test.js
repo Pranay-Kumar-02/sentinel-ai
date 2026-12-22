@@ -7,6 +7,7 @@ vi.mock("../utils/api", () => ({
 
 import api from "../utils/api";
 import {
+    feedStatus,
     fetchThreatFeedShared,
     resetSharedThreatFeed,
     SHARED_MIN_INTERVAL_MS,
@@ -21,6 +22,21 @@ beforeEach(() => {
     api.threatFeedLive.mockReset();
     api.threatFeedLive.mockResolvedValue({ items: [{ id: 1 }, { id: 2 }] });
     clock = 1_000_000;
+});
+
+describe("feedStatus", () => {
+    it("never claims to be streaming when the feed request failed", () => {
+        const status = feedStatus({ error: "Threat feed upstream failed" });
+        expect(status.state).toBe("offline");
+        expect(status.label).not.toContain("STREAMING");
+        expect(status.empty).toContain("unavailable");
+    });
+
+    it("reports live and paused feeds", () => {
+        expect(feedStatus({}).state).toBe("live");
+        expect(feedStatus({ isPaused: true, error: "down" }).state).toBe("paused");
+        expect(feedStatus({ isLive: false }).state).toBe("paused");
+    });
 });
 
 describe("fetchThreatFeedShared", () => {

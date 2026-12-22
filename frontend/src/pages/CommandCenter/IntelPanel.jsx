@@ -28,7 +28,7 @@ export default function IntelPanel() {
                 <SectionHead
                     label="Live Intelligence"
                     title="Global Threat Activity"
-                    sub="Real-time visualization of active cyber threats detected across our intelligence network."
+                    sub="Malicious URLs recently reported to URLhaus (abuse.ch), refreshed every five minutes."
                 />
 
                 <motion.div

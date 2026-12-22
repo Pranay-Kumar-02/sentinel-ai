@@ -19,7 +19,8 @@ PRs #1–#11 were merged into `main` in order on 2026-12-22, and CI passed on th
 | PR #10 | `feat/command-check` | Command Check: is a pasted command a ClickFix attack? | Merged |
 | PR #11 | `feat/workflow-audit` | Workflow Audit: GitHub Actions security checks | Merged |
 | PR #18 | `feat/secret-scanner` | Secret Scanner: find and revoke leaked credentials, in the browser | Merged |
-| PR #19 | `feat/attack-ids` | Checked ATT&CK technique IDs; result panels fixed | Open |
+| PR #19 | `feat/attack-ids` | Checked ATT&CK technique IDs; result panels fixed | Merged |
+| — | `fix/threat-feed` | Threat feed crash; honest outage state; totals stuck at 0 | Local branch |
 
 ## Roadmap status (from `SENTINEL_AI_INNOVATION_ROADMAP.md`)
 | Item | Status |

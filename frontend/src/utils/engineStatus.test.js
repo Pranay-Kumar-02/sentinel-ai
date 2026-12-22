@@ -15,7 +15,7 @@ const src = (vt, sb) => ({
 
 describe("engineState", () => {
     it("reads the real /fullscan shape (the grid used to show 0/10)", () => {
-        const r = { llm_analysis: report("ok", { verdict: "DANGEROUS", mitre_attack: "T1566.002 — Spearphishing Link" }), osint_results: [src("ok", "ok")] };
+        const r = { llm_analysis: { ...report("ok", { verdict: "DANGEROUS", mitre_attack: "T9999" }), mitre_techniques: [{ id: "T1566.002" }] }, osint_results: [src("ok", "ok")] };
         expect(engineState(r, "llm")).toEqual({ status: "complete", value: "DANGEROUS" });
         expect(engineState(r, "urgency").value).toBe("40/100");
         expect(engineState(r, "impersonation").value).toBe("sbi");

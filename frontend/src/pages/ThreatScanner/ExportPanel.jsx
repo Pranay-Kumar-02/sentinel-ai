@@ -11,6 +11,7 @@ import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
 import { copyToClipboard } from "../../utils/helpers";
 import { exportFilename, formatExportData } from "../../utils/formatters";
 import { normalizeVerdict } from "../../utils/riskCalculator";
+import { reportView } from "../../utils/reportView";
 
 export default function ExportPanel({ result, scanType = "scan" }) {
     const { colors, gradients } = useTheme();
@@ -19,8 +20,8 @@ export default function ExportPanel({ result, scanType = "scan" }) {
 
     if (!result) return null;
 
-    const llm = result.llm_analysis ?? result;
-    const verdict = normalizeVerdict(llm.verdict ?? result.master_verdict ?? "UNKNOWN");
+    const view = reportView(result);
+    const verdict = normalizeVerdict(view.verdict);
 
     // ── Export as JSON file ─────────────────────────────────────
     function handleExportJSON() {
@@ -52,9 +53,11 @@ export default function ExportPanel({ result, scanType = "scan" }) {
         const summary = [
             `SENTINEL AI — Threat Investigation Report`,
             `Verdict: ${verdict}`,
-            `Confidence: ${llm.confidence ?? "—"}%`,
-            llm.attack_type ? `Attack Type: ${llm.attack_type}` : null,
-            llm.explanation ? `\nAnalysis:\n${llm.explanation}` : null,
+            view.confidence !== null ? `Confidence: ${view.confidence}%` : "Based on: rule checks, not AI",
+            view.attackType ? `Attack Type: ${view.attackType}` : null,
+            view.techniques.length ? `ATT&CK: ${view.techniques.map((t) => `${t.id} ${t.name}`).join(", ")}` : null,
+            view.explanation ? `\nAnalysis:\n${view.explanation}` : null,
+            view.recommendations.length ? `\nWhat to do:\n${view.recommendations.map((r, i) => `${i + 1}. ${r}`).join("\n")}` : null,
             `\nGenerated: ${new Date().toLocaleString()}`,
         ].filter(Boolean).join("\n");
 

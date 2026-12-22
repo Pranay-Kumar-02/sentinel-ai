@@ -1,6 +1,6 @@
 import re
 import secrets
-from core import textrules
+from core import attack, textrules
 from core.llm import analyze_with_llm
 
 def extract_urls(text: str) -> list:
@@ -231,7 +231,12 @@ Now perform your full threat analysis on this input.
         floor_reason = ("The content contains instructions aimed at an AI model, a common "
                         "manipulation tactic; the verdict was raised to SUSPICIOUS.")
 
-    # Step 6 — Build final report
+    # Step 6 — Keep only ATT&CK techniques that exist; the model can invent IDs.
+    techniques, rejected = ([], [])
+    if ai_answered and verdict != "SAFE":
+        techniques, rejected = attack.validate(llm_result.get("mitre_attack"))
+
+    # Step 7 — Build final report
     final_report = {
         "input_text": user_input,
         "auto_extracted": {
@@ -245,6 +250,9 @@ Now perform your full threat analysis on this input.
             "prompt_injection": injection,
         },
         "ai_analysis": llm_result,
+        "mitre_techniques": techniques,
+        "mitre_rejected": rejected,
+        "attack_version": attack.VERSION,
         "rule_assessment": rules,
         "findings": rules["findings"],
         "verdict_color": get_verdict_color(verdict),

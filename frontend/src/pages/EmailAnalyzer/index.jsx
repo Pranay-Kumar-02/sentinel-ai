@@ -100,7 +100,7 @@ export default function EmailAnalyzer() {
                 className="email-split"
                 style={{
                     display: "grid",
-                    gridTemplateColumns: "420px 1fr",
+                    gridTemplateColumns: "420px minmax(0, 1fr)",
                     gap: 20,
                     alignItems: "start",
                 }}
@@ -329,7 +329,7 @@ export default function EmailAnalyzer() {
 
             <style>{`
                 @media (max-width: 968px) {
-                    .email-split { grid-template-columns: 1fr !important; }
+                    .email-split { grid-template-columns: minmax(0, 1fr) !important; }
                 }
             `}</style>
         </motion.div>

@@ -11,9 +11,10 @@ import { useTheme } from "../../hooks/useTheme";
 import { calculateRiskScore, normalizeVerdict } from "../../utils/riskCalculator";
 import {
     formatUrl, formatDomainAge, formatVirusTotalResult,
-    formatSafeBrowsing, formatMitreTechnique, formatAttackType,
+    formatSafeBrowsing, formatAttackType,
     exportFilename, formatExportData,
 } from "../../utils/formatters";
+import { reportView } from "../../utils/reportView";
 import { copyToClipboard } from "../../utils/helpers";
 import VerdictBanner from "./VerdictBanner";
 import ConfidenceRing from "./ConfidenceRing";
@@ -130,31 +131,32 @@ function Section({ title, icon, children, delay = 0, colors }) {
 
 // ── Main Component ────────────────────────────────────────────────────────────
 
-export default function VerdictReveal({ result }) {
+// `embedded`: the page already has its own panels for links and AI reasoning.
+export default function VerdictReveal({ result, embedded = false }) {
     const { colors } = useTheme();
     const [copied, setCopied] = useState(false);
 
     if (!result) return null;
 
     const riskScore = calculateRiskScore(result);
-    const llm = result.llm_analysis ?? result;
+    const view = reportView(result);
     const osint = Array.isArray(result.osint_results)
         ? (result.osint_results[0] ?? {})
         : (result.osint_results ?? result.osint ?? {});
     const geo = osint.ip_geolocation ?? osint.geolocation ?? {};
-    const verdict = normalizeVerdict(llm.verdict ?? result.master_verdict ?? "UNKNOWN");
+    const verdict = normalizeVerdict(view.verdict);
 
     // IOCs
-    const urls = (llm.extracted_urls ?? []).map((u) => ({ value: u, type: "url" }));
-    const emails = (llm.extracted_emails ?? []).map((e) => ({ value: e, type: "email" }));
-    const phones = (llm.extracted_phones ?? []).map((p) => ({ value: p, type: "phone" }));
+    const urls = view.urls.map((u) => ({ value: u, type: "url" }));
+    const emails = view.emails.map((e) => ({ value: e, type: "email" }));
+    const phones = view.phones.map((p) => ({ value: p, type: "phone" }));
     const iocs = [...urls, ...emails, ...phones];
 
-    // MITRE techniques
-    const mitreTechniques = llm.mitre_techniques ?? llm.attack_techniques ?? [];
+    // MITRE techniques, already checked against the official list by the backend
+    const mitreTechniques = view.techniques;
 
     // Recommendations
-    const recommendations = llm.recommendations ?? llm.actions ?? [];
+    const recommendations = view.recommendations;
 
     // Export
     async function handleExport(format = "json") {
@@ -181,7 +183,7 @@ export default function VerdictReveal({ result }) {
             <VerdictBanner result={result} riskScore={riskScore} />
 
             {/* Step 3 — IOCs */}
-            {iocs.length > 0 && (
+            {!embedded && iocs.length > 0 && (
                 <Section title="Extracted Intelligence" icon="🔍" delay={0.15} colors={colors}>
                     <motion.div
                         initial="hidden"
@@ -251,8 +253,8 @@ export default function VerdictReveal({ result }) {
             )}
 
             {/* Step 7 — AI Reasoning */}
-            {llm.explanation && (
-                <Section title="AI Reasoning" icon="🤖" delay={0.25} colors={colors}>
+            {!embedded && view.explanation && (
+                <Section title={view.explainedByAi ? "AI Reasoning" : "Message Text Check (rules)"} icon={view.explainedByAi ? "🤖" : "📏"} delay={0.25} colors={colors}>
                     <div style={{
                         fontFamily: "var(--font-body)",
                         fontSize: "0.85rem",
@@ -261,23 +263,26 @@ export default function VerdictReveal({ result }) {
                         borderLeft: `3px solid ${colors.purple}`,
                         paddingLeft: 14,
                     }}>
-                        {llm.explanation}
+                        {view.explanation}
                     </div>
-                    {llm.attack_type && (
+                    {view.attackType && (
                         <div style={{ marginTop: 12 }}>
-                            <Badge variant="purple" icon="⚡">{formatAttackType(llm.attack_type)}</Badge>
+                            <Badge variant="purple" icon="⚡">{formatAttackType(view.attackType)}</Badge>
                         </div>
                     )}
                 </Section>
             )}
 
             {/* Step 8 — MITRE ATT&CK */}
-            {mitreTechniques.length > 0 && (
+            {(mitreTechniques.length > 0 || view.rejectedTechniques.length > 0) && (
                 <Section title="MITRE ATT&CK® Mapping" icon="🛡️" delay={0.3} colors={colors}>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 7 }}>
                         {mitreTechniques.map((t, i) => (
-                            <motion.div
-                                key={i}
+                            <motion.a
+                                key={t.id}
+                                href={t.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
                                 initial={{ opacity: 0, scale: 0.85 }}
                                 animate={{ opacity: 1, scale: 1 }}
                                 transition={{ delay: i * 0.05 }}
@@ -289,12 +294,17 @@ export default function VerdictReveal({ result }) {
                                     fontSize: "0.72rem",
                                     fontFamily: "var(--font-mono)",
                                     color: colors.orange,
+                                    textDecoration: "none",
                                 }}
                             >
-                                {formatMitreTechnique(typeof t === "string" ? t : t.id ?? t.technique ?? String(t))}
-                            </motion.div>
+                                {t.id} {t.name} · {t.tactics.join(", ")}
+                            </motion.a>
                         ))}
                     </div>
+                    <p style={{ margin: "10px 0 0", fontSize: "0.68rem", fontFamily: "var(--font-mono)", color: colors.textMuted }}>
+                        Suggested by the AI. Each ID was checked against ATT&CK v{view.attackVersion}.
+                        {view.rejectedTechniques.length > 0 && ` Left out because it is not in that list: ${view.rejectedTechniques.join(", ")}.`}
+                    </p>
                 </Section>
             )}
 

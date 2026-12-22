@@ -73,7 +73,7 @@ export default function ThreatScanner({ onVerdictChange }) {
                 className="scanner-split"
                 style={{
                     display: "grid",
-                    gridTemplateColumns: "380px 1fr",
+                    gridTemplateColumns: "380px minmax(0, 1fr)",
                     gap: 20,
                     alignItems: "start",
                 }}
@@ -111,7 +111,7 @@ export default function ThreatScanner({ onVerdictChange }) {
             <style>{`
                 @media (max-width: 968px) {
                     .scanner-split {
-                        grid-template-columns: 1fr !important;
+                        grid-template-columns: minmax(0, 1fr) !important;
                     }
                 }
             `}</style>

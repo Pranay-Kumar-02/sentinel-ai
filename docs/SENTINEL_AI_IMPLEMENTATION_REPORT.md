@@ -2,7 +2,31 @@
 
 What each branch changed, how it was checked, and what was not checked. Newest first.
 
-## `feat/secret-scanner` (builds on `main`; local, not pushed)
+## `feat/attack-ids` (builds on `main`; PR #19)
+
+### 1. Changes
+- **ATT&CK IDs are checked** against MITRE's v20.1 release (`core/attack.py`). An ID the AI invented is left out, and the page says so. Real ones show the official name, tactic and a link.
+- **Panels that never appeared now do.** The ATT&CK panels, and the Email and Forensics pages' AI explanation and extracted links, read fields the backend never sent. The AI's recommended actions were not shown on any page. The copied text summary had no confidence or analysis. All now use one helper, `utils/reportView.js`.
+- **Removed made-up content**: the "Attack Chain" graphic showed the same five hardcoded stages for every scan, including safe ones. Its component is deleted.
+- The results column no longer runs off the screen on the scanner, email and forensics pages, at desktop or phone width.
+- **Secret Scanner freeze fixed**: a file with thousands of private-key headers could hang the browser tab. A 2 MB worst case now takes about 1 s. Findings are identical on the 137 dataset files that mention private keys.
+- CI's dependency check skips one advisory, CVE-2026-137940 (Pillow `ImageMath` crash). The app and its dependencies do not use `ImageMath`, and no fixed release exists yet. Remove the exception when Pillow 13.1.0 is out.
+
+### 2. Verification
+| Check | Result |
+|---|---|
+| Backend tests | 380 passed, 1 skipped (16 new) |
+| Frontend tests | 134 passed (6 new) |
+| Browser, **with a canned AI answer** containing one invented ID | Invented ID left out and named; two real ones shown and linked; advice shown on the scanner and email pages; 375 px width |
+| Browser, no AI | Email page: no AI heading, technique or advice shown |
+
+### 3. Not verified / limitations
+- No live AI model was used: no key is configured here. How often real models invent IDs is not measured.
+- An ID can be real and still be the wrong technique. Only existence is checked.
+- The Forensics page shares the fixed component but was not opened with a file.
+- Only Enterprise ATT&CK is included, not Mobile or ICS.
+
+## `feat/secret-scanner` (builds on `main`; PR #18)
 
 ### 1. Changes
 - **Secret Scanner** page (`/secrets`): finds passwords, API keys, tokens and private keys in pasted text, files, a folder or a public GitHub repository, says how to revoke each one, and offers a copy of pasted text with the secrets removed.

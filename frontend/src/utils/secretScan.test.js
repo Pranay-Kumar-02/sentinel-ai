@@ -110,6 +110,8 @@ describe("output is safe to show", () => {
 
 it.each([
     ["dashes", "-".repeat(400_000)], ["one word", "a".repeat(400_000)], ["pem heads", "-----BEGIN RSA PRIVATE KEY-----\n".repeat(12_000)],
+    ["pem heads, far end", `${"-----BEGIN RSA PRIVATE KEY-----\n".repeat(12_000)}-----END RSA PRIVATE KEY-----`],
+    ["pem heads, unclosed end", `${"-----BEGIN RSA PRIVATE KEY-----\n".repeat(12_000)}-----END `],
     ["addresses", "a://".repeat(100_000)], ["names", "password".repeat(2_000).concat("\n").repeat(20)], ["jwt", "eyJ".repeat(130_000)],
     ["pairs", 'password="Tr4ins9x"\n'.repeat(20_000)], ["sql", "IDENTIFIED BY ".repeat(28_000)],
 ])("hostile input stays fast: %s", (_, text) => {

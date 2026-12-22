@@ -60,7 +60,7 @@ export default function ForensicsLab() {
                 className="forensics-split"
                 style={{
                     display: "grid",
-                    gridTemplateColumns: "380px 1fr",
+                    gridTemplateColumns: "380px minmax(0, 1fr)",
                     gap: 20,
                     alignItems: "start",
                 }}
@@ -92,7 +92,7 @@ export default function ForensicsLab() {
 
             <style>{`
                 @media (max-width: 968px) {
-                    .forensics-split { grid-template-columns: 1fr !important; }
+                    .forensics-split { grid-template-columns: minmax(0, 1fr) !important; }
                 }
             `}</style>
         </motion.div>

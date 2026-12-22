@@ -18,7 +18,8 @@ PRs #1–#11 were merged into `main` in order on 2026-12-22, and CI passed on th
 | PR #9 | `feat/scam-eval` | Scam-message evaluation and stronger rule-based verdict | Merged |
 | PR #10 | `feat/command-check` | Command Check: is a pasted command a ClickFix attack? | Merged |
 | PR #11 | `feat/workflow-audit` | Workflow Audit: GitHub Actions security checks | Merged |
-| — | `feat/secret-scanner` | Secret Scanner: find and revoke leaked credentials, in the browser | Local only, not pushed |
+| PR #18 | `feat/secret-scanner` | Secret Scanner: find and revoke leaked credentials, in the browser | Merged |
+| PR #19 | `feat/attack-ids` | Checked ATT&CK technique IDs; result panels fixed | Open |
 
 ## Roadmap status (from `SENTINEL_AI_INNOVATION_ROADMAP.md`)
 | Item | Status |
@@ -35,6 +36,7 @@ PRs #1–#11 were merged into `main` in order on 2026-12-22, and CI passed on th
 | Measure the rule-based text verdict on labelled messages | Done (`feat/scam-eval`): held-out recall 51% SMS / 50% email, 1.1% legitimate email flagged |
 | Command Check (ClickFix / fake-CAPTCHA paste-command checker) | Done (`feat/command-check`) |
 | Workflow Audit (GitHub Actions) | Done (`feat/workflow-audit`) |
+| Validate ATT&CK technique IDs from the AI | Done (`feat/attack-ids`) |
 | Secret Scanner (leaked keys and passwords) | Done (`feat/secret-scanner`); Git history not scanned |
 | STIX 2.1 export (D4) | Not started |
 | Connector interface (D5) | Not started |
@@ -42,6 +44,6 @@ PRs #1–#11 were merged into `main` in order on 2026-12-22, and CI passed on th
 | Persistence and auth for saved investigations | Not started; needs a decision (see Architecture) |
 
 ## Needs a decision from the owner
-- Push `feat/secret-scanner` and open a PR against `main`.
+- When Pillow 13.1.0 is released, update it and remove the CVE-2026-137940 exception from `.github/workflows/ci.yml`.
 - Confirm on Render that the site and backend were redeployed from `main`; this has not been checked.
 - Configure `VIRUSTOTAL_API_KEY`, `GOOGLE_SAFE_BROWSING_KEY` and `URLHAUS_AUTH_KEY` on Render. Without them, those sources show as "not configured".

@@ -55,6 +55,12 @@ Static checks on the YAML node tree, so every hit keeps its line number. Express
 
 The only analysis that runs in the browser, because the input is the secret itself: there is no endpoint, and findings carry offsets and a masked preview, never the value. Known formats run first, then private keys, JWTs, addresses, headers and SQL, then `name = value` pairs filtered by name, placeholder and entropy. The first match on a span wins. Unquoted values count only in configuration-style files. Each regex is bounded, and at most 2,000 findings are kept per file. Evaluation: `backend/eval/collect_creddata.py`, then `node eval/secretScan.eval.mjs dev|heldout` from `frontend/`.
 
+### ATT&CK techniques (`core/attack.py`)
+
+The AI names techniques in free text. Only IDs in `core/data/attack_techniques.json` (706 current, 161 retired, from the official v20.1 release) reach `mitre_techniques`, with MITRE's own name, tactics and link. Retired IDs follow MITRE's replacement; unknown IDs go to `mitre_rejected`. Nothing is listed for SAFE or rule-only results. To update: `eval/build_attack_ids.py`.
+
+Result panels read the response through `frontend/src/utils/reportView.js`, not directly, because the backend nests the AI's answer.
+
 ### Command Check (`core/cmdcheck.py`)
 
 Pure text analysis of a pasted command: normalise cosmetic obfuscation, decode up to six nested encoding layers, then match behaviours (download-and-run, system tools fetching code, hidden windows, disguised payloads, fake verification comments, tampering, persistence). Nothing is executed or fetched, and every URL returned is defanged. DANGEROUS needs a high-severity behaviour, download-and-run plus another risky sign, or a hidden window with a policy bypass or encoded payload; when the user says a page told them to run it, any medium sign is enough. Verdicts never say SAFE. Evaluation: `backend/eval/evaluate_cmdcheck.py`.

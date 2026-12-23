@@ -1,7 +1,7 @@
-// Command Center: the home page, told as one long scroll. A lock under a cloth and one place to paste
-// anything, the sources, the tools in folders, and what is being attacked now. Every number is a live answer.
+// Command Center: the home page. One lock is uncovered, taken apart into its layers (the tools), flown
+// through to the world outside (live reports), and shut again. Every number is a live answer.
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import RecentScans from "../../components/Evidence/RecentScans";
 import PageLink from "../../components/Shell/PageLink";
 import { useMotionReduced, useSystemReducedMotion } from "../../hooks/useMotionReduced";
@@ -11,13 +11,20 @@ import { FeedList, HotList, PatchNext, TypeBars } from "./Lists";
 import QuickCheck from "./QuickCheck";
 import WeekPlot from "./WeekPlot";
 import { useWatch } from "./useWatch";
-import Folders from "./Folders";
-import LiveLock from "./LiveLock";
+import Chapters from "./Chapters";
+import Rail from "./Rail";
 import Readouts from "./Readouts";
 import Sources from "./Sources";
+import { STILLS } from "./stills";
 import { usePointerLight } from "./usePointerLight";
-import { useScrollFeel } from "./useScrollFeel";
+import World from "./World";
+import { gsap, useGSAP } from "../../motion/clock";
+import { scrollPage } from "../../motion/scroll";
+import { useReveal } from "../../motion/useReveal";
 import "./home.css";
+import "./story.css";
+
+const drawable = () => { try { const g = document.createElement("canvas").getContext("webgl2"); g?.getExtension("WEBGL_lose_context")?.loseContext(); return Boolean(g); } catch { return false; } };
 
 function MotionSwitch() {
     const [off, toggle] = useReducedMotionPref();
@@ -35,20 +42,27 @@ function MotionSwitch() {
 export default function CommandCenter({ onNavigate }) {
     const page = useRef(null);
     const moving = !useMotionReduced();
+    const [able] = useState(drawable);
+    const [world, setWorld] = useState("building");
+    // live: the drawn scene. Otherwise the same story in still pictures.
+    const live = moving && able && world !== "failed";
     const { recent, feed, error, today, view, hot, next, target, chosen, setChosen, title, words } = useWatch();
-    useScrollFeel(page, moving);
     usePointerLight(page, moving);
+    useReveal(page, moving);
+    useGSAP(() => { if (moving) gsap.from(".d2-hero h1 i", { yPercent: 110, rotate: 4, duration: 1.1, ease: "power4.out", stagger: 0.09 }); }, { scope: page, dependencies: [moving], revertOnUpdate: true });
 
     const toCheck = () => {
-        window.scrollTo({ top: 0, behavior: moving ? "smooth" : "instant" });
+        scrollPage(0, { instant: !moving });
         page.current.querySelector(".quick textarea, .quick .ns-btn")?.focus({ preventScroll: true });
     };
 
     return (
-        <div ref={page} className="d2" data-moving={moving}>
-            <section className="d2-hero">
-                <div className="d2-glow" aria-hidden="true" />
-                <LiveLock moving={moving} />
+        <div ref={page} className="d2" data-moving={moving} data-live={live}>
+            {live && <World page={page} places={view.places} target={target} onState={setWorld} />}
+            <Rail moving={moving} />
+            <section id="top" tabIndex={-1} className="d2-hero" data-scene="hero">
+                {!live && <div className="d2-glow" aria-hidden="true" />}
+                <div className="d2-scene" data-state={live ? world : "failed"} aria-hidden="true">{!live && <img src={STILLS.hero} alt="" width="1200" height="1000" draggable="false" />}</div>
                 <h1>
                     <span><i>Look under </i></span>
                     <span><i>
@@ -72,29 +86,38 @@ export default function CommandCenter({ onNavigate }) {
                 </div>
             </section>
 
-            <section className="d2-sources" aria-labelledby="d2-sources">
-                <h2 id="d2-sources" className="d2-slide">Every answer shows its sources</h2>
-                <Sources recent={recent} feed={feed} error={error} onNavigate={onNavigate} />
-            </section>
+            <Chapters onNavigate={onNavigate} />
 
-            <Folders onNavigate={onNavigate} moving={moving} />
+            {live && <div className="d3-through" data-scene="through" aria-hidden="true" />}
 
-            <section className="d2-live" aria-labelledby="d2-live">
-                <h2 id="d2-live" className="d2-slide">What is happening out there</h2>
-                <div className="d2-tiles">
-                    <section className="d2-tile d2-lean" data-tile="hot" data-alarm={hot.length > 0}>
-                        <h3>{title}</h3>
-                        <p role="status">{words}</p>
-                        <HotList hot={hot} today={today} onNavigate={onNavigate} />
-                    </section>
-                    <section className="d2-tile d2-lean" data-tile="feed">
-                        <div className="d2-globe"><Globe places={view.places} target={target} fit /></div>
+            <section id="world" tabIndex={-1} className="d3-globe" data-scene="world" aria-labelledby="d3-world">
+                {!live && <div className="d2-globe"><Globe places={view.places} target={target} fit /></div>}
+                <div className="d3-hold">
+                    <div className="d3-text">
+                        <h2 id="d3-world" data-rise>What is happening out there</h2>
+                        {live && view.places.length > 0 && <p className="sr-only">Servers in the latest reports: {view.places.map((p) => `${p.count} in ${p.name}`).join(", ")}.</p>}
                         <div className="watch-feed">
                             <h3>Malware links just reported</h3>
                             <FeedList view={view} error={error} chosen={chosen} onChoose={setChosen} onNavigate={onNavigate} />
                         </div>
+                    </div>
+                </div>
+            </section>
+
+            <div className="d3-sheet" data-scene="lists">
+            <section id="lists" tabIndex={-1} className="d2-live" aria-labelledby="d2-live">
+                <h2 id="d2-live" data-rise>What to fix, and what you checked</h2>
+                <div className="d2-tiles" data-rows>
+                    <section className="d2-tile" data-tile="hot" data-alarm={hot.length > 0}>
+                        <h3>{title}</h3>
+                        <p role="status">{words}</p>
+                        <HotList hot={hot} today={today} onNavigate={onNavigate} />
                     </section>
-                    <section className="d2-tile d2-lean watch-week" data-tile="week">
+                    <section className="d2-tile" data-tile="recent">
+                        <h3>Recent investigations</h3>
+                        <RecentScans limit={5} onNavigate={onNavigate} />
+                    </section>
+                    <section className="d2-tile watch-week" data-tile="week">
                         <div className="watch-week-head">
                             <h3>The week’s critical and high flaws</h3>
                             <span>{recent.cves.length > 0 && `Each mark is one of ${recent.cves.length}, placed by publish time and CVSS score`}</span>
@@ -103,18 +126,14 @@ export default function CommandCenter({ onNavigate }) {
                             ? <WeekPlot cves={recent.cves} hot={hot} />
                             : <p className="ns-quiet">{recent.status === "loading" ? "Waiting for the database." : "Nothing to plot. CVE Pulse can still search by name or number."}</p>}
                     </section>
-                    <section className="d2-tile d2-lean" data-tile={view.types.length > 0 ? "recent" : "week"}>
-                        <h3>Recent investigations</h3>
-                        <RecentScans limit={5} onNavigate={onNavigate} />
-                    </section>
                     {view.types.length > 0 && (
-                        <section className="d2-tile d2-lean" data-tile="types">
+                        <section className="d2-tile" data-tile="types">
                             <h3>What the reports carry</h3>
                             <TypeBars view={view} />
                         </section>
                     )}
                     {next.length > 0 && (
-                        <section className="d2-tile d2-lean" data-tile="week">
+                        <section className="d2-tile" data-tile={view.types.length > 0 ? "recent" : "week"}>
                             <h3>Patch next</h3>
                             <PatchNext next={next} feeds={recent.feeds} onNavigate={onNavigate} />
                         </section>
@@ -122,11 +141,19 @@ export default function CommandCenter({ onNavigate }) {
                 </div>
             </section>
 
-            <section className="d2-end">
-                <div className="d2-rim" aria-hidden="true" />
-                <h2>Not sure about something?</h2>
-                <button type="button" className="ns-btn" onClick={toCheck}>Check it now</button>
-                <PageLink to="/workspace" onNavigate={onNavigate} className="ns-link">See all tools</PageLink>
+            <section id="sources" tabIndex={-1} className="d2-sources" aria-labelledby="d2-sources">
+                <h2 id="d2-sources" data-rise>Every answer shows its sources</h2>
+                <Sources recent={recent} feed={feed} error={error} onNavigate={onNavigate} />
+            </section>
+            </div>
+
+            <section className="d3-end" data-scene="end">
+                <img className="d3-still" src={STILLS.end} alt="" width="1200" height="1000" loading="lazy" decoding="async" draggable="false" />
+                <div className="d3-hold">
+                    <h2 data-rise>Not sure about something?</h2>
+                    <button type="button" className="ns-btn" onClick={toCheck}>Check it now</button>
+                    <PageLink to="/workspace" onNavigate={onNavigate} className="ns-link">See all tools</PageLink>
+                </div>
             </section>
         </div>
     );

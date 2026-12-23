@@ -3,6 +3,7 @@
 // is day right now. Land: Natural Earth 1:110m, public domain.
 
 import { useEffect, useRef } from "react";
+import { gsap } from "../../motion/clock";
 import LAND from "../../data/landDots.json";
 import { useMotionReduced } from "../../hooks/useMotionReduced";
 import { useSize } from "../../hooks/useSize";
@@ -131,15 +132,9 @@ export default function Globe({ places, target, fit = false }) {
             return undefined;
         }
         const turn = ((to[0] - from[0] + 540) % 360 + 360) % 360 - 180;
-        const start = performance.now();
-        let frame = requestAnimationFrame(function step(t) {
-            const k = Math.min(1, Math.max(0, (t - start) / 700));
-            const e = 1 - (1 - k) ** 3;
-            view.current = k === 1 ? to : [from[0] + turn * e, from[1] + (to[1] - from[1]) * e];
-            draw();
-            if (k < 1) frame = requestAnimationFrame(step);
-        });
-        return () => cancelAnimationFrame(frame);
+        const k = { v: 0 };
+        const move = gsap.to(k, { v: 1, duration: 0.8, onUpdate: () => { view.current = k.v === 1 ? to : [from[0] + turn * k.v, from[1] + (to[1] - from[1]) * k.v]; draw(); } });
+        return () => move.kill();
     }, [width, height, places, lon, lat, still, fit]);
 
     const words = places.length ? `Servers in the latest reports: ${places.map((p) => `${p.count} in ${p.name}`).join(", ")}.` : "No report locations to show.";

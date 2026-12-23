@@ -1,7 +1,8 @@
 // The head of a page. A verdict lights a lamp and one of the three slots in a steel
 // bar. Before that, the page's object stands in their place.
 
-import { useContext } from "react";
+import { useContext, useLayoutEffect, useRef } from "react";
+import { motion } from "../../motion/scroll";
 import Object3D from "../Object3D";
 import { PageObject } from "../Object3D/page";
 import { VERDICT } from "./verdicts";
@@ -13,8 +14,16 @@ export default function VerdictHead({ verdict = null, scale = true, title, child
     const own = useContext(PageObject);
     const object = verdict ? null : own;
     const v = VERDICT[verdict];
+    const head = useRef(null), words = typeof title === "string" ? title : null;
+    // On a new page the seam opens first; a verdict comes at once.
+    const fresh = useRef(true);
+    useLayoutEffect(() => {
+        const late = fresh.current ? 0.22 : 0;
+        fresh.current = false;
+        return words && motion.moves ? motion.moves.headIn(head.current, late) : undefined;
+    }, [words, verdict, object]);
     return (
-        <section className="s2-head" data-object={object ? "" : undefined} data-lit={v?.stop ? "" : undefined} style={v && { "--tone": v.tone }}>
+        <section ref={head} className="s2-head" data-object={object ? "" : undefined} data-lit={v?.stop ? "" : undefined} style={v && { "--tone": v.tone }}>
             {object && <div className="s2-object"><Object3D key={object} name={object} eager /></div>}
             {v && (
                 <div key={verdict} className="s2-lamp" aria-hidden="true">
@@ -22,7 +31,8 @@ export default function VerdictHead({ verdict = null, scale = true, title, child
                 </div>
             )}
             <div className="ns-head-words" aria-live="polite">
-                <h1>{title}</h1>
+                {/* A new title is a new element, so the split words of the old one are never reused. */}
+                <h1 key={words}>{title}</h1>
                 {children}
             </div>
             {scale && !object && (

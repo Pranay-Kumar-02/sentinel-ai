@@ -1,0 +1,148 @@
+/* The long story of the home page: one scene behind everything, and words that pass over it. */
+
+.d2 { isolation: isolate; }
+.d2 [tabindex="-1"]:focus { outline: 0; }
+
+/* ── The scene ───────────────────────────────────────────── */
+
+.d3-world { position: fixed; z-index: -1; inset: var(--edge) var(--edge) var(--strip); border-radius: 30px; overflow: clip;
+  /* The lamp is on before the scene is there. */
+  background: radial-gradient(46% 64% at 72% 44%, rgba(30, 82, 94, 0.34), transparent), linear-gradient(100deg, #07090a, #0a0d0f 70%); }
+.d3-world canvas { display: block; width: 100%; height: 100%; opacity: 0; }
+.d2:has(.d2-scene[data-state="live"]) .d3-world canvas { opacity: 1; transition: opacity 1.4s; }
+.d3-world::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--line); pointer-events: none; }
+
+/* The names of the places, tied to their needles. */
+.d3-names { position: absolute; inset: 0; opacity: 0; transition: opacity 0.5s; pointer-events: none; }
+.d3-world[data-scene-now="world"] .d3-names { opacity: 1; }
+.d3-names svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.d3-names path { fill: none; stroke: var(--red); stroke-width: 1.2; }
+.d3-names span { position: absolute; top: 0; left: 0; display: flex; align-items: baseline; gap: 7px; height: 24px; padding: 0 9px; border-radius: 7px; background: rgba(5, 7, 8, 0.82); color: var(--text-sub); font-size: 13px; line-height: 24px; white-space: nowrap; opacity: 0; transition: opacity 0.25s; }
+.d3-names b { color: var(--text); font-size: 15px; }
+
+/* ── Opening panel over the scene ────────────────────────── */
+
+.d2[data-live="true"] .d2-hero { background: none; box-shadow: none; }
+.d2[data-live="true"] .d2-foot { border-radius: 0 0 30px 30px; }
+.d2-scene img { -webkit-mask: radial-gradient(closest-side, #000 60%, transparent); mask: radial-gradient(closest-side, #000 60%, transparent); }
+
+/* ── Chapters ────────────────────────────────────────────── */
+
+.d3-tools, .d3-globe, .d3-end { padding: 0 var(--edge); }
+.d3-still { position: absolute; z-index: -1; pointer-events: none; object-fit: contain; -webkit-mask: radial-gradient(closest-side, #000 55%, transparent); mask: radial-gradient(closest-side, #000 55%, transparent); }
+.d2[data-live="true"] .d3-still { display: none; }
+
+.d3-opening { height: 210svh; }
+.d3-opening .d3-hold { justify-content: flex-end; align-items: center; padding-bottom: calc(var(--strip) + 7vh); text-align: center; }
+.d3-opening h2 { font-size: clamp(54px, 10.4vw, 190px); letter-spacing: -0.062em; line-height: 0.9; }
+.d3-opening p { margin: 18px 0 0; color: var(--text-sub); font-size: clamp(16px, 1.3vw, 20px); }
+.d3-hold { position: sticky; top: 0; display: flex; flex-direction: column; height: 100svh; }
+
+.d3-chapter { position: relative; height: 165svh; }
+.d3-chapter .d3-hold { justify-content: center; padding: calc(var(--bar) + 8px) 44px calc(var(--strip) + 8px); }
+.d3-chapter:is([data-scene="recon"], [data-scene="records"]) .d3-hold { align-items: flex-end; }
+.d3-text { position: relative; width: min(560px, 42vw); }
+/* A little shade behind the words, whatever passes there. */
+.d2[data-live="true"] :is(.d3-chapter, .d3-globe) .d3-hold { --at: 21%; background: radial-gradient(38% 56% at var(--at) 52%, rgba(5, 6, 7, 0.84) 30%, transparent); }
+.d2[data-live="true"] :is([data-scene="recon"], [data-scene="records"], .d3-globe) .d3-hold { --at: 80%; }
+.d3-chapter h3 { font-size: clamp(52px, min(7vw, 12vh), 128px); font-weight: 420; letter-spacing: -0.06em; line-height: 0.94; }
+.d3-say { max-width: 24em; margin: 14px 0 clamp(16px, 3.4vh, 34px); color: var(--text-sub); font-size: clamp(16px, 1.25vw, 19px); text-wrap: balance; }
+
+/* One hairline per tool. The open one shows its object and its words. */
+.d3-rows li { border-top: 1px solid rgba(200, 225, 235, 0.16); }
+.d3-rows li:last-child { border-bottom: 1px solid rgba(200, 225, 235, 0.16); }
+.d3-row { position: relative; display: grid; grid-template-columns: 0 minmax(0, 1fr) auto; align-items: center; column-gap: 0; padding: clamp(9px, 1.35vh, 14px) 0; text-decoration: none; transition: grid-template-columns 0.5s var(--out), column-gap 0.5s var(--out); }
+.d3-row::before { content: ""; position: absolute; top: -1px; left: 0; width: 100%; height: 1px; background: linear-gradient(90deg, var(--ice), rgba(155, 231, 241, 0.15)); transform: scaleX(0); transform-origin: 0 50%; transition: transform 0.6s var(--out); }
+.d3-row img { grid-row: 1 / 3; width: 92px; height: 92px; margin: -10px 0; opacity: 0; transform: scale(0.6) rotate(-14deg); transition: opacity 0.3s, transform 0.55s var(--out); object-fit: contain; }
+.d3-row b { font: 460 clamp(19px, 1.6vw, 25px)/1.15 var(--font-display); letter-spacing: -0.03em; }
+.d3-row small { color: var(--text-sub); font-size: 13px; text-align: right; }
+.d3-more { grid-column: 2 / 4; display: grid; grid-template-rows: 0fr; color: var(--text-sub); font-size: 15px; line-height: 1.42; transition: grid-template-rows 0.5s var(--out); }
+.d3-more > span { overflow: hidden; min-height: 0; }
+.d3-row:focus-visible { outline-offset: 3px; border-radius: 6px; }
+
+@media (min-width: 1001px) {
+  .d3-rows li:not([data-open="true"]) img { height: 0; margin: 0; }
+  li[data-open="true"] > .d3-row { grid-template-columns: 92px minmax(0, 1fr) auto; column-gap: 18px; }
+  li[data-open="true"] > .d3-row::before { transform: none; }
+  li[data-open="true"] > .d3-row img { opacity: 1; transform: none; }
+  li[data-open="true"] > .d3-row .d3-more { grid-template-rows: 1fr; }
+  .d3-more > span { padding-top: 0; }
+  li[data-open="true"] .d3-more > span { padding-top: 5px; }
+  .d2:not([data-live="true"]) .d3-chapter .d3-still { top: 0; right: 0; width: 56%; height: 100%; }
+  .d2:not([data-live="true"]) .d3-chapter:is([data-scene="recon"], [data-scene="records"]) .d3-still { right: auto; left: 0; }
+}
+
+/* ── Through the lock, and the world behind it ───────────── */
+
+.d3-through { height: 190svh; }
+.d3-globe { position: relative; height: 150svh; }
+.d3-globe .d3-hold { justify-content: center; align-items: flex-end; padding: calc(var(--bar) + 8px) 44px calc(var(--strip) + 8px); }
+.d3-globe .d3-text { width: min(500px, 38vw); }
+.d3-globe h2 { font-size: clamp(38px, 4.7vw, 84px); }
+.d3-globe .watch-feed { margin-top: clamp(16px, 3vh, 32px); }
+.d3-globe .d2-globe { position: absolute; inset: 60px 46% 0 var(--edge); }
+.d2:not([data-live="true"]) :is(.d3-globe, .d3-chapter, .d3-end) { height: auto; min-height: 100svh; }
+.d2:not([data-live="true"]) :is(.d3-globe, .d3-chapter, .d3-end) .d3-hold { position: relative; height: auto; min-height: 100svh; }
+.d2:not([data-live="true"]) .d3-opening { height: auto; }
+.d2:not([data-live="true"]) .d3-opening .d3-hold { position: static; height: auto; padding: 16vh 0 4vh; }
+
+/* ── What covers the scene again ─────────────────────────── */
+
+.d3-sheet { position: relative; padding-bottom: clamp(70px, 11vh, 130px); border-radius: 34px 34px 0 0; background: var(--bg); box-shadow: 0 -1px 0 rgba(200, 225, 235, 0.14), 0 -50px 90px -20px rgba(0, 0, 0, 0.7); }
+.d2[data-live="true"] .d3-sheet { border-radius: 34px; box-shadow: 0 -1px 0 rgba(200, 225, 235, 0.14), 0 0 90px 10px rgba(0, 0, 0, 0.7); }
+.d3-sheet .d2-live { padding-top: clamp(80px, 12vh, 150px); }
+
+.d3-end { position: relative; height: 190svh; }
+.d3-end .d3-hold { align-items: center; justify-content: flex-end; gap: 20px; padding: 0 20px calc(var(--strip) + 6vh); text-align: center; }
+.d3-end .ns-btn { min-height: 54px; padding: 0 30px; font-size: 16px; }
+.d3-end .ns-link { color: var(--text); }
+.d3-end .d3-still { top: 0; left: 50%; width: auto; max-width: 100%; height: 72%; transform: translateX(-50%); }
+
+/* ── The parts of the page as links ──────────────────────── */
+
+.d3-rail { position: fixed; z-index: 5; top: 50%; right: calc(var(--edge) + 4px); display: grid; transform: translateY(-50%); }
+.d3-rail a { position: relative; display: grid; align-items: center; justify-items: end; width: 24px; height: 26px; text-decoration: none; }
+.d3-rail a::after { content: ""; width: 10px; height: 1.5px; margin-right: 6px; background: var(--control); transition: width 0.35s var(--out), background 0.2s; }
+.d3-rail a:hover::after, .d3-rail a:focus-visible::after { width: 16px; background: var(--text); }
+.d3-rail a[aria-current]::after { width: 18px; background: var(--ice); box-shadow: 0 0 10px rgba(155, 231, 241, 0.6); }
+.d3-rail span { position: absolute; right: 30px; padding: 5px 11px; border-radius: 99px; background: rgba(7, 9, 10, 0.92); box-shadow: inset 0 0 0 1px var(--lit-line); font-size: 13px; white-space: nowrap; opacity: 0; transform: translateX(6px); transition: opacity 0.2s, transform 0.3s var(--out); pointer-events: none; }
+.d3-rail a:is(:hover, :focus-visible) span { opacity: 1; transform: none; }
+
+/* ── Low windows: the words are never cut ────────────────── */
+
+@media (min-width: 1001px) and (max-height: 700px) {
+  .d3-chapter, .d3-globe { height: auto; min-height: 165svh; }
+  .d3-chapter .d3-hold, .d3-globe .d3-hold { position: relative; height: auto; min-height: 100svh; }
+}
+
+/* ── Smaller screens: the object above, the words on a sheet  */
+
+@media (max-width: 1000px) {
+  .d3-world { inset: var(--bar) var(--edge) calc(var(--strip) + 4px); border-radius: 26px; background: radial-gradient(90% 44% at 50% 26%, rgba(30, 82, 94, 0.34), transparent), #07090a; }
+  .d3-rail { display: none; }
+  .d2[data-live="true"] .d2-scene { height: min(84vw, 520px, 44svh); }
+  .d2[data-live="true"] .d2-hero h1, .d2[data-live="true"] .d2-start { text-shadow: 0 0 24px #050607; }
+  .d3-opening { height: 170svh; }
+  .d3-opening .d3-hold { padding-bottom: calc(var(--strip) + 8vh); }
+  .d3-opening h2 { font-size: 15.5vw; }
+  .d3-opening p { max-width: 20em; text-wrap: balance; }
+  .d3-chapter, .d3-globe { height: auto; padding-bottom: 34svh; }
+  .d3-chapter .d3-hold, .d3-globe .d3-hold { position: relative; display: block; height: auto; padding: 56svh 0 0; }
+  .d3-text, .d3-globe .d3-text { width: auto; padding: 26px 20px 12px; border-radius: 26px; background: linear-gradient(170deg, rgba(17, 23, 26, 0.94), rgba(6, 8, 9, 0.96)); box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 rgba(200, 225, 235, 0.16); }
+  .d2[data-live="true"] :is(.d3-chapter, .d3-globe) .d3-hold { background: none; }
+  .d3-chapter h3 { font-size: clamp(46px, 14vw, 104px); }
+  .d3-globe h2 { font-size: clamp(34px, 10vw, 72px); }
+  .d3-row { grid-template-columns: 64px minmax(0, 1fr); column-gap: 14px; padding: 12px 0; }
+  .d3-row img { grid-row: 1 / 4; width: 64px; height: 64px; margin: 0; opacity: 1; transform: none; }
+  .d3-row small { grid-row: 3; grid-column: 2; text-align: left; }
+  .d3-more { grid-column: 2; grid-template-rows: 1fr; padding: 3px 0 5px; }
+  .d3-rows li:last-child { border-bottom: 0; }
+  .d3-through { height: 150svh; }
+  .d3-end { height: 160svh; }
+  .d3-sheet { border-radius: 28px 28px 0 0; }
+  .d2:not([data-live="true"]) :is(.d3-chapter, .d3-globe) { min-height: 0; padding-bottom: 20px; }
+  .d2:not([data-live="true"]) :is(.d3-chapter, .d3-globe) .d3-hold { min-height: 0; padding-top: min(80vw, 480px); }
+  .d2:not([data-live="true"]) .d3-chapter .d3-still { inset: 0 0 auto; width: 100%; height: min(80vw, 480px); }
+  .d3-globe .d2-globe { inset: 0 var(--edge) auto; height: min(80vw, 480px); min-height: 0; }
+}
+@media print { .d3-world, .d3-through, .d3-rail { display: none; } .d3-opening, .d3-chapter, .d3-globe, .d3-end, .d3-hold { height: auto !important; position: static !important; } }

@@ -132,11 +132,9 @@ export default function LiveStatus() {
                                 <MetricValue value={m.value} color={m.color} />
                             )}
                             <span style={{
-                                fontSize: "0.58rem",
+                                fontSize: "0.78rem",
                                 color: colors.textMuted,
                                 fontFamily: "var(--font-mono)",
-                                letterSpacing: "0.08em",
-                                textTransform: "uppercase",
                                 lineHeight: 1,
                             }}>
                                 {m.label}

@@ -243,8 +243,8 @@ export const STORAGE_KEYS = {
     ONBOARDED: "sentinel_onboarded",
     SAVED_CASES: "sentinel_saved_cases",
     FEED_PAUSED: "sentinel_feed_paused",
-    GRID_VISIBLE: "sentinel_grid_visible",
-    PARTICLES_ON: "sentinel_particles_on",
+    GRID_VISIBLE: "sentinel_background_grid",
+    PARTICLES_ON: "sentinel_background_effects",
     REDUCED_MOTION: "sentinel_reduced_motion",
 };
 
@@ -298,12 +298,12 @@ export function useOnboarded() {
 
 /** Particle system enabled */
 export function useParticlesEnabled() {
-    return useLocalStorageToggle(STORAGE_KEYS.PARTICLES_ON, true);
+    return useLocalStorageToggle(STORAGE_KEYS.PARTICLES_ON, false);
 }
 
 /** Background grid visible */
 export function useGridVisible() {
-    return useLocalStorageToggle(STORAGE_KEYS.GRID_VISIBLE, true);
+    return useLocalStorageToggle(STORAGE_KEYS.GRID_VISIBLE, false);
 }
 
 /** Reduce Motion setting. Components should read useMotionReduced(), which adds the system setting. */

@@ -4,6 +4,7 @@
 // Blurs in from nothing, confidence fills, risk orb appears.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import Glyph from "../../components/Common/Glyph";
 import { motion } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 import { normalizeVerdict } from "../../utils/riskCalculator";
@@ -46,11 +47,11 @@ export default function VerdictBanner({ result, riskScore = null, style = {} }) 
             style={{
                 background: verdictStyle.bg,
                 border: `1px solid ${verdictStyle.border}`,
-                borderRadius: 20,
+                borderRadius: 10,
                 padding: "28px 32px",
                 position: "relative",
                 overflow: "hidden",
-                boxShadow: `0 0 60px ${verdictStyle.glow}`,
+                boxShadow: "none",
                 ...style,
             }}
         >
@@ -72,20 +73,20 @@ export default function VerdictBanner({ result, riskScore = null, style = {} }) 
                 <div style={{ flex: 1, minWidth: 200 }}>
                     {/* Label */}
                     <motion.div
-                        initial={{ opacity: 0, letterSpacing: "0.3em", y: 10 }}
-                        animate={{ opacity: 1, letterSpacing: "0.08em", y: 0 }}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
                         style={{
                             fontFamily: "var(--font-accent)",
                             fontSize: "clamp(1.8rem, 5vw, 3rem)",
-                            fontWeight: 900,
+                            fontWeight: 600,
                             color: verdictStyle.color,
                             lineHeight: 1,
                             marginBottom: 8,
-                            textShadow: `0 0 40px ${verdictStyle.glow}`,
+                            textShadow: "none",
                         }}
                     >
-                        {meta.icon} {meta.label}
+                        <Glyph e={meta.icon} /> {meta.label}
                     </motion.div>
 
                     {/* Sentence */}
@@ -118,16 +119,14 @@ export default function VerdictBanner({ result, riskScore = null, style = {} }) 
                                 marginBottom: 6,
                             }}>
                                 <span style={{
-                                    fontSize: "0.72rem",
+                                    fontSize: "0.78rem",
                                     color: colors.textMuted,
                                     fontFamily: "var(--font-mono)",
-                                    textTransform: "uppercase",
-                                    letterSpacing: "0.08em",
                                 }}>
                                     Risk Score
                                 </span>
                                 <span style={{
-                                    fontSize: "0.72rem",
+                                    fontSize: "0.78rem",
                                     color: verdictStyle.color,
                                     fontFamily: "var(--font-accent)",
                                     fontWeight: 700,
@@ -137,7 +136,7 @@ export default function VerdictBanner({ result, riskScore = null, style = {} }) 
                             </div>
                             <div style={{
                                 height: 6,
-                                borderRadius: 999,
+                                borderRadius: 4,
                                 background: colors.bgSurface,
                                 overflow: "hidden",
                             }}>
@@ -147,9 +146,9 @@ export default function VerdictBanner({ result, riskScore = null, style = {} }) 
                                     transition={{ duration: 1.4, ease: [0.34, 1.56, 0.64, 1], delay: 0.5 }}
                                     style={{
                                         height: "100%",
-                                        borderRadius: 999,
+                                        borderRadius: 4,
                                         background: verdictStyle.color,
-                                        boxShadow: `0 0 8px ${verdictStyle.glow}`,
+                                        boxShadow: "none",
                                     }}
                                 />
                             </div>
@@ -199,7 +198,7 @@ export default function VerdictBanner({ result, riskScore = null, style = {} }) 
                     {confidence !== null ? (
                         <ConfidenceRing confidence={confidence} size={80} />
                     ) : (
-                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.66rem", color: colors.textMuted, textAlign: "center", maxWidth: 110 }}>
+                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted, textAlign: "center", maxWidth: 110 }}>
                             Rule-based verdict
                         </span>
                     )}

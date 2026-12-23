@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // SENTINEL AI — THEME SYSTEM
-// 8 complete themes, all following the Godmode Design System spec
+// Nine themes. refine.js gives all of them the same flat, readable token set.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { cyber } from "./cyber";
@@ -12,6 +12,7 @@ import { arctic } from "./arctic";
 import { aurora } from "./aurora";
 import { enterprise } from "./enterprise";
 import { phantom } from "./phantom";
+import { refineTheme } from "./refine";
 
 // ── Named exports (direct access) ────────────────────────────────────────────
 export { cyber, nebula, midnight, matrix, emergency, arctic, aurora, enterprise, phantom };
@@ -27,13 +28,13 @@ export const THEMES = [
     aurora,
     enterprise,
     phantom,
-];
+].map(refineTheme);
 
 // ── Theme Map (keyed by id for O(1) lookup) ───────────────────────────────────
 export const THEME_MAP = Object.fromEntries(THEMES.map((t) => [t.id, t]));
 
 // ── Default theme ─────────────────────────────────────────────────────────────
-export const DEFAULT_THEME = cyber;
+export const DEFAULT_THEME = THEME_MAP.cyber;
 
 // ── Resolve a theme by id, with safe fallback ─────────────────────────────────
 export function getTheme(id) {
@@ -84,6 +85,22 @@ export function applyThemeToDom(theme) {
         "--accent-glow": theme.accentGlow,
         "--accent-soft": theme.accentSoft,
         "--accent-primary": theme.accentPrimary,
+        "--on-accent": theme.onAccent,
+        "--control": theme.control,
+
+        // The lit surface that holds evidence, and the globe
+        "--lit": theme.lit,
+        "--lit-line": theme.litLine,
+        "--on-lit": theme.onLit,
+        "--on-lit-sub": theme.onLitSub,
+        "--globe-0": theme.globe[0],
+        "--globe-1": theme.globe[1],
+        "--globe-2": theme.globe[2],
+        "--globe-3": theme.globe[3],
+        "--land-0": theme.land[0],
+        "--land-1": theme.land[1],
+        "--land-2": theme.land[2],
+        "--map": theme.map,
 
         // Semantic
         "--purple": theme.purple,
@@ -188,6 +205,8 @@ export function applyThemeToDom(theme) {
     for (const [prop, value] of Object.entries(vars)) {
         root.style.setProperty(prop, String(value));
     }
+
+    root.dataset.theme = theme.id;
 
     // Light theme toggle for Tailwind dark-mode utilities
     if (theme.isLight) {

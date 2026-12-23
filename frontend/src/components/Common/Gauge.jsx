@@ -44,14 +44,6 @@ export default function Gauge({
 
     const gaugeColor = color ?? scoreToColor(value);
 
-    // Glow color from value
-    const glowMap = {
-        "var(--red)": colors.redGlow,
-        "var(--orange)": colors.orangeGlow,
-        "var(--amber)": colors.amberGlow,
-        "var(--green)": colors.greenGlow,
-    };
-    const glowColor = glowMap[gaugeColor] ?? colors.accentGlow;
 
     return (
         <div
@@ -100,7 +92,7 @@ export default function Gauge({
                             delay: animDelay,
                         }}
                         style={{
-                            filter: `drop-shadow(0 0 6px ${glowColor})`,
+                            filter: `drop-shadow()`,
                         }}
                     />
                 </svg>
@@ -132,10 +124,8 @@ export default function Gauge({
                         </motion.span>
                         <span style={{
                             fontFamily: "var(--font-mono)",
-                            fontSize: "0.55rem",
+                            fontSize: "0.78rem",
                             color: colors.textMuted,
-                            textTransform: "uppercase",
-                            letterSpacing: "0.08em",
                         }}>
                             /100
                         </span>
@@ -157,7 +147,7 @@ export default function Gauge({
                     {sublabel && (
                         <div style={{
                             fontFamily: "var(--font-mono)",
-                            fontSize: "0.65rem",
+                            fontSize: "0.78rem",
                             color: colors.textMuted,
                             marginTop: 2,
                         }}>

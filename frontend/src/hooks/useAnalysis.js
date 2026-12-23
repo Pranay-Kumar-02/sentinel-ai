@@ -8,6 +8,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useState, useCallback, useRef } from "react";
+import { noteScan } from "../utils/sources";
 import { useScanHistory } from "./useLocalStorage";
 
 // ── API base ──────────────────────────────────────────────────────────────────
@@ -23,8 +24,11 @@ export const SCAN_TYPES = {
     SCREENSHOT: "screenshot",
     QR: "qr",
     PDF: "pdf",
+    DOCX: "docx",
     DOMAIN: "domain",
 };
+
+export const FILE_TYPES = [SCAN_TYPES.SCREENSHOT, SCAN_TYPES.QR, SCAN_TYPES.PDF, SCAN_TYPES.DOCX];
 
 // ── Analysis states ───────────────────────────────────────────────────────────
 
@@ -46,69 +50,23 @@ function makeLog(text, type = "info") {
     };
 }
 
-// ── Log sequences per scan type ───────────────────────────────────────────────
-
-const LOG_SEQUENCES = {
-    [SCAN_TYPES.MESSAGE]: [
-        { text: "Initializing Sentinel AI engine...", type: "info", delay: 0 },
-        { text: "Extracting URLs, emails, phone numbers...", type: "info", delay: 400 },
-        { text: "Scanning for urgency language patterns...", type: "info", delay: 800 },
-        { text: "Checking brand impersonation signatures...", type: "info", delay: 1200 },
-        { text: "Routing to LLM reasoning engine...", type: "info", delay: 1600 },
-        { text: "Mapping to MITRE ATT&CK framework...", type: "info", delay: 2200 },
-        { text: "Running OSINT correlation...", type: "info", delay: 2800 },
-        { text: "Generating threat verdict...", type: "info", delay: 3400 },
-    ],
-    [SCAN_TYPES.URL]: [
-        { text: "Initializing OSINT engine...", type: "info", delay: 0 },
-        { text: "Querying VirusTotal (70+ AV engines)...", type: "info", delay: 300 },
-        { text: "Checking Google Safe Browsing...", type: "info", delay: 700 },
-        { text: "Resolving IP geolocation...", type: "info", delay: 1100 },
-        { text: "Running WHOIS/RDAP lookup...", type: "info", delay: 1500 },
-        { text: "Detecting typosquatting patterns...", type: "info", delay: 1900 },
-        { text: "Calculating domain age risk...", type: "info", delay: 2300 },
-        { text: "Correlating LLM + OSINT signals...", type: "info", delay: 2800 },
-        { text: "Generating master verdict...", type: "info", delay: 3300 },
-    ],
-    [SCAN_TYPES.EMAIL]: [
-        { text: "Parsing email headers...", type: "info", delay: 0 },
-        { text: "Tracing mail server hop chain...", type: "info", delay: 400 },
-        { text: "Validating SPF record...", type: "info", delay: 800 },
-        { text: "Checking DKIM signature...", type: "info", delay: 1100 },
-        { text: "Verifying DMARC policy...", type: "info", delay: 1400 },
-        { text: "Scanning for BEC patterns...", type: "info", delay: 1800 },
-        { text: "Checking reply-to mismatch...", type: "info", delay: 2200 },
-        { text: "Geolocating originating mail server...", type: "info", delay: 2600 },
-        { text: "Running LLM body analysis...", type: "info", delay: 3000 },
-    ],
-    [SCAN_TYPES.SCREENSHOT]: [
-        { text: "Loading Tesseract OCR engine...", type: "info", delay: 0 },
-        { text: "Extracting text from screenshot...", type: "info", delay: 600 },
-        { text: "Identifying URLs and contact info...", type: "info", delay: 1200 },
-        { text: "Analyzing visual brand impersonation...", type: "info", delay: 1800 },
-        { text: "Routing extracted content to LLM...", type: "info", delay: 2400 },
-        { text: "Running OSINT on detected URLs...", type: "info", delay: 3000 },
-        { text: "Generating forensics report...", type: "info", delay: 3600 },
-    ],
-    [SCAN_TYPES.PDF]: [
-        { text: "Opening PDF with PyMuPDF...", type: "info", delay: 0 },
-        { text: "Extracting text content...", type: "info", delay: 400 },
-        { text: "Scanning embedded hyperlinks...", type: "info", delay: 800 },
-        { text: "Checking metadata and author info...", type: "info", delay: 1200 },
-        { text: "Detecting JavaScript payloads...", type: "info", delay: 1600 },
-        { text: "Running LLM content analysis...", type: "info", delay: 2100 },
-        { text: "Correlating OSINT on found URLs...", type: "info", delay: 2700 },
-        { text: "Generating PDF intelligence report...", type: "info", delay: 3200 },
-    ],
-    [SCAN_TYPES.QR]: [
-        { text: "Decoding QR code with pyzbar...", type: "info", delay: 0 },
-        { text: "Extracting destination URL...", type: "info", delay: 500 },
-        { text: "Checking for URL shorteners...", type: "info", delay: 900 },
-        { text: "Running full OSINT scan on URL...", type: "info", delay: 1300 },
-        { text: "Querying VirusTotal...", type: "info", delay: 1800 },
-        { text: "Generating QR threat verdict...", type: "info", delay: 2400 },
-    ],
+// What each scan type asks the server for. Shown while waiting.
+const ROUTE = {
+    [SCAN_TYPES.SCREENSHOT]: "file check",
+    [SCAN_TYPES.PDF]: "file check",
+    [SCAN_TYPES.DOCX]: "file check",
+    [SCAN_TYPES.QR]: "file check",
+    [SCAN_TYPES.EMAIL]: "email header check",
+    [SCAN_TYPES.URL]: "public records check",
+    [SCAN_TYPES.DOMAIN]: "public records check",
 };
+
+/** The server's own reason, such as "Unsupported file type", when it gives one. */
+async function refusal(res) {
+    const body = await res.json().catch(() => null);
+    const reason = typeof body?.detail === "string" ? body.detail.replace(/\.$/, "") : null;
+    return new Error(reason ?? `The server answered with error ${res.status}`);
+}
 
 // ── Main Hook ─────────────────────────────────────────────────────────────────
 
@@ -122,47 +80,25 @@ const LOG_SEQUENCES = {
  *   isError:        boolean
  *   error:          string|null
  *   logs:           object[]
- *   progress:       number   0–100
+ *   startedAt:      number|null   when the scan was sent
  *   scanType:       string
  *   input:          string
  *   reset:          () => void
  *   cancelScan:     () => void
  * }}
  */
-export function useAnalysis() {
+export function useAnalysis(firstType = SCAN_TYPES.MESSAGE) {
     const [state, setState] = useState(ANALYSIS_STATE.IDLE);
     const [result, setResult] = useState(null);
     const [error, setError] = useState(null);
     const [logs, setLogs] = useState([]);
-    const [progress, setProgress] = useState(0);
-    const [scanType, setScanType] = useState(SCAN_TYPES.MESSAGE);
+    const [startedAt, setStartedAt] = useState(null);
+    const [scanType, setScanType] = useState(firstType);
     const [input, setInput] = useState("");
 
     const abortRef = useRef(null);
-    const logTimersRef = useRef([]);
 
     const { addScan } = useScanHistory();
-
-    // ── Clear scheduled log timers ──────────────────────────────
-    const clearLogTimers = useCallback(() => {
-        logTimersRef.current.forEach(clearTimeout);
-        logTimersRef.current = [];
-    }, []);
-
-    // ── Schedule terminal log sequence ──────────────────────────
-    const scheduleLogs = useCallback((type) => {
-        const sequence = LOG_SEQUENCES[type] ?? LOG_SEQUENCES[SCAN_TYPES.MESSAGE];
-        clearLogTimers();
-
-        sequence.forEach(({ text, type: logType, delay }) => {
-            const t = setTimeout(() => {
-                setLogs((prev) => [...prev, makeLog(text, logType)]);
-                // Progress advances through log steps
-                setProgress(Math.round(((delay + 500) / 4000) * 85));
-            }, delay);
-            logTimersRef.current.push(t);
-        });
-    }, [clearLogTimers]);
 
     // ── Add a single log line ───────────────────────────────────
     const addLog = useCallback((text, type = "info") => {
@@ -184,16 +120,17 @@ export function useAnalysis() {
             setResult(null);
             setError(null);
             setLogs([]);
-            setProgress(0);
 
-            // Start terminal log sequence
-            scheduleLogs(type);
+            // The log holds only things that happened: sent, answered, failed.
+            const sentAt = Date.now();
+            setStartedAt(sentAt);
+            addLog(`Sent to the server for a ${ROUTE[type] ?? "full message check"}. Waiting for the answer.`);
 
             try {
                 let data;
 
                 // ── File-based scans ────────────────────────────
-                if (type === SCAN_TYPES.SCREENSHOT || type === SCAN_TYPES.PDF || type === SCAN_TYPES.QR) {
+                if (FILE_TYPES.includes(type)) {
                     const form = new FormData();
                     form.append("file", inputData);
                     form.append("scan_type", type);
@@ -204,7 +141,7 @@ export function useAnalysis() {
                         signal: abortRef.current.signal,
                     });
 
-                    if (!res.ok) throw new Error(`Server error: ${res.status}`);
+                    if (!res.ok) throw await refusal(res);
                     data = await res.json();
 
                 } else if (type === SCAN_TYPES.EMAIL) {
@@ -216,7 +153,7 @@ export function useAnalysis() {
                         signal: abortRef.current.signal,
                     });
 
-                    if (!res.ok) throw new Error(`Server error: ${res.status}`);
+                    if (!res.ok) throw await refusal(res);
                     data = await res.json();
 
                 } else if (type === SCAN_TYPES.DOMAIN || type === SCAN_TYPES.URL) {
@@ -228,7 +165,7 @@ export function useAnalysis() {
                         signal: abortRef.current.signal,
                     });
 
-                    if (!res.ok) throw new Error(`Server error: ${res.status}`);
+                    if (!res.ok) throw await refusal(res);
                     data = await res.json();
 
                 } else {
@@ -248,7 +185,7 @@ export function useAnalysis() {
                             body: JSON.stringify({ text: inputData }),
                             signal: abortRef.current.signal,
                         });
-                        if (!fallback.ok) throw new Error(`Server error: ${fallback.status}`);
+                        if (!fallback.ok) throw await refusal(fallback);
                         data = await fallback.json();
                     } else {
                         data = await res.json();
@@ -256,10 +193,8 @@ export function useAnalysis() {
                 }
 
                 // ── Success ─────────────────────────────────────
-                clearLogTimers();
-                setProgress(100);
 
-                const verdict = data?.master_verdict ?? data?.verdict ?? data?.llm_analysis?.verdict ?? "UNKNOWN";
+                const verdict = data?.master_verdict ?? data?.overall_verdict ?? data?.verdict ?? data?.llm_analysis?.verdict ?? "UNKNOWN";
                 const confidence = data?.summary?.confidence
                     ?? data?.llm_analysis?.summary?.confidence
                     ?? data?.ai_analysis?.confidence
@@ -267,8 +202,8 @@ export function useAnalysis() {
                     ?? data?.confidence
                     ?? 0;
 
-                addLog(`Analysis complete — Verdict: ${verdict}`, "success");
-                addLog(`Confidence: ${confidence}%`, "data");
+                addLog(`Answered after ${((Date.now() - sentAt) / 1000).toFixed(1)} s. Verdict: ${verdict}`, "success");
+                noteScan(data);
 
                 setResult(data);
                 setState(ANALYSIS_STATE.SUCCESS);
@@ -300,12 +235,11 @@ export function useAnalysis() {
             } catch (err) {
                 if (err.name === "AbortError") return; // cancelled — silent
 
-                clearLogTimers();
-                const msg = err.message ?? "Analysis failed. Check if the backend is running.";
+                // Browsers word a lost connection differently; say it once, plainly.
+                const msg = err instanceof TypeError ? "The Sentinel server could not be reached" : err.message ?? "The check failed";
                 addLog(msg, "error");
                 setError(msg);
                 setState(ANALYSIS_STATE.ERROR);
-                setProgress(0);
 
                 // Instant real-time signal for a genuine scan failure —
                 // distinct from a threat being found: this means the scan
@@ -316,29 +250,25 @@ export function useAnalysis() {
                 }));
             }
         },
-        [scheduleLogs, clearLogTimers, addLog, addScan]
+        [addLog, addScan]
     );
 
     // ── Cancel in-flight scan ───────────────────────────────────
     const cancelScan = useCallback(() => {
         if (abortRef.current) abortRef.current.abort();
-        clearLogTimers();
         setState(ANALYSIS_STATE.IDLE);
-        setProgress(0);
         addLog("Scan cancelled by user.", "warn");
-    }, [clearLogTimers, addLog]);
+    }, [addLog]);
 
     // ── Reset everything ────────────────────────────────────────
     const reset = useCallback(() => {
         if (abortRef.current) abortRef.current.abort();
-        clearLogTimers();
         setState(ANALYSIS_STATE.IDLE);
         setResult(null);
         setError(null);
         setLogs([]);
-        setProgress(0);
         setInput("");
-    }, [clearLogTimers]);
+    }, []);
 
     return {
         // Core
@@ -351,9 +281,9 @@ export function useAnalysis() {
         isIdle: state === ANALYSIS_STATE.IDLE,
         error,
 
-        // Terminal
+        // What has happened so far, and when the scan was sent
         logs,
-        progress,
+        startedAt,
 
         // Scan meta
         scanType,

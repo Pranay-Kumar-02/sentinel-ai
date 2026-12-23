@@ -4,9 +4,11 @@
 // (CISA KEV, FIRST EPSS, CISA SSVC) rather than CVSS alone. Free, no API key.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import Glyph from "../../components/Common/Glyph";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
+import { useHandoff } from "../../utils/handoff";
 import { markCheckUsed } from "../../utils/scoreEngine";
 import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
 import { BASE_URL } from "../../utils/api";
@@ -73,11 +75,11 @@ function CVECard({ cve, index, colors }) {
             style={{
                 background: colors.bgCard,
                 border: `1px solid ${expanded ? color + "40" : colors.border}`,
-                borderRadius: 14,
+                borderRadius: 10,
                 overflow: "hidden",
                 cursor: "pointer",
                 transition: "border-color 0.2s ease",
-                boxShadow: expanded ? `0 0 20px ${color}10` : "none",
+                boxShadow: "none",
             }}
         >
             {/* Severity bar */}
@@ -89,7 +91,7 @@ function CVECard({ cve, index, colors }) {
                     <div style={{
                         width: 52,
                         height: 52,
-                        borderRadius: 12,
+                        borderRadius: 10,
                         background: soft,
                         border: `1px solid ${color}30`,
                         display: "flex",
@@ -100,14 +102,13 @@ function CVECard({ cve, index, colors }) {
                     }}>
                         <span style={{
                             fontFamily: "var(--font-accent)", fontSize: "1rem",
-                            fontWeight: 800, color, lineHeight: 1,
+                            fontWeight: 600, color, lineHeight: 1,
                         }}>
                             {cve.score > 0 ? cve.score.toFixed(1) : "N/A"}
                         </span>
                         <span style={{
-                            fontFamily: "var(--font-mono)", fontSize: "0.5rem",
-                            color: colors.textMuted, letterSpacing: "0.06em",
-                        }}>
+                            fontFamily: "var(--font-mono)", fontSize: "0.78rem",
+                            color: colors.textMuted,                        }}>
                             {cve.cvss?.version ? `CVSS ${cve.cvss.version}` : "CVSS"}
                         </span>
                     </div>
@@ -126,19 +127,18 @@ function CVECard({ cve, index, colors }) {
 
                             {/* Severity badge */}
                             <span style={{
-                                fontFamily: "var(--font-accent)", fontSize: "0.6rem",
+                                fontFamily: "var(--font-accent)", fontSize: "0.78rem",
                                 fontWeight: 700, color,
                                 background: soft, border: `1px solid ${color}30`,
                                 padding: "1px 8px", borderRadius: 4,
-                                letterSpacing: "0.06em",
                             }}>
-                                {cfg.icon} {cve.severity}
+                                <Glyph e={cfg.icon} /> {cve.severity}
                             </span>
 
                             {/* Status */}
                             {cve.status && (
                                 <span style={{
-                                    fontFamily: "var(--font-mono)", fontSize: "0.6rem",
+                                    fontFamily: "var(--font-mono)", fontSize: "0.78rem",
                                     color: colors.textMuted, background: colors.bgSurface,
                                     border: `1px solid ${colors.border}`,
                                     padding: "1px 8px", borderRadius: 4,
@@ -149,7 +149,7 @@ function CVECard({ cve, index, colors }) {
 
                             <span style={{
                                 marginLeft: "auto",
-                                fontFamily: "var(--font-mono)", fontSize: "0.65rem",
+                                fontFamily: "var(--font-mono)", fontSize: "0.78rem",
                                 color: colors.textMuted, flexShrink: 0,
                             }}>
                                 {published}
@@ -194,7 +194,7 @@ function CVECard({ cve, index, colors }) {
                                     {/* CVSS Details */}
                                     {cve.cvss?.attack_vector && (
                                         <div style={{ padding: "10px 12px", background: colors.bgSurface, border: `1px solid ${colors.border}`, borderRadius: 8 }}>
-                                            <div style={{ fontFamily: "var(--font-accent)", fontSize: "0.6rem", color: colors.textMuted, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 8 }}>
+                                            <div style={{ fontFamily: "var(--font-accent)", fontSize: "0.78rem", color: colors.textMuted, marginBottom: 8 }}>
                                                 CVSS v{cve.cvss.version} Details
                                             </div>
                                             {[
@@ -204,8 +204,8 @@ function CVECard({ cve, index, colors }) {
                                                 { label: "User Interaction", value: cve.cvss.user_interaction },
                                             ].filter(r => r.value).map(({ label, value }) => (
                                                 <div key={label} style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-                                                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.65rem", color: colors.textMuted }}>{label}</span>
-                                                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.65rem", color: colors.text, fontWeight: 600 }}>{value}</span>
+                                                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>{label}</span>
+                                                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.text, fontWeight: 600 }}>{value}</span>
                                                 </div>
                                             ))}
                                         </div>
@@ -214,7 +214,7 @@ function CVECard({ cve, index, colors }) {
                                     {/* Impact */}
                                     {(cve.cvss?.confidentiality || cve.cvss?.integrity || cve.cvss?.availability) && (
                                         <div style={{ padding: "10px 12px", background: colors.bgSurface, border: `1px solid ${colors.border}`, borderRadius: 8 }}>
-                                            <div style={{ fontFamily: "var(--font-accent)", fontSize: "0.6rem", color: colors.textMuted, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 8 }}>
+                                            <div style={{ fontFamily: "var(--font-accent)", fontSize: "0.78rem", color: colors.textMuted, marginBottom: 8 }}>
                                                 Impact
                                             </div>
                                             {[
@@ -223,9 +223,9 @@ function CVECard({ cve, index, colors }) {
                                                 { label: "Availability", value: cve.cvss.availability },
                                             ].filter(r => r.value).map(({ label, value }) => (
                                                 <div key={label} style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-                                                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.65rem", color: colors.textMuted }}>{label}</span>
+                                                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>{label}</span>
                                                     <span style={{
-                                                        fontFamily: "var(--font-mono)", fontSize: "0.65rem", fontWeight: 600,
+                                                        fontFamily: "var(--font-mono)", fontSize: "0.78rem", fontWeight: 600,
                                                         color: value === "HIGH" || value === "COMPLETE" ? colors.red : value === "LOW" || value === "PARTIAL" ? colors.amber : colors.green,
                                                     }}>
                                                         {value}
@@ -239,12 +239,12 @@ function CVECard({ cve, index, colors }) {
                                 {/* CWEs */}
                                 {cve.cwes?.length > 0 && (
                                     <div style={{ marginBottom: 12 }}>
-                                        <span style={{ fontFamily: "var(--font-accent)", fontSize: "0.6rem", color: colors.textMuted, letterSpacing: "0.08em", textTransform: "uppercase", marginRight: 8 }}>
+                                        <span style={{ fontFamily: "var(--font-accent)", fontSize: "0.78rem", color: colors.textMuted, marginRight: 8 }}>
                                             Weakness
                                         </span>
                                         {cve.cwes.map(cwe => (
                                             <span key={cwe} style={{
-                                                fontFamily: "var(--font-mono)", fontSize: "0.7rem",
+                                                fontFamily: "var(--font-mono)", fontSize: "0.78rem",
                                                 color: colors.purple, background: colors.purpleSoft,
                                                 border: `1px solid ${colors.purple}25`,
                                                 padding: "2px 8px", borderRadius: 4, marginRight: 6,
@@ -258,13 +258,13 @@ function CVECard({ cve, index, colors }) {
                                 {/* Affected software */}
                                 {cve.affected_software?.length > 0 && (
                                     <div style={{ marginBottom: 12 }}>
-                                        <div style={{ fontFamily: "var(--font-accent)", fontSize: "0.6rem", color: colors.textMuted, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 6 }}>
+                                        <div style={{ fontFamily: "var(--font-accent)", fontSize: "0.78rem", color: colors.textMuted, marginBottom: 6 }}>
                                             Affected Software
                                         </div>
                                         <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                                             {cve.affected_software.slice(0, 6).map((sw, i) => (
                                                 <span key={i} style={{
-                                                    fontFamily: "var(--font-mono)", fontSize: "0.68rem",
+                                                    fontFamily: "var(--font-mono)", fontSize: "0.78rem",
                                                     color: colors.text, background: colors.bgSurface,
                                                     border: `1px solid ${colors.border}`,
                                                     padding: "2px 8px", borderRadius: 4,
@@ -279,7 +279,7 @@ function CVECard({ cve, index, colors }) {
                                 {/* References */}
                                 {cve.references?.length > 0 && (
                                     <div style={{ marginBottom: 10 }}>
-                                        <div style={{ fontFamily: "var(--font-accent)", fontSize: "0.6rem", color: colors.textMuted, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 6 }}>
+                                        <div style={{ fontFamily: "var(--font-accent)", fontSize: "0.78rem", color: colors.textMuted, marginBottom: 6 }}>
                                             References
                                         </div>
                                         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -291,7 +291,7 @@ function CVECard({ cve, index, colors }) {
                                                     rel="noopener noreferrer"
                                                     onClick={e => e.stopPropagation()}
                                                     style={{
-                                                        fontFamily: "var(--font-mono)", fontSize: "0.68rem",
+                                                        fontFamily: "var(--font-mono)", fontSize: "0.78rem",
                                                         color: colors.accent, textDecoration: "none",
                                                         overflow: "hidden", textOverflow: "ellipsis",
                                                         whiteSpace: "nowrap", display: "block",
@@ -315,7 +315,7 @@ function CVECard({ cve, index, colors }) {
                                         padding: "6px 12px",
                                         background: colors.accentSoft, border: `1px solid ${colors.borderHover}`,
                                         borderRadius: 7, textDecoration: "none",
-                                        fontFamily: "var(--font-mono)", fontSize: "0.7rem",
+                                        fontFamily: "var(--font-mono)", fontSize: "0.78rem",
                                         color: colors.accent, fontWeight: 600,
                                     }}
                                 >
@@ -363,6 +363,11 @@ export default function CVEPulse() {
         return () => controller.abort();
     }, []);
 
+    useHandoff("/cve", (value) => {
+        setKeyword(value);
+        handleSearch(value);
+    });
+
     async function handleSearch(kw) {
         const q = (kw ?? keyword).trim();
         if (!q || loading) return;
@@ -402,33 +407,23 @@ export default function CVEPulse() {
         <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            style={{ padding: "88px 32px 60px", maxWidth: 1000, margin: "0 auto", minHeight: "100vh" }}
+            style={{ padding: "28px var(--pad) 60px", maxWidth: 1120, minHeight: "100vh" }}
         >
             {/* Header */}
             <motion.div
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                style={{ marginBottom: 36, textAlign: "center" }}
+                style={{ marginBottom: 36, textAlign: "left" }}
             >
-                <div style={{
-                    display: "inline-flex", alignItems: "center", gap: 6,
-                    padding: "4px 14px", background: colors.orangeSoft,
-                    border: `1px solid ${colors.orange}30`, borderRadius: 999, marginBottom: 16,
-                }}>
-                    <span style={{ width: 5, height: 5, borderRadius: "50%", background: colors.orange, display: "inline-block" }} />
-                    <span style={{ fontFamily: "var(--font-accent)", fontSize: "0.68rem", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: colors.orange }}>
-                        Vulnerability Intelligence
-                    </span>
-                </div>
                 <h1 style={{
-                    fontFamily: "var(--font-display)", fontSize: "clamp(1.8rem, 3vw, 2.6rem)",
-                    fontWeight: 900, letterSpacing: "-0.02em", color: colors.text, margin: "0 0 10px",
+                    fontFamily: "var(--font-display)", 
+                    color: colors.text, margin: "0 0 10px",
                 }}>
                     CVE Pulse
                 </h1>
                 <p style={{
                     fontFamily: "var(--font-body)", fontSize: "0.95rem",
-                    color: colors.textSub, maxWidth: 500, margin: "0 auto", lineHeight: 1.6,
+                    color: colors.textSub, maxWidth: 500, margin: 0, lineHeight: 1.6,
                 }}>
                     CVEs from the <strong style={{ color: colors.text }}>NIST National Vulnerability Database</strong>, ranked by evidence of real-world exploitation: CISA's Known Exploited Vulnerabilities, FIRST EPSS and CISA SSVC, then CVSS. Free, no account.
                 </p>
@@ -446,7 +441,7 @@ export default function CVEPulse() {
                         <span style={{
                             position: "absolute", left: 16, top: "50%",
                             transform: "translateY(-50%)", fontSize: "1rem", pointerEvents: "none",
-                        }}>🔍</span>
+                        }}><Glyph e="🔍" /></span>
                         <input
                             type="text"
                             value={keyword}
@@ -456,7 +451,7 @@ export default function CVEPulse() {
                             style={{
                                 width: "100%", padding: "14px 14px 14px 46px",
                                 background: colors.bgInput, color: colors.text,
-                                border: `1px solid ${colors.border}`, borderRadius: 12,
+                                border: `1px solid ${colors.border}`, borderRadius: 10,
                                 fontFamily: "var(--font-mono)", fontSize: "0.9rem",
                                 outline: "none", transition: "border-color 0.2s ease",
                             }}
@@ -474,11 +469,10 @@ export default function CVEPulse() {
                         style={{
                             padding: "0 24px",
                             background: keyword.trim() && !loading ? "var(--gradient-primary)" : colors.bgSurface,
-                            border: "none", borderRadius: 12,
-                            color: keyword.trim() && !loading ? "#fff" : colors.textMuted,
+                            border: "none", borderRadius: 10,
+                            color: keyword.trim() && !loading ? colors.onAccent : colors.textMuted,
                             fontFamily: "var(--font-accent)", fontSize: "0.78rem", fontWeight: 700,
-                            letterSpacing: "0.05em", textTransform: "uppercase",
-                            cursor: keyword.trim() && !loading ? "pointer" : "not-allowed",
+                                                       cursor: keyword.trim() && !loading ? "pointer" : "not-allowed",
                             boxShadow: keyword.trim() && !loading ? `0 8px 24px ${colors.accentGlow}` : "none",
                             whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: 8,
                             transition: "all 0.2s ease",
@@ -507,7 +501,7 @@ export default function CVEPulse() {
                                     background: dayFilter === f.value ? colors.accentSoft : "transparent",
                                     border: `1px solid ${dayFilter === f.value ? colors.borderHover : colors.border}`,
                                     color: dayFilter === f.value ? colors.accent : colors.textMuted,
-                                    fontFamily: "var(--font-mono)", fontSize: "0.68rem",
+                                    fontFamily: "var(--font-mono)", fontSize: "0.78rem",
                                     cursor: "pointer", transition: "all 0.15s ease",
                                 }}
                             >
@@ -533,7 +527,7 @@ export default function CVEPulse() {
                                         background: isActive ? (cfg ? colors[cfg.bg] : colors.accentSoft) : "transparent",
                                         border: `1px solid ${isActive ? c + "50" : colors.border}`,
                                         color: isActive ? c : colors.textMuted,
-                                        fontFamily: "var(--font-mono)", fontSize: "0.68rem",
+                                        fontFamily: "var(--font-mono)", fontSize: "0.78rem",
                                         cursor: "pointer", transition: "all 0.15s ease",
                                     }}
                                 >
@@ -561,7 +555,7 @@ export default function CVEPulse() {
                 {/* Popular searches */}
                 {!result && (
                     <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
-                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.68rem", color: colors.textMuted }}>
+                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>
                             Popular:
                         </span>
                         {POPULAR_SEARCHES.map(s => (
@@ -570,8 +564,8 @@ export default function CVEPulse() {
                                 onClick={() => { setKeyword(s); handleSearch(s); }}
                                 style={{
                                     padding: "3px 10px", background: colors.bgSurface,
-                                    border: `1px solid ${colors.border}`, borderRadius: 999,
-                                    fontSize: "0.7rem", color: colors.textSub,
+                                    border: `1px solid ${colors.border}`, borderRadius: 4,
+                                    fontSize: "0.78rem", color: colors.textSub,
                                     fontFamily: "var(--font-mono)", cursor: "pointer",
                                     transition: "all 0.15s ease",
                                 }}
@@ -591,8 +585,8 @@ export default function CVEPulse() {
             {/* Recent critical CVEs — shown when no search */}
             {!result && !loading && (
                 <div>
-                    <div style={{ fontFamily: "var(--font-accent)", fontSize: "0.65rem", color: colors.textMuted, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 16, display: "flex", alignItems: "center", gap: 8 }}>
-                        <motion.div animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 1.5, repeat: Infinity }}
+                    <div style={{ fontFamily: "var(--font-accent)", fontSize: "0.78rem", color: colors.textMuted, marginBottom: 16, display: "flex", alignItems: "center", gap: 8 }}>
+                        <div
                             style={{ width: 6, height: 6, borderRadius: "50%", background: colors.red }} />
                         Critical & High CVEs — Last 7 Days, most urgent first
                     </div>
@@ -611,7 +605,7 @@ export default function CVEPulse() {
                                 <CVECard key={cve.id} cve={cve} index={i} colors={colors} />
                             ))}
                             {(recentCVEs.critical?.length ?? 0) + (recentCVEs.high?.length ?? 0) === 0 && (
-                                <div style={{ textAlign: "center", padding: "32px", color: colors.textMuted, fontFamily: "var(--font-mono)", fontSize: "0.78rem", background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 12 }}>
+                                <div style={{ textAlign: "center", padding: "32px", color: colors.textMuted, fontFamily: "var(--font-mono)", fontSize: "0.78rem", background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 10 }}>
                                     No critical/high CVEs in the last 7 days. Search for specific software above.
                                 </div>
                             )}
@@ -622,7 +616,7 @@ export default function CVEPulse() {
 
             {/* Search results */}
             {loading && (
-                <div style={{ textAlign: "center", padding: "48px", background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 16 }}>
+                <div style={{ textAlign: "center", padding: "48px", background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 10 }}>
                     <motion.div
                         animate={{ rotate: 360 }}
                         transition={{ duration: 1, ease: "linear", repeat: Infinity }}
@@ -647,12 +641,12 @@ export default function CVEPulse() {
                             display: "flex", alignItems: "center", gap: 16,
                             padding: "14px 18px", marginBottom: 16,
                             background: colors.bgCard, border: `1px solid ${colors.border}`,
-                            borderRadius: 12, flexWrap: "wrap",
+                            borderRadius: 10, flexWrap: "wrap",
                         }}>
                             <span style={{ fontFamily: "var(--font-body)", fontSize: "0.82rem", color: colors.text, fontWeight: 600 }}>
                                 {result.showing} results for "{result.keyword}"
                             </span>
-                            <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.7rem", color: colors.textMuted }}>
+                            <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>
                                 {result.total.toLocaleString()} total in NVD
                             </span>
                             <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
@@ -662,7 +656,7 @@ export default function CVEPulse() {
                                     { label: "MED", value: result.stats?.medium, color: colors.amber },
                                 ].map(s => s.value > 0 && (
                                     <span key={s.label} style={{
-                                        fontFamily: "var(--font-accent)", fontSize: "0.62rem",
+                                        fontFamily: "var(--font-accent)", fontSize: "0.78rem",
                                         color: s.color, background: `${s.color}15`,
                                         border: `1px solid ${s.color}30`,
                                         padding: "2px 8px", borderRadius: 4, fontWeight: 700,
@@ -674,13 +668,13 @@ export default function CVEPulse() {
                         </div>
 
                         {(result.feeds || result.note) && (
-                            <p style={{ margin: "-6px 0 14px", fontFamily: "var(--font-mono)", fontSize: "0.68rem", color: colors.textMuted }}>
+                            <p style={{ margin: "-6px 0 14px", fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>
                                 {feedsLine(result.feeds)}{result.note ? ` · ${result.note}` : ""}
                             </p>
                         )}
 
                         {result.cves.length === 0 ? (
-                            <div style={{ textAlign: "center", padding: "40px", background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 14, color: colors.textMuted, fontFamily: "var(--font-mono)", fontSize: "0.82rem" }}>
+                            <div style={{ textAlign: "center", padding: "40px", background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 10, color: colors.textMuted, fontFamily: "var(--font-mono)", fontSize: "0.82rem" }}>
                                 No CVEs found for "{result.keyword}" with current filters. Try a different time range or remove the severity filter.
                             </div>
                         ) : (

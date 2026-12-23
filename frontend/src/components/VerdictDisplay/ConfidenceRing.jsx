@@ -40,11 +40,6 @@ export default function ConfidenceRing({
                 confidence >= 40 ? colors.amber :
                     colors.red;
 
-    const ringGlow =
-        confidence >= 80 ? colors.greenGlow :
-            confidence >= 60 ? colors.accentGlow :
-                confidence >= 40 ? colors.amberGlow :
-                    colors.redGlow;
 
     return (
         <div
@@ -77,7 +72,7 @@ export default function ConfidenceRing({
                         initial={{ strokeDashoffset: circumference }}
                         animate={{ strokeDashoffset: circumference - fill }}
                         transition={{ duration: 1.4, ease: [0.34, 1.56, 0.64, 1], delay: 0.3 }}
-                        style={{ filter: `drop-shadow(0 0 4px ${ringGlow})` }}
+                        style={{ filter: `drop-shadow()` }}
                     />
                 </svg>
 
@@ -106,10 +101,8 @@ export default function ConfidenceRing({
                     </motion.span>
                     <span style={{
                         fontFamily: "var(--font-mono)",
-                        fontSize: "0.5rem",
+                        fontSize: "0.78rem",
                         color: colors.textMuted,
-                        textTransform: "uppercase",
-                        letterSpacing: "0.06em",
                         marginTop: 2,
                     }}>
                         AI Conf.
@@ -119,9 +112,8 @@ export default function ConfidenceRing({
 
             <span style={{
                 fontFamily: "var(--font-mono)",
-                fontSize: "0.65rem",
+                fontSize: "0.78rem",
                 color: ringColor,
-                letterSpacing: "0.06em",
             }}>
                 {confidenceLabel(confidence)}
             </span>

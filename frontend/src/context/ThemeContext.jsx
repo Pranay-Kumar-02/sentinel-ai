@@ -153,6 +153,8 @@ export function ThemeProvider({ children }) {
                 accentGlow: theme.accentGlow,
                 accentSoft: theme.accentSoft,
                 accentPrimary: theme.accentPrimary,
+                onAccent: theme.onAccent,
+                control: theme.control,
 
                 purple: theme.purple,
                 purpleGlow: theme.purpleGlow,

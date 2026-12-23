@@ -22,8 +22,8 @@ export function summarizeAuth(statuses) {
     const kinds = statuses.map(authKind);
     const count = (k) => kinds.filter((x) => x === k).length;
     const pass = count("pass"), fail = count("fail"), checked = kinds.length - count("unchecked");
-    if (fail > 0) return { tone: "red", text: `✕ ${fail} of ${kinds.length} checks failed`, pass, checked };
+    if (fail > 0) return { tone: "red", text: `${fail} of ${kinds.length} checks failed`, pass, checked };
     if (checked === 0) return { tone: "muted", text: "No authentication evidence in this message (paste the full original source)", pass, checked };
-    if (pass === kinds.length) return { tone: "green", text: "✓ All authentication checks passed", pass, checked };
-    return { tone: "amber", text: `⚠ ${pass} of ${kinds.length} checks passed, ${kinds.length - checked} not checked`, pass, checked };
+    if (pass === kinds.length) return { tone: "green", text: "All authentication checks passed", pass, checked };
+    return { tone: "amber", text: `${pass} of ${kinds.length} checks passed, ${kinds.length - checked} not checked`, pass, checked };
 }

@@ -84,13 +84,11 @@ export default function MitreMatrix({ detectedTechniques = [] }) {
                                 background: colors.bgSurface,
                                 border: `1px solid ${colors.border}`,
                                 borderRadius: "6px 6px 0 0",
-                                fontSize: "0.62rem",
+                                fontSize: "0.78rem",
                                 fontFamily: "var(--font-accent)",
                                 fontWeight: 700,
                                 color: colors.textSub,
                                 textAlign: "center",
-                                letterSpacing: "0.04em",
-                                textTransform: "uppercase",
                                 marginBottom: 2,
                             }}
                         >
@@ -129,7 +127,7 @@ export default function MitreMatrix({ detectedTechniques = [] }) {
                                         } : {}}
                                         transition={{ duration: 2, repeat: Infinity }}
                                         style={{
-                                            fontSize: "0.6rem",
+                                            fontSize: "0.78rem",
                                             fontFamily: "var(--font-mono)",
                                             color: isActive ? colors.orange : colors.textMuted,
                                             fontWeight: isActive ? 700 : 400,
@@ -154,7 +152,7 @@ export default function MitreMatrix({ detectedTechniques = [] }) {
                                                     border: `1px solid ${colors.border}`,
                                                     borderRadius: 6,
                                                     padding: "6px 10px",
-                                                    fontSize: "0.65rem",
+                                                    fontSize: "0.78rem",
                                                     color: colors.text,
                                                     whiteSpace: "nowrap",
                                                     zIndex: 50,
@@ -187,7 +185,7 @@ export default function MitreMatrix({ detectedTechniques = [] }) {
                         width: 10, height: 10, borderRadius: 2,
                         background: colors.orangeSoft, border: `1px solid ${colors.orange}50`,
                     }} />
-                    <span style={{ fontSize: "0.65rem", color: colors.textMuted, fontFamily: "var(--font-mono)" }}>
+                    <span style={{ fontSize: "0.78rem", color: colors.textMuted, fontFamily: "var(--font-mono)" }}>
                         Detected ({detected.size})
                     </span>
                 </div>
@@ -196,7 +194,7 @@ export default function MitreMatrix({ detectedTechniques = [] }) {
                         width: 10, height: 10, borderRadius: 2,
                         background: colors.bgCard, border: `1px solid ${colors.border}`,
                     }} />
-                    <span style={{ fontSize: "0.65rem", color: colors.textMuted, fontFamily: "var(--font-mono)" }}>
+                    <span style={{ fontSize: "0.78rem", color: colors.textMuted, fontFamily: "var(--font-mono)" }}>
                         Not observed
                     </span>
                 </div>

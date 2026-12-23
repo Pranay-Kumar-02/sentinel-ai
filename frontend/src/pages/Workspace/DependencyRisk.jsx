@@ -69,29 +69,21 @@ export default function DependencyRisk() {
         }
     }
 
-    const card = { background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 14, padding: "18px 20px" };
-    const mono = { fontFamily: "var(--font-mono)", fontSize: "0.7rem", color: colors.textMuted };
+    const card = { background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 10, padding: "18px 20px" };
+    const mono = { fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted };
     const body = { fontFamily: "var(--font-body)", fontSize: "0.85rem", color: colors.text };
 
     return (
         <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            style={{ padding: "88px 32px 60px", maxWidth: 1000, margin: "0 auto", minHeight: "100vh" }}
+            style={{ padding: "28px var(--pad) 60px", maxWidth: 1120, minHeight: "100vh" }}
         >
-            <header style={{ marginBottom: 28, textAlign: "center" }}>
-                <div style={{
-                    display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 14px",
-                    background: colors.orangeSoft, border: `1px solid ${colors.orange}30`, borderRadius: 999, marginBottom: 16,
-                }}>
-                    <span style={{ fontFamily: "var(--font-accent)", fontSize: "0.68rem", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: colors.orange }}>
-                        Vulnerability Intelligence
-                    </span>
-                </div>
-                <h1 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(1.8rem, 3vw, 2.6rem)", fontWeight: 900, letterSpacing: "-0.02em", color: colors.text, margin: "0 0 10px" }}>
+            <header style={{ marginBottom: 28, textAlign: "left" }}>
+                <h1 style={{ fontFamily: "var(--font-display)", color: colors.text, margin: "0 0 10px" }}>
                     Dependency Risk
                 </h1>
-                <p style={{ fontFamily: "var(--font-body)", fontSize: "0.95rem", color: colors.textSub, maxWidth: 560, margin: "0 auto", lineHeight: 1.6 }}>
+                <p style={{ fontFamily: "var(--font-body)", fontSize: "0.95rem", color: colors.textSub, maxWidth: 560, margin: 0, lineHeight: 1.6 }}>
                     Upload your project&apos;s dependency list or scanner report. See which known vulnerabilities are being exploited,
                     and the upgrade that fixes them.
                 </p>

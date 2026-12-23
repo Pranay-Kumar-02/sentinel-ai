@@ -13,10 +13,9 @@ export function TierBadge({ tier }) {
     const color = colors[t.color] ?? colors.textMuted;
     return (
         <span style={{
-            fontFamily: "var(--font-accent)", fontSize: "0.6rem", fontWeight: 700, color,
+            fontFamily: "var(--font-accent)", fontSize: "0.78rem", fontWeight: 700, color,
             background: colors[t.soft] ?? colors.bgSurface, border: `1px solid ${color}40`,
-            padding: "1px 8px", borderRadius: 4, letterSpacing: "0.06em", textTransform: "uppercase",
-        }}>
+            padding: "1px 8px", borderRadius: 4,        }}>
             {t.label}
         </span>
     );
@@ -25,7 +24,7 @@ export function TierBadge({ tier }) {
 export default function PriorityBlock({ priority }) {
     const { colors } = useTheme();
     if (!priority) return null;
-    const label = { fontFamily: "var(--font-mono)", fontSize: "0.62rem", color: colors.textMuted };
+    const label = { fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted };
     const value = { fontFamily: "var(--font-body)", fontSize: "0.78rem", color: colors.text };
 
     return (

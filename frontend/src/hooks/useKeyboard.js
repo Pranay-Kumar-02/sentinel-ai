@@ -313,7 +313,6 @@ export const SHORTCUT_LABELS = [
     { shortcut: "Ctrl+Shift+F", label: "Forensics Lab", group: "Navigation" },
     { shortcut: "Ctrl+Shift+O", label: "OSINT Recon", group: "Navigation" },
     { shortcut: "Ctrl+H", label: "Scan History", group: "Navigation" },
-    { shortcut: "Ctrl+B", label: "Toggle Sidebar", group: "Interface" },
     { shortcut: "Ctrl+Shift+A", label: "Toggle AI Copilot", group: "Interface" },
     { shortcut: "Ctrl+Shift+T", label: "Cycle Theme", group: "Interface" },
     { shortcut: "Ctrl+Enter", label: "Run New Scan", group: "Actions" },

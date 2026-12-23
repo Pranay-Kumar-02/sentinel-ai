@@ -3,6 +3,7 @@
 // Dedicated domain/URL OSINT investigation workspace.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import Glyph from "../../components/Common/Glyph";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
@@ -41,48 +42,26 @@ export default function OsintRecon() {
             animate={{ opacity: 1 }}
             transition={{ duration: 0.4 }}
             style={{
-                padding: "88px 32px 60px",
-                maxWidth: 1100,
-                margin: "0 auto",
+                padding: "28px var(--pad) 60px",
+                maxWidth: 1120,
                 minHeight: "100vh",
             }}
         >
             {/* Header */}
-            <div style={{ marginBottom: 28, textAlign: "center" }}>
-                <div style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    padding: "4px 14px",
-                    background: colors.blueSoft ?? colors.accentSoft,
-                    border: `1px solid ${colors.blue}30`,
-                    borderRadius: 999,
-                    fontSize: "0.68rem",
-                    fontFamily: "var(--font-accent)",
-                    fontWeight: 600,
-                    letterSpacing: "0.1em",
-                    textTransform: "uppercase",
-                    color: colors.blue,
-                    marginBottom: 16,
-                }}>
-                    🌐 OSINT Reconnaissance
-                </div>
-
+            <div style={{ marginBottom: 28, textAlign: "left" }}>
                 <h1 style={{
                     fontFamily: "var(--font-display)",
-                    fontSize: "clamp(1.6rem, 3vw, 2.2rem)",
-                    fontWeight: 800,
+                    
                     color: colors.text,
                     margin: "0 0 10px",
-                    letterSpacing: "-0.02em",
-                }}>
+                    }}>
                     Domain Deep Dive
                 </h1>
                 <p style={{
                     fontFamily: "var(--font-body)",
                     fontSize: "0.92rem",
                     color: colors.textSub,
-                    margin: "0 auto",
+                    margin: 0,
                     maxWidth: 480,
                     lineHeight: 1.6,
                 }}>
@@ -114,7 +93,7 @@ export default function OsintRecon() {
                         color: colors.textMuted,
                         pointerEvents: "none",
                     }}>
-                        🔍
+                        <Glyph e="🔍" />
                     </span>
                     <input
                         type="text"
@@ -128,7 +107,7 @@ export default function OsintRecon() {
                             background: colors.bgInput,
                             color: colors.text,
                             border: `1px solid ${colors.border}`,
-                            borderRadius: 14,
+                            borderRadius: 10,
                             fontFamily: "var(--font-mono)",
                             fontSize: "0.92rem",
                             outline: "none",
@@ -155,13 +134,11 @@ export default function OsintRecon() {
                         padding: "0 28px",
                         background: isLoading ? colors.bgSurface : (query.trim() ? gradients.primary : colors.bgSurface),
                         border: isLoading ? `1px solid ${colors.red}50` : "none",
-                        borderRadius: 14,
-                        color: isLoading ? colors.red : (query.trim() ? "#fff" : colors.textMuted),
+                        borderRadius: 10,
+                        color: isLoading ? colors.red : (query.trim() ? colors.onAccent : colors.textMuted),
                         fontFamily: "var(--font-accent)",
                         fontSize: "0.8rem",
                         fontWeight: 700,
-                        letterSpacing: "0.05em",
-                        textTransform: "uppercase",
                         cursor: (query.trim() || isLoading) ? "pointer" : "not-allowed",
                         boxShadow: query.trim() && !isLoading ? `0 8px 24px ${colors.accentGlow}` : "none",
                         whiteSpace: "nowrap",
@@ -185,7 +162,7 @@ export default function OsintRecon() {
                         marginBottom: 40,
                     }}
                 >
-                    <span style={{ fontSize: "0.7rem", color: colors.textMuted, fontFamily: "var(--font-mono)" }}>
+                    <span style={{ fontSize: "0.78rem", color: colors.textMuted, fontFamily: "var(--font-mono)" }}>
                         Try:
                     </span>
                     {RECENT_PLACEHOLDER.map((ex) => (
@@ -196,8 +173,8 @@ export default function OsintRecon() {
                                 padding: "3px 10px",
                                 background: colors.bgSurface,
                                 border: `1px solid ${colors.border}`,
-                                borderRadius: 999,
-                                fontSize: "0.7rem",
+                                borderRadius: 4,
+                                fontSize: "0.78rem",
                                 color: colors.textSub,
                                 fontFamily: "var(--font-mono)",
                                 cursor: "pointer",
@@ -227,7 +204,7 @@ export default function OsintRecon() {
                             textAlign: "center", padding: "60px 20px",
                         }}
                     >
-                        <div style={{ fontSize: "2.5rem", marginBottom: 12 }}>⚠️</div>
+                        <div style={{ fontSize: "2.5rem", marginBottom: 12 }}><Glyph e="⚠️" /></div>
                         <div style={{ fontFamily: "var(--font-display)", fontSize: "1.1rem", fontWeight: 700, color: colors.red, marginBottom: 8 }}>
                             Investigation Failed
                         </div>

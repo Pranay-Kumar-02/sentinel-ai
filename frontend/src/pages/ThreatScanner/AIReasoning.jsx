@@ -4,6 +4,7 @@
 // as text appears. The "why" behind the verdict, in plain language.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import Glyph from "../../components/Common/Glyph";
 import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
@@ -117,7 +118,7 @@ export default function AIReasoning({ result, autoType = true, speed = 12 }) {
                         flexShrink: 0,
                     }}
                 >
-                    🤖
+                    <Glyph e="🤖" />
                 </motion.div>
                 <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                     <div>
@@ -131,7 +132,7 @@ export default function AIReasoning({ result, autoType = true, speed = 12 }) {
                         </div>
                         <div style={{
                             fontFamily: "var(--font-mono)",
-                            fontSize: "0.65rem",
+                            fontSize: "0.78rem",
                             color: isTyping ? colors.purple : colors.textMuted,
                         }}>
                             {isTyping ? "Generating reasoning..." : "Analysis complete"}
@@ -141,7 +142,7 @@ export default function AIReasoning({ result, autoType = true, speed = 12 }) {
                         <span
                             title={`AI Model: ${modelUsed}`}
                             style={{
-                                fontSize: "0.62rem",
+                                fontSize: "0.78rem",
                                 color: colors.textMuted,
                                 fontFamily: "var(--font-mono)",
                                 background: colors.bgSurface,
@@ -175,7 +176,7 @@ export default function AIReasoning({ result, autoType = true, speed = 12 }) {
                     alignItems: "center",
                     gap: 8,
                 }}>
-                    <span>⚠️</span>
+                    <span><Glyph e="⚠️" /></span>
                     <span>{parsingNote}</span>
                 </div>
             )}
@@ -223,10 +224,8 @@ export default function AIReasoning({ result, autoType = true, speed = 12 }) {
                 >
                     <div style={{
                         fontFamily: "var(--font-accent)",
-                        fontSize: "0.62rem",
+                        fontSize: "0.78rem",
                         color: colors.textMuted,
-                        letterSpacing: "0.08em",
-                        textTransform: "uppercase",
                         marginBottom: 8,
                     }}>
                         Key Indicators

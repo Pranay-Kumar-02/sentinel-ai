@@ -108,16 +108,16 @@ export default function ModuleCards({ onNavigate, onOpenCopilot }) {
                 <div style={{
                     display: "inline-flex", alignItems: "center", gap: 6,
                     padding: "4px 12px", background: colors.accentSoft,
-                    border: `1px solid ${colors.borderHover}`, borderRadius: 999,
-                    fontSize: "0.68rem", fontFamily: "var(--font-accent)", fontWeight: 600,
-                    letterSpacing: "0.1em", textTransform: "uppercase", color: colors.accent, marginBottom: 14,
+                    border: `1px solid ${colors.borderHover}`, borderRadius: 4,
+                    fontSize: "0.78rem", fontFamily: "var(--font-accent)", fontWeight: 600,
+                    color: colors.accent, marginBottom: 14,
                 }}>
                     <span style={{ width: 5, height: 5, borderRadius: "50%", background: colors.accent, display: "inline-block" }} />
                     Intelligence Platform
                 </div>
                 <h2 style={{
                     fontFamily: "var(--font-display)", fontSize: "clamp(1.6rem, 3vw, 2.2rem)",
-                    fontWeight: 800, letterSpacing: "-0.02em", color: colors.text, margin: "0 0 10px",
+                    fontWeight: 600, letterSpacing: "-0.02em", color: colors.text, margin: "0 0 10px",
                 }}>
                     Your Cyber Arsenal
                 </h2>

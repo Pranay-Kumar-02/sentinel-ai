@@ -22,11 +22,11 @@
 //     UNCHANGED from v1 — only presentation changed.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from "framer-motion";
+import Glyph from "../../components/Common/Glyph";
+import { useState, useEffect, useCallback, useMemo } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
-import { useMotionReduced } from "../../hooks/useMotionReduced";
 import { MIN_SCANS_FOR_SCORE, calculateScore, readScoreData } from "../../utils/scoreEngine";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -82,105 +82,6 @@ function getDeviceChecks() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Ambient glow orbs — slow drifting blurred blobs for atmospheric depth.
-// ─────────────────────────────────────────────────────────────────────────────
-function GlowOrbs({ colors, gradeColor }) {
-    const orbs = [
-        { color: gradeColor, size: 480, top: "-8%", left: "8%", dur: 22 },
-        { color: colors.purple, size: 380, top: "40%", left: "72%", dur: 26 },
-        { color: colors.accent, size: 420, top: "70%", left: "-4%", dur: 30 },
-    ];
-    return (
-        <>
-            {orbs.map((o, i) => (
-                <motion.div
-                    key={i}
-                    animate={{
-                        x: [0, 30, -20, 0],
-                        y: [0, -25, 20, 0],
-                    }}
-                    transition={{ duration: o.dur, repeat: Infinity, ease: "easeInOut" }}
-                    style={{
-                        position: "absolute", top: o.top, left: o.left,
-                        width: o.size, height: o.size, borderRadius: "50%",
-                        background: `radial-gradient(circle, ${o.color}30 0%, transparent 70%)`,
-                        filter: "blur(60px)",
-                        pointerEvents: "none",
-                    }}
-                />
-            ))}
-        </>
-    );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Reactive particle field — unchanged mechanics from v1.
-// ─────────────────────────────────────────────────────────────────────────────
-function RiskParticleField({ colorHex }) {
-    const canvasRef = useRef(null);
-    const particlesRef = useRef([]);
-    const rafRef = useRef(null);
-
-    useEffect(() => {
-        const canvas = canvasRef.current;
-        if (!canvas) return;
-        const ctx = canvas.getContext("2d");
-        let width, height;
-
-        function resize() {
-            width = canvas.width = canvas.offsetWidth * devicePixelRatio;
-            height = canvas.height = canvas.offsetHeight * devicePixelRatio;
-        }
-        resize();
-        window.addEventListener("resize", resize);
-
-        if (particlesRef.current.length === 0) {
-            particlesRef.current = Array.from({ length: 50 }, () => ({
-                x: Math.random(), y: Math.random(),
-                vx: (Math.random() - 0.5) * 0.00028,
-                vy: (Math.random() - 0.5) * 0.00028,
-                r: Math.random() * 1.6 + 0.6,
-                a: Math.random() * 0.4 + 0.15,
-            }));
-        }
-
-        function tick() {
-            ctx.clearRect(0, 0, width, height);
-            const pts = particlesRef.current;
-            for (const p of pts) {
-                p.x += p.vx; p.y += p.vy;
-                if (p.x < 0 || p.x > 1) p.vx *= -1;
-                if (p.y < 0 || p.y > 1) p.vy *= -1;
-                ctx.beginPath();
-                ctx.arc(p.x * width, p.y * height, p.r * devicePixelRatio, 0, Math.PI * 2);
-                ctx.fillStyle = `${colorHex}${Math.round(p.a * 255).toString(16).padStart(2, "0")}`;
-                ctx.fill();
-            }
-            for (let i = 0; i < pts.length; i++) {
-                for (let j = i + 1; j < pts.length; j++) {
-                    const dx = (pts[i].x - pts[j].x) * width;
-                    const dy = (pts[i].y - pts[j].y) * height;
-                    const dist = Math.sqrt(dx * dx + dy * dy);
-                    if (dist < 110 * devicePixelRatio) {
-                        ctx.beginPath();
-                        ctx.moveTo(pts[i].x * width, pts[i].y * height);
-                        ctx.lineTo(pts[j].x * width, pts[j].y * height);
-                        ctx.strokeStyle = `${colorHex}0c`;
-                        ctx.lineWidth = 1;
-                        ctx.stroke();
-                    }
-                }
-            }
-            rafRef.current = requestAnimationFrame(tick);
-        }
-        rafRef.current = requestAnimationFrame(tick);
-        return () => { window.removeEventListener("resize", resize); cancelAnimationFrame(rafRef.current); };
-    }, [colorHex]);
-
-    return <canvas ref={canvasRef} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", opacity: 0.75 }} />;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Command Ring v2 — bigger, tick marks (computed inside the SAME rotated
 // <svg> as the arc so no coordinate-frame math is needed), breathing glow
 // halo, one-shot radar sweep on mount, end-cap dot.
@@ -223,17 +124,6 @@ function CommandRing({ score, grade, colors }) {
 
     return (
         <div style={{ position: "relative", width: SIZE, height: SIZE, margin: "0 auto" }}>
-            {/* Breathing ambient halo behind the ring */}
-            <motion.div
-                animate={{ opacity: [0.25, 0.5, 0.25], scale: [1, 1.06, 1] }}
-                transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
-                style={{
-                    position: "absolute", inset: -20, borderRadius: "50%",
-                    background: `radial-gradient(circle, ${gradeColor}35 0%, transparent 68%)`,
-                    filter: "blur(20px)", pointerEvents: "none",
-                }}
-            />
-
             {/* Slow decorative rotating dashed ring for HUD atmosphere */}
             <motion.svg
                 width={SIZE} height={SIZE}
@@ -254,7 +144,7 @@ function CommandRing({ score, grade, colors }) {
                     initial={{ strokeDashoffset: arc }}
                     animate={{ strokeDashoffset: arc - fill }}
                     transition={{ duration: 1.7, ease: [0.34, 1.56, 0.64, 1], delay: 0.4 }}
-                    style={{ filter: `drop-shadow(0 0 16px ${gradeColor})` }}
+                    style={{ filter: `drop-shadow()` }}
                 />
 
                 {/* Tick marks — same rotated coordinate frame as the arc */}
@@ -270,7 +160,7 @@ function CommandRing({ score, grade, colors }) {
                     initial={{ opacity: 0, scale: 0 }}
                     animate={{ opacity: 1, scale: [1, 1.35, 1] }}
                     transition={{ opacity: { delay: 2 }, scale: { duration: 1.6, repeat: Infinity, delay: 2 } }}
-                    style={{ filter: `drop-shadow(0 0 8px ${gradeColor})` }}
+                    style={{ filter: `drop-shadow()` }}
                 />
             </svg>
 
@@ -297,15 +187,15 @@ function CommandRing({ score, grade, colors }) {
                     initial={{ opacity: 0, scale: 0.5 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ delay: 0.6, type: "spring", stiffness: 260, damping: 20 }}
-                    style={{ fontFamily: "var(--font-accent)", fontSize: "4rem", fontWeight: 900, color: gradeColor, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}
+                    style={{ fontFamily: "var(--font-accent)", fontSize: "4rem", fontWeight: 600, color: gradeColor, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}
                 >
                     {score}
                 </motion.div>
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.68rem", color: colors.textMuted, letterSpacing: "0.08em" }}>/ 100</div>
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted, }}>/ 100</div>
                 <motion.div
                     initial={{ opacity: 0, rotateX: -90 }} animate={{ opacity: 1, rotateX: 0 }}
                     transition={{ delay: 1.1, duration: 0.5 }}
-                    style={{ fontFamily: "var(--font-accent)", fontSize: "1.5rem", fontWeight: 800, color: gradeColor, marginTop: 6 }}
+                    style={{ fontFamily: "var(--font-accent)", fontSize: "1.5rem", fontWeight: 600, color: gradeColor, marginTop: 6 }}
                 >
                     {grade.label}
                 </motion.div>
@@ -343,16 +233,16 @@ function SignalStrip({ pillarScores, colors, gradeColor }) {
                         whileHover={{ y: -3 }}
                         style={{
                             display: "flex", alignItems: "center", gap: 8,
-                            padding: "8px 16px", borderRadius: 999,
+                            padding: "8px 16px", borderRadius: 4,
                             background: colors.bgCard, border: `1px solid ${gradeColor}30`,
-                            boxShadow: `0 0 14px ${gradeColor}18`,
+                            boxShadow: "none",
                         }}
                     >
-                        <span style={{ fontSize: "0.9rem" }}>{item.icon}</span>
-                        <span style={{ fontFamily: "var(--font-accent)", fontSize: "0.82rem", fontWeight: 800, color: gradeColor, fontVariantNumeric: "tabular-nums" }}>
+                        <span style={{ fontSize: "0.9rem" }}><Glyph e={item.icon} /></span>
+                        <span style={{ fontFamily: "var(--font-accent)", fontSize: "0.82rem", fontWeight: 600, color: gradeColor, fontVariantNumeric: "tabular-nums" }}>
                             {item.value}
                         </span>
-                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.62rem", color: colors.textMuted }}>{item.label}</span>
+                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>{item.label}</span>
                     </motion.div>
                 ))}
             </div>
@@ -360,103 +250,14 @@ function SignalStrip({ pillarScores, colors, gradeColor }) {
     );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Word-by-word headline reveal.
-// ─────────────────────────────────────────────────────────────────────────────
-function RevealHeadline({ text, colors }) {
-    const words = text.split(" ");
+function PillarCard({ title, icon, colors, children }) {
     return (
-        <h1 style={{
-            fontFamily: "var(--font-display)", fontSize: "clamp(1.9rem, 3.4vw, 2.8rem)",
-            fontWeight: 900, letterSpacing: "-0.02em", color: colors.text, margin: "0 0 10px",
-        }}>
-            {words.map((w, i) => (
-                <motion.span
-                    key={i}
-                    initial={{ opacity: 0, y: 14, filter: "blur(6px)" }}
-                    animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                    transition={{ delay: 0.15 + i * 0.06, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-                    style={{ display: "inline-block", marginRight: "0.28em" }}
-                >
-                    {w}
-                </motion.span>
-            ))}
-        </h1>
-    );
-}
-
-const cardVariants = {
-    hidden: { opacity: 0, y: 24, scale: 0.97 },
-    show: { opacity: 1, y: 0, scale: 1, transition: { type: "spring", stiffness: 260, damping: 24 } },
-};
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Pillar card v3 — glass background, colored top accent bar, icon in a
-// glowing badge, hover lift + mouse-reactive 3D tilt. The tilt is what
-// sells "physical glass panel" instead of "flat div" — it's a subtle,
-// bounded rotation driven by cursor position relative to the card center,
-// eased with a spring so it settles smoothly instead of snapping.
-// ─────────────────────────────────────────────────────────────────────────────
-function PillarCard({ title, icon, accentColor, colors, children }) {
-    const ref = useRef(null);
-    const mx = useMotionValue(0.5);
-    const my = useMotionValue(0.5);
-    const springCfg = { stiffness: 220, damping: 22, mass: 0.6 };
-    const rotateX = useSpring(useTransform(my, [0, 1], [7, -7]), springCfg);
-    const rotateY = useSpring(useTransform(mx, [0, 1], [-7, 7]), springCfg);
-    const glowX = useTransform(mx, [0, 1], ["0%", "100%"]);
-    const glowY = useTransform(my, [0, 1], ["0%", "100%"]);
-
-    function handleMove(e) {
-        const rect = ref.current.getBoundingClientRect();
-        mx.set((e.clientX - rect.left) / rect.width);
-        my.set((e.clientY - rect.top) / rect.height);
-    }
-    function handleLeave() { mx.set(0.5); my.set(0.5); }
-
-    return (
-        <motion.div
-            ref={ref}
-            variants={cardVariants}
-            onMouseMove={handleMove}
-            onMouseLeave={handleLeave}
-            whileHover={{ y: -5, boxShadow: `0 16px 34px ${accentColor}28` }}
-            style={{
-                background: `linear-gradient(180deg, ${colors.bgCard}, ${colors.bgCard}dd)`,
-                backdropFilter: "blur(10px)",
-                border: `1px solid ${colors.border}`,
-                borderRadius: 18, padding: "22px", position: "relative", overflow: "hidden",
-                transition: "box-shadow 0.25s ease",
-                transformStyle: "preserve-3d",
-                perspective: 800,
-                rotateX, rotateY,
-            }}
-        >
-            {/* Cursor-follow glow spotlight */}
-            <motion.div
-                style={{
-                    position: "absolute", inset: 0, pointerEvents: "none", opacity: 0.5,
-                    background: useTransform([glowX, glowY], ([gx, gy]) => `radial-gradient(220px circle at ${gx} ${gy}, ${accentColor}18, transparent 70%)`),
-                }}
-            />
-
-            {/* Top accent bar */}
-            <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, background: `linear-gradient(90deg, transparent, ${accentColor}, transparent)` }} />
-
-            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16, position: "relative" }}>
-                <div style={{
-                    width: 34, height: 34, borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center",
-                    background: `${accentColor}18`, border: `1px solid ${accentColor}35`,
-                    boxShadow: `0 0 12px ${accentColor}25`, fontSize: "1rem",
-                }}>
-                    {icon}
-                </div>
-                <span style={{ fontFamily: "var(--font-display)", fontSize: "0.95rem", fontWeight: 700, color: colors.text }}>
-                    {title}
-                </span>
-            </div>
-            <div style={{ position: "relative" }}>{children}</div>
-        </motion.div>
+        <section style={{ background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 6, padding: 22 }}>
+            <h2 style={{ display: "flex", alignItems: "center", gap: 10, margin: "0 0 16px", fontSize: "1.05rem", fontWeight: 600, color: colors.text }}>
+                <span style={{ color: colors.accent, display: "flex" }}><Glyph e={icon} size={20} /></span>{title}
+            </h2>
+            {children}
+        </section>
     );
 }
 
@@ -476,13 +277,13 @@ function CheckRow({ label, pass, detail, colors, neutral, optional }) {
             <span style={{
                 width: 16, height: 16, borderRadius: "50%", flexShrink: 0, marginTop: 1,
                 display: "flex", alignItems: "center", justifyContent: "center",
-                fontSize: "0.6rem", color, background: `${color}20`,
+                fontSize: "0.78rem", color, background: `${color}20`,
             }}>
                 {icon}
             </span>
             <div style={{ flex: 1 }}>
                 <div style={{ fontFamily: "var(--font-body)", fontSize: "0.78rem", fontWeight: 600, color: colors.text }}>{label}</div>
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.66rem", color: colors.textMuted, marginTop: 2 }}>{detail}</div>
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted, marginTop: 2 }}>{detail}</div>
             </div>
         </motion.div>
     );
@@ -494,7 +295,6 @@ function CheckRow({ label, pass, detail, colors, neutral, optional }) {
 export default function PersonalDashboard({ onNavigate }) {
     const { colors } = useTheme();
     const { setCursor, resetCursor } = useCursor();
-    const reduced = useMotionReduced();
 
     const [scanResult] = useState(() => calculateScore(readScoreData()));
     const [deviceChecks] = useState(getDeviceChecks);
@@ -534,41 +334,19 @@ export default function PersonalDashboard({ onNavigate }) {
     const containerVariants = { hidden: {}, show: { transition: { staggerChildren: 0.09, delayChildren: 0.15 } } };
 
     return (
-        <div style={{ position: "relative", minHeight: "100vh", padding: "88px 32px 60px", overflow: "hidden" }}>
+        <div style={{ position: "relative", minHeight: "100vh", padding: "28px var(--pad) 60px", overflow: "hidden" }}>
             <div style={{ position: "absolute", inset: 0, zIndex: 0, overflow: "hidden" }}>
-                <GlowOrbs colors={colors} gradeColor={gradeColor} />
-                {!reduced && <RiskParticleField colorHex={gradeColor} />}
             </div>
 
-            <div style={{ position: "relative", zIndex: 1, maxWidth: 1100, margin: "0 auto" }}>
-                {/* Header */}
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ textAlign: "center", marginBottom: 20 }}>
-                    <motion.div
-                        initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
-                        style={{
-                            display: "inline-flex", alignItems: "center", gap: 6,
-                            padding: "4px 14px", background: colors.accentSoft,
-                            border: `1px solid ${colors.accent}30`, borderRadius: 999, marginBottom: 16,
-                        }}
-                    >
-                        <motion.span
-                            animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 1.8, repeat: Infinity }}
-                            style={{ width: 5, height: 5, borderRadius: "50%", background: colors.accent, display: "inline-block" }}
-                        />
-                        <span style={{ fontFamily: "var(--font-accent)", fontSize: "0.68rem", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: colors.accent }}>
-                            Personal Security Command Center
-                        </span>
-                    </motion.div>
-
-                    <RevealHeadline text="Your Digital Security, At a Glance" colors={colors} />
-
-                    <motion.p
-                        initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }}
-                        style={{ fontFamily: "var(--font-body)", fontSize: "0.95rem", color: colors.textSub, maxWidth: 560, margin: "0 auto", lineHeight: 1.6 }}
-                    >
-                        Three signals: your scan history, a breach check against real leaked-password data, and your current browser's hardening status.
-                    </motion.p>
-                </motion.div>
+            <div style={{ position: "relative", zIndex: 1, maxWidth: 1100 }}>
+                <header style={{ marginBottom: 28 }}>
+                    <h1 style={{ color: colors.text, margin: "0 0 10px" }}>
+                        Personal Dashboard
+                    </h1>
+                    <p style={{ fontSize: "1rem", color: colors.textSub, maxWidth: 620, margin: 0, lineHeight: 1.55 }}>
+                        Your scan history, a password check against known leaks, and how well this browser is set up.
+                    </p>
+                </header>
 
                 {/* Command Ring + Signal Strip */}
                 <motion.div
@@ -579,7 +357,7 @@ export default function PersonalDashboard({ onNavigate }) {
                     {scanResult.ready ? (
                         <CommandRing score={scanResult.score} grade={scanResult.grade} colors={colors} />
                     ) : (
-                        <div style={{ textAlign: "center", maxWidth: 420, margin: "0 auto 24px", padding: 24, background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 18 }}>
+                        <div style={{ textAlign: "center", maxWidth: 420, margin: "0 auto 24px", padding: 24, background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 10 }}>
                             <h2 style={{ fontFamily: "var(--font-display)", fontSize: "1.1rem", fontWeight: 700, color: colors.text, margin: "0 0 8px" }}>
                                 Not enough activity yet
                             </h2>
@@ -619,7 +397,7 @@ export default function PersonalDashboard({ onNavigate }) {
                     </PillarCard>
 
                     <PillarCard title="Password Breach Check" icon="🔐" accentColor={colors.purple} colors={colors}>
-                        <p style={{ fontFamily: "var(--font-mono)", fontSize: "0.64rem", color: colors.textMuted, lineHeight: 1.5, marginBottom: 12 }}>
+                        <p style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted, lineHeight: 1.5, marginBottom: 12 }}>
                             Checked via HIBP k-anonymity — only 5 characters of a hash are sent. Your real password never leaves this browser.
                         </p>
                         <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
@@ -646,7 +424,7 @@ export default function PersonalDashboard({ onNavigate }) {
                                 style={{
                                     padding: "9px 16px", borderRadius: 8, border: "none",
                                     background: colors.accent, color: colors.bg, fontWeight: 700,
-                                    fontFamily: "var(--font-accent)", fontSize: "0.72rem", cursor: "pointer",
+                                    fontFamily: "var(--font-accent)", fontSize: "0.78rem", cursor: "pointer",
                                     opacity: pwChecking || !pwInput ? 0.5 : 1,
                                 }}
                             >
@@ -657,7 +435,7 @@ export default function PersonalDashboard({ onNavigate }) {
                         <AnimatePresence mode="wait">
                             {pwError && (
                                 <motion.div key="err" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                                    style={{ fontFamily: "var(--font-mono)", fontSize: "0.68rem", color: colors.red }}>
+                                    style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.red }}>
                                     {pwError}
                                 </motion.div>
                             )}
@@ -672,9 +450,9 @@ export default function PersonalDashboard({ onNavigate }) {
                                     }}
                                 >
                                     <div style={{ fontFamily: "var(--font-accent)", fontSize: "0.78rem", fontWeight: 700, color: pwResult.breached ? colors.red : colors.green }}>
-                                        {pwResult.breached ? `⚠ Found in ${pwResult.count.toLocaleString()} breaches` : "✓ Not found in known breaches"}
+                                        {pwResult.breached ? `Found in ${pwResult.count.toLocaleString()} breaches` : "Not found in known breaches"}
                                     </div>
-                                    <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.64rem", color: colors.textMuted, marginTop: 3 }}>
+                                    <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted, marginTop: 3 }}>
                                         {pwResult.breached ? "Change this password wherever you use it." : "Still make sure it's unique per account."}
                                     </div>
                                 </motion.div>
@@ -698,17 +476,17 @@ export default function PersonalDashboard({ onNavigate }) {
                         style={{
                             background: `linear-gradient(180deg, ${colors.bgCard}, ${colors.bgCard}dd)`,
                             backdropFilter: "blur(10px)", border: `1px solid ${colors.border}`,
-                            borderRadius: 18, padding: "24px",
+                            borderRadius: 10, padding: "24px",
                         }}
                     >
                         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
                             <div style={{ fontFamily: "var(--font-display)", fontSize: "1rem", fontWeight: 700, color: colors.text }}>
-                                🎯 Priority Actions
+                                <Glyph e="🎯" /> Priority Actions
                             </div>
                             <div style={{
-                                fontFamily: "var(--font-mono)", fontSize: "0.66rem", color: colors.red,
+                                fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.red,
                                 background: colors.redSoft, border: `1px solid ${colors.red}30`,
-                                padding: "3px 10px", borderRadius: 999,
+                                padding: "3px 10px", borderRadius: 4,
                             }}>
                                 {negatives.length} open
                             </div>
@@ -728,7 +506,7 @@ export default function PersonalDashboard({ onNavigate }) {
                                     }}
                                 >
                                     <span style={{
-                                        fontFamily: "var(--font-accent)", fontSize: "0.65rem", color: colors.accent,
+                                        fontFamily: "var(--font-accent)", fontSize: "0.78rem", color: colors.accent,
                                         background: colors.accentSoft, padding: "2px 7px", borderRadius: 4, fontWeight: 700,
                                     }}>
                                         {String(i + 1).padStart(2, "0")}

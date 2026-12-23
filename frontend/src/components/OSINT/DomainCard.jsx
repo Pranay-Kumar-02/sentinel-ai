@@ -3,6 +3,7 @@
 // Shows WHOIS + domain age + registrar intel
 // ─────────────────────────────────────────────────────────────────────────────
 
+import Glyph from "../../components/Common/Glyph";
 import { motion } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 import { formatDomainAge, formatRegistrar } from "../../utils/formatters";
@@ -38,7 +39,7 @@ export default function DomainCard({ whois = {}, domain = "" }) {
             style={{
                 background: colors.bgCard,
                 border: `1px solid ${colors.border}`,
-                borderRadius: 12,
+                borderRadius: 10,
                 overflow: "hidden",
             }}
         >
@@ -51,7 +52,7 @@ export default function DomainCard({ whois = {}, domain = "" }) {
                 gap: 10,
                 background: colors.bgSurface,
             }}>
-                <span style={{ fontSize: "1rem" }}>🌐</span>
+                <span style={{ fontSize: "1rem" }}><Glyph e="🌐" /></span>
                 <span style={{
                     fontFamily: "var(--font-display)",
                     fontSize: "0.85rem",
@@ -82,11 +83,9 @@ export default function DomainCard({ whois = {}, domain = "" }) {
                         }}
                     >
                         <span style={{
-                            fontSize: "0.68rem",
+                            fontSize: "0.78rem",
                             fontFamily: "var(--font-accent)",
                             color: colors.textMuted,
-                            letterSpacing: "0.08em",
-                            textTransform: "uppercase",
                             minWidth: 90,
                             flexShrink: 0,
                             paddingTop: 1,
@@ -111,13 +110,13 @@ export default function DomainCard({ whois = {}, domain = "" }) {
                     padding: "8px 16px",
                     background: colors.redSoft,
                     borderTop: `1px solid ${colors.red}30`,
-                    fontSize: "0.72rem",
+                    fontSize: "0.78rem",
                     color: colors.red,
                     fontFamily: "var(--font-mono)",
                     display: "flex",
                     gap: 6,
                 }}>
-                    <span>⚠</span>
+                    <span><Glyph e="⚠" /></span>
                     <span>Domain registered less than 30 days ago — high-risk indicator</span>
                 </div>
             )}

@@ -3,6 +3,7 @@
 // Raw WHOIS data with risk indicators for suspicious patterns
 // ─────────────────────────────────────────────────────────────────────────────
 
+import Glyph from "../../components/Common/Glyph";
 import { motion } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 import { Badge } from "../Common/Badge";
@@ -24,9 +25,9 @@ export default function WhoisCard({ whois = {}, typosquatting = null }) {
             style={{
                 background: colors.bgCard,
                 border: `1px solid ${hasTypo ? colors.amber + "40" : colors.border}`,
-                borderRadius: 12,
+                borderRadius: 10,
                 overflow: "hidden",
-                boxShadow: hasTypo ? `0 0 20px ${colors.amberSoft}` : "none",
+                boxShadow: "none",
             }}
         >
             {/* Header */}
@@ -38,7 +39,7 @@ export default function WhoisCard({ whois = {}, typosquatting = null }) {
                 gap: 10,
                 background: colors.bgSurface,
             }}>
-                <span style={{ fontSize: "1rem" }}>🔎</span>
+                <span style={{ fontSize: "1rem" }}><Glyph e="🔎" /></span>
                 <span style={{
                     fontFamily: "var(--font-display)",
                     fontSize: "0.85rem",
@@ -49,8 +50,8 @@ export default function WhoisCard({ whois = {}, typosquatting = null }) {
                     Typosquatting Analysis
                 </span>
                 {hasTypo
-                    ? <Badge variant="amber" size="xs" glow pulse>⚠ Detected</Badge>
-                    : <Badge variant="green" size="xs">✓ Clean</Badge>
+                    ? <Badge variant="amber" size="xs" glow pulse><Glyph e="⚠" /> Detected</Badge>
+                    : <Badge variant="green" size="xs"><Glyph e="✓" /> Clean</Badge>
                 }
             </div>
 
@@ -75,11 +76,9 @@ export default function WhoisCard({ whois = {}, typosquatting = null }) {
                         {matches.length > 0 && (
                             <div>
                                 <div style={{
-                                    fontSize: "0.65rem",
+                                    fontSize: "0.78rem",
                                     fontFamily: "var(--font-accent)",
                                     color: colors.textMuted,
-                                    letterSpacing: "0.1em",
-                                    textTransform: "uppercase",
                                     marginBottom: 8,
                                 }}>
                                     Matched Brands
@@ -93,7 +92,7 @@ export default function WhoisCard({ whois = {}, typosquatting = null }) {
                                                 background: colors.bgSurface,
                                                 border: `1px solid ${colors.amber}30`,
                                                 borderRadius: 5,
-                                                fontSize: "0.72rem",
+                                                fontSize: "0.78rem",
                                                 fontFamily: "var(--font-mono)",
                                                 color: colors.amber,
                                             }}
@@ -114,7 +113,7 @@ export default function WhoisCard({ whois = {}, typosquatting = null }) {
                         color: colors.green,
                         fontFamily: "var(--font-body)",
                     }}>
-                        <span style={{ fontSize: "1.2rem" }}>✓</span>
+                        <span style={{ fontSize: "1.2rem" }}><Glyph e="✓" /></span>
                         No look-alike spelling found. This alone does not prove the domain is safe.
                     </div>
                 )}

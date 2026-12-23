@@ -3,6 +3,7 @@
 // Small atomic components used throughout the platform
 // ─────────────────────────────────────────────────────────────────────────────
 
+import Glyph from "../../components/Common/Glyph";
 import { motion } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 
@@ -45,8 +46,8 @@ export function Badge({
     };
 
     const sizes = {
-        xs: { fontSize: "0.6rem", padding: "1px 6px", borderRadius: 4, gap: 3 },
-        sm: { fontSize: "0.68rem", padding: "2px 8px", borderRadius: 5, gap: 4 },
+        xs: { fontSize: "0.78rem", padding: "1px 6px", borderRadius: 4, gap: 3 },
+        sm: { fontSize: "0.78rem", padding: "2px 8px", borderRadius: 5, gap: 4 },
         md: { fontSize: "0.75rem", padding: "4px 10px", borderRadius: 6, gap: 5 },
     };
 
@@ -69,18 +70,16 @@ export function Badge({
                 fontSize: s.fontSize,
                 fontFamily: "var(--font-accent)",
                 fontWeight: 600,
-                letterSpacing: "0.06em",
-                textTransform: "uppercase",
                 color: v.color,
                 background: v.bg,
                 border: `1px solid ${v.border}`,
                 borderRadius: s.borderRadius,
                 whiteSpace: "nowrap",
-                boxShadow: glow ? `0 0 10px ${v.color}40` : "none",
+                boxShadow: "none",
                 ...style,
             }}
         >
-            {icon && <span style={{ fontSize: "0.9em" }}>{icon}</span>}
+            {icon && <span style={{ fontSize: "0.9em" }}><Glyph e={icon} /></span>}
             {children}
         </motion.span>
     );
@@ -116,13 +115,13 @@ export function Chip({
                 color: active ? c : colors.textSub,
                 background: active ? `${c}18` : colors.bgSurface,
                 border: `1px solid ${active ? c + "40" : colors.border}`,
-                borderRadius: 999,
+                borderRadius: 4,
                 cursor: onClick ? "pointer" : "default",
                 transition: "all 0.18s ease",
                 ...style,
             }}
         >
-            {icon && <span style={{ fontSize: "0.85em" }}>{icon}</span>}
+            {icon && <span style={{ fontSize: "0.85em" }}><Glyph e={icon} /></span>}
             {children}
             {onRemove && (
                 <span
@@ -135,7 +134,7 @@ export function Chip({
                         lineHeight: 1,
                     }}
                 >
-                    ✕
+                    <Glyph e="✕" />
                 </span>
             )}
         </motion.button>
@@ -174,11 +173,9 @@ export function Divider({
             }}>
                 <div style={{ flex: 1, height: thickness, background: `linear-gradient(90deg, transparent, ${colors.border})` }} />
                 <span style={{
-                    fontSize: "0.65rem",
+                    fontSize: "0.78rem",
                     fontFamily: "var(--font-accent)",
                     color: colors.textDim,
-                    letterSpacing: "0.1em",
-                    textTransform: "uppercase",
                     whiteSpace: "nowrap",
                 }}>
                     {label}

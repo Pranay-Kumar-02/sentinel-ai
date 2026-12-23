@@ -45,7 +45,7 @@ export default function ThemeSwitcher({ compact = false }) {
                     padding: compact ? "6px 10px" : "8px 14px",
                     background: bgCard,
                     border: `1px solid ${open ? accent + "40" : border}`,
-                    boxShadow: open ? `0 0 20px ${accent}20` : "none",
+                    boxShadow: "none",
                 }}
             >
                 <motion.div
@@ -83,7 +83,7 @@ export default function ThemeSwitcher({ compact = false }) {
                             width: 280,
                             background: "#0a0f1e",
                             border: `1px solid ${border}`,
-                            borderRadius: 16,
+                            borderRadius: 10,
                             boxShadow: "0 24px 64px rgba(0,0,0,0.6)",
                             backdropFilter: "blur(24px)",
                         }}
@@ -157,7 +157,7 @@ export default function ThemeSwitcher({ compact = false }) {
                                                 layoutId="theme-active-glow"
                                                 className="absolute inset-0 rounded-xl pointer-events-none"
                                                 style={{
-                                                    boxShadow: `inset 0 0 0 1.5px ${t.accent}, 0 0 16px ${t.accent}30`,
+                                                    boxShadow: `inset 0 0 0 1.5px ${t.accent}`,
                                                 }}
                                                 transition={springs.default}
                                             />

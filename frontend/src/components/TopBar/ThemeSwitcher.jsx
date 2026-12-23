@@ -5,23 +5,14 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { THEMES } from "../../themes";
 import { useThemeSwitcher } from "../../context/ThemeContext";
 import { useDismiss } from "../../hooks/useDismiss";
 import { useTheme } from "../../hooks/useTheme";
 import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
 
 // Swatch color per theme id
-const SWATCHES = {
-    nebula: "#38bdf8",
-    cyber: "#00d4ff",
-    midnight: "#a855f7",
-    matrix: "#00ff41",
-    emergency: "#ff4444",
-    arctic: "#67e8f9",
-    aurora: "#8b5cf6",
-    enterprise: "#3b82f6",
-    phantom: "#6366f1",
-};
+const SWATCHES = Object.fromEntries(THEMES.map((t) => [t.id, t.accent]));
 
 export default function ThemeSwitcher({ compact = false, isMobile = false }) {
     const { themeId, themes, setTheme, isTransitioning } = useThemeSwitcher();
@@ -46,14 +37,14 @@ export default function ThemeSwitcher({ compact = false, isMobile = false }) {
                         display: "flex",
                         alignItems: "center",
                         gap: 6,
-                        minHeight: 34,
+                        minHeight: 38,
                         padding: isMobile ? "6px 8px" : "6px 12px",
-                        background: colors.bgSurface,
-                        border: `1px solid ${colors.border}`,
-                        borderRadius: 8,
+                        background: "none",
+                        border: `1px solid ${colors.control}`,
+                        borderRadius: 6,
                         cursor: "pointer",
-                        color: colors.textSub,
-                        fontSize: "0.78rem",
+                        color: colors.text,
+                        fontSize: "0.9rem",
                         fontFamily: "var(--font-body)",
                         transition: "border-color 0.2s ease",
                     }}
@@ -63,14 +54,13 @@ export default function ThemeSwitcher({ compact = false, isMobile = false }) {
                         height: 10,
                         borderRadius: "50%",
                         background: SWATCHES[themeId] ?? colors.accent,
-                        boxShadow: `0 0 6px ${SWATCHES[themeId] ?? colors.accent}`,
                         flexShrink: 0,
                     }} />
                     {!isMobile && <span>{themes.find((t) => t.id === themeId)?.name ?? "Theme"}</span>}
                     <motion.span
                         animate={{ rotate: expanded ? 180 : 0 }}
                         transition={{ duration: 0.2 }}
-                        style={{ fontSize: "0.6rem", color: colors.textMuted }}
+                        style={{ fontSize: "0.78rem", color: colors.textMuted }}
                     >
                         ▼
                     </motion.span>
@@ -90,11 +80,11 @@ export default function ThemeSwitcher({ compact = false, isMobile = false }) {
                                 right: 0,
                                 background: colors.bgSurface,
                                 border: `1px solid ${colors.border}`,
-                                borderRadius: 12,
+                                borderRadius: 10,
                                 padding: 8,
                                 minWidth: 180,
                                 zIndex: 1000,
-                                boxShadow: `0 16px 48px rgba(0,0,0,0.4), 0 0 0 1px ${colors.border}`,
+                                boxShadow: `0 16px 48px rgba(0,0,0,0.4), 0 `,
                                 display: "flex",
                                 flexDirection: "column",
                                 gap: 2,
@@ -118,17 +108,6 @@ export default function ThemeSwitcher({ compact = false, isMobile = false }) {
                     )}
                 </AnimatePresence>
 
-                {/* Backdrop to close */}
-                {expanded && (
-                    <div
-                        onClick={() => setExpanded(false)}
-                        style={{
-                            position: "fixed",
-                            inset: 0,
-                            zIndex: 999,
-                        }}
-                    />
-                )}
             </div>
         );
     }
@@ -173,9 +152,9 @@ function ThemePill({ theme, isActive, swatch, colors, onSelect, fullWidth = fals
                 alignItems: "center",
                 gap: 7,
                 padding: fullWidth ? "9px 12px" : "5px 12px",
-                background: isActive ? `${swatch}18` : "transparent",
-                border: `1px solid ${isActive ? swatch + "50" : colors.border}`,
-                borderRadius: fullWidth ? 8 : 999,
+                background: isActive ? colors.bgSurface : "transparent",
+                border: `1px solid ${isActive ? colors.control : fullWidth ? "transparent" : colors.border}`,
+                borderRadius: 6,
                 cursor: disabled ? "not-allowed" : "pointer",
                 opacity: disabled ? 0.6 : 1,
                 width: fullWidth ? "100%" : "auto",
@@ -183,26 +162,20 @@ function ThemePill({ theme, isActive, swatch, colors, onSelect, fullWidth = fals
             }}
         >
             {/* Color swatch dot */}
-            <motion.div
-                animate={{
-                    boxShadow: isActive ? `0 0 8px ${swatch}` : "none",
-                }}
+            <div
                 style={{
                     width: 9,
                     height: 9,
                     borderRadius: "50%",
                     background: swatch,
                     flexShrink: 0,
-                    transition: "box-shadow 0.2s ease",
                 }}
             />
 
-            {/* Icon + name */}
-            <span style={{ fontSize: "0.78rem" }}>{theme.icon}</span>
             <span style={{
                 fontSize: "0.78rem",
                 fontWeight: isActive ? 600 : 400,
-                color: isActive ? swatch : colors.textSub,
+                color: isActive ? colors.text : colors.textSub,
                 fontFamily: "var(--font-body)",
                 whiteSpace: "nowrap",
                 transition: "color 0.2s ease",
@@ -217,8 +190,8 @@ function ThemePill({ theme, isActive, swatch, colors, onSelect, fullWidth = fals
                     animate={{ scale: 1 }}
                     style={{
                         marginLeft: "auto",
-                        fontSize: "0.7rem",
-                        color: swatch,
+                        fontSize: "0.78rem",
+                        color: colors.accent,
                     }}
                 >
                     ✓

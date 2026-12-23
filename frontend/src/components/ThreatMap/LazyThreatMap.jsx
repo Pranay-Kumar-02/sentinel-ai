@@ -23,13 +23,11 @@ function Placeholder({ height }) {
                 alignItems: "center",
                 justifyContent: "center",
                 fontFamily: "var(--font-mono)",
-                fontSize: "0.7rem",
-                letterSpacing: "0.12em",
-                color: colors.textMuted,
-                opacity: 0.7,
+                fontSize: "0.78rem",
+                color: colors.textSub,
             }}
         >
-            LOADING THREAT MAP…
+            Loading the map
         </div>
     );
 }

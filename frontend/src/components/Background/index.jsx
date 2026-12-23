@@ -9,8 +9,9 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { memo } from "react";
+import NebulaSky from "./NebulaSky";
 import { useTheme } from "../../hooks/useTheme";
-import { useGridVisible } from "../../hooks/useLocalStorage";
+import { useGridVisible, useParticlesEnabled } from "../../hooks/useLocalStorage";
 import { useMotionReduced } from "../../hooks/useMotionReduced";
 
 import GradientMesh from "./GradientMesh";
@@ -25,8 +26,9 @@ import DigitalDust from "./DigitalDust";
 import ScanLine from "./ScanLine";
 import AmbientGlow from "./AmbientGlow";
 
-function Background({ mode = "idle", verdictLevel = null }) {
-    const { colors, effects } = useTheme();
+function Background({ mode = "idle", verdictLevel = null, path = "/" }) {
+    const { colors, effects, themeId } = useTheme();
+    const [effectsOn] = useParticlesEnabled();
     const [gridVisible] = useGridVisible();
     // Canvas layers only exist to move, so reduced motion leaves them out.
     const reduced = useMotionReduced();
@@ -40,6 +42,16 @@ function Background({ mode = "idle", verdictLevel = null }) {
             CRITICAL: colors.red,
         }[verdictLevel] ?? colors.accent
         : null;
+
+    // The page is still by default. The animated layers run only when they are
+    // turned on in Settings.
+    if (!effectsOn && !gridVisible) {
+        return (
+            <div aria-hidden="true" className="sky" data-theme={themeId} data-page={path === "/" ? "overview" : "work"}>
+                {themeId === "nebula" && <NebulaSky />}
+            </div>
+        );
+    }
 
     return (
         <div

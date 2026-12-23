@@ -13,7 +13,8 @@
 // an optional "Show technical details" toggle instead of forced up front.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { useState, useRef, useCallback } from "react";
+import Glyph from "../../components/Common/Glyph";
+import { useState, useRef, useCallback, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 import { useAnalystMode } from "../../hooks/useLocalStorage";
@@ -161,16 +162,17 @@ export default function EasyCheck() {
 
     // ── Derive real verdict + real plain-language reasons ───────────────────
     const verdictRaw = result
-        ? (result.master_verdict ?? result.verdict ?? result.llm_analysis?.verdict ?? "UNKNOWN")
+        ? (result.master_verdict ?? result.overall_verdict ?? result.verdict ?? result.llm_analysis?.verdict ?? "UNKNOWN")
         : null;
     const verdict = verdictRaw ? normalizeVerdict(verdictRaw) : null;
     const score = result ? calculateRiskScore(result) : null;
     const modeInfo = analysisMode(result);
-    const findings = ruleFindings(result) ?? [];
     // Without AI, the rule findings are the evidence; say them plainly.
-    const reasons = modeInfo.mode === "rules_only" && findings.length
-        ? findings.slice(0, 4).map((f) => f.explanation)
-        : (score ? plainReasons(score) : []);
+    const reasons = useMemo(() => {
+        const findings = ruleFindings(result) ?? [];
+        if (analysisMode(result).mode === "rules_only" && findings.length) return findings.slice(0, 4).map((f) => f.explanation);
+        return result ? plainReasons(calculateRiskScore(result)) : [];
+    }, [result]);
     const copy = verdict ? (VERDICT_COPY[verdict] ?? VERDICT_COPY.UNKNOWN) : null;
     const llm = result ? (result.llm_analysis ?? result) : null;
     const technicalExplanation = modeInfo.mode === "rules_only"
@@ -198,17 +200,15 @@ export default function EasyCheck() {
     const verdictColor = copy ? (colors[copy.colorKey] ?? colors.textMuted) : colors.accent;
 
     return (
-        <div style={{ minHeight: "100vh", padding: "80px 24px 60px", display: "flex", flexDirection: "column", alignItems: "center" }}>
+        <div style={{ minHeight: "100vh", padding: "28px var(--pad) 60px", display: "flex", flexDirection: "column" }}>
             <div style={{ width: "100%", maxWidth: 560 }}>
 
                 {/* ── Idle: input ────────────────────────────────────────── */}
                 {state === "idle" && (
                     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-                        <div style={{ textAlign: "center", marginBottom: 36 }}>
+                        <div style={{ textAlign: "left", marginBottom: 36 }}>
                             <h1 style={{
-                                fontFamily: "var(--font-display)", fontSize: "2.1rem", fontWeight: 800,
-                                color: colors.text, margin: "0 0 12px", lineHeight: 1.25,
-                            }}>
+                                fontFamily: "var(--font-display)", color: colors.text, margin: "0 0 12px", }}>
                                 Is this safe?
                             </h1>
                             <p style={{ fontFamily: "var(--font-body)", fontSize: "1.05rem", color: colors.textSub, lineHeight: 1.6, margin: 0 }}>
@@ -217,13 +217,13 @@ export default function EasyCheck() {
                         </div>
 
                         {/* Mode toggle */}
-                        <div style={{ display: "flex", gap: 10, marginBottom: 18, justifyContent: "center" }}>
+                        <div style={{ display: "flex", gap: 10, marginBottom: 18 }}>
                             {[["text", "Paste a Message"], ["image", "Upload a Screenshot"]].map(([m, label]) => (
                                 <button
                                     key={m}
                                     onClick={() => setMode(m)}
                                     style={{
-                                        padding: "12px 20px", borderRadius: 12, fontSize: "0.95rem", fontWeight: 700,
+                                        padding: "12px 20px", borderRadius: 10, fontSize: "0.95rem", fontWeight: 700,
                                         fontFamily: "var(--font-body)", cursor: "pointer",
                                         border: `2px solid ${mode === m ? colors.accent : colors.border}`,
                                         background: mode === m ? colors.accentSoft : colors.bgCard,
@@ -243,7 +243,7 @@ export default function EasyCheck() {
                                     placeholder="Paste the message, link, or text here..."
                                     rows={7}
                                     style={{
-                                        width: "100%", padding: 18, borderRadius: 16,
+                                        width: "100%", padding: 18, borderRadius: 10,
                                         border: `2px solid ${colors.border}`, background: colors.bgCard,
                                         color: colors.text, fontFamily: "var(--font-body)", fontSize: "1.05rem",
                                         lineHeight: 1.6, resize: "vertical", outline: "none", boxSizing: "border-box",
@@ -255,10 +255,10 @@ export default function EasyCheck() {
                                     whileHover={{ scale: text.trim() ? 1.02 : 1 }}
                                     whileTap={{ scale: text.trim() ? 0.98 : 1 }}
                                     style={{
-                                        width: "100%", marginTop: 16, padding: "18px", borderRadius: 16, border: "none",
+                                        width: "100%", marginTop: 16, padding: "18px", borderRadius: 10, border: "none",
                                         background: text.trim() ? colors.accent : colors.bgSurface,
                                         color: text.trim() ? colors.bg : colors.textMuted,
-                                        fontFamily: "var(--font-display)", fontSize: "1.15rem", fontWeight: 800,
+                                        fontFamily: "var(--font-display)", fontSize: "1.15rem", fontWeight: 600,
                                         cursor: text.trim() ? "pointer" : "not-allowed",
                                     }}
                                 >
@@ -269,11 +269,11 @@ export default function EasyCheck() {
                             <div
                                 onClick={() => fileInputRef.current?.click()}
                                 style={{
-                                    border: `2px dashed ${colors.border}`, borderRadius: 16, padding: "56px 20px",
+                                    border: `2px dashed ${colors.border}`, borderRadius: 10, padding: "56px 20px",
                                     textAlign: "center", cursor: "pointer", background: colors.bgCard,
                                 }}
                             >
-                                <div style={{ fontSize: "2.4rem", marginBottom: 12 }}>📷</div>
+                                <div style={{ fontSize: "2.4rem", marginBottom: 12 }}><Glyph e="📷" /></div>
                                 <div style={{ fontFamily: "var(--font-display)", fontSize: "1.1rem", fontWeight: 700, color: colors.text, marginBottom: 6 }}>
                                     Tap to upload a screenshot
                                 </div>
@@ -301,7 +301,7 @@ export default function EasyCheck() {
                                 display: "flex", alignItems: "center", justifyContent: "center", fontSize: "2.2rem",
                             }}
                         >
-                            🔎
+                            <Glyph e="🔎" />
                         </motion.div>
                         <div style={{ fontFamily: "var(--font-display)", fontSize: "1.15rem", fontWeight: 700, color: colors.text, textAlign: "center" }}>
                             Checking this for you...
@@ -318,7 +318,7 @@ export default function EasyCheck() {
                         initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }}
                         style={{ textAlign: "center", padding: "50px 20px" }}
                     >
-                        <div style={{ fontSize: "2.2rem", marginBottom: 14 }}>⚠️</div>
+                        <div style={{ fontSize: "2.2rem", marginBottom: 14 }}><Glyph e="⚠️" /></div>
                         <div style={{ fontFamily: "var(--font-display)", fontSize: "1.1rem", fontWeight: 700, color: colors.text, marginBottom: 8 }}>
                             We couldn't check this right now
                         </div>
@@ -326,7 +326,7 @@ export default function EasyCheck() {
                             Try again in a moment. If you're worried right now, it's always safe to ask someone you trust before clicking anything.
                         </div>
                         <button onClick={handleReset} style={{
-                            padding: "12px 24px", borderRadius: 12, border: `2px solid ${colors.border}`,
+                            padding: "12px 24px", borderRadius: 10, border: `2px solid ${colors.border}`,
                             background: colors.bgCard, color: colors.text, fontFamily: "var(--font-body)",
                             fontWeight: 700, fontSize: "0.95rem", cursor: "pointer",
                         }}>
@@ -351,7 +351,7 @@ export default function EasyCheck() {
                                 <VerdictIcon colorKey={copy.colorKey} colors={colors} />
                             </motion.div>
 
-                            <h1 style={{ fontFamily: "var(--font-display)", fontSize: "1.9rem", fontWeight: 900, color: verdictColor, margin: "0 0 8px" }}>
+                            <h1 style={{ fontFamily: "var(--font-display)", color: verdictColor, margin: "0 0 8px" }}>
                                 {copy.headline}
                             </h1>
                             <p style={{ fontFamily: "var(--font-body)", fontSize: "1.05rem", color: colors.textSub, margin: 0 }}>
@@ -361,7 +361,7 @@ export default function EasyCheck() {
 
                         {/* Real reasons, plain language */}
                         {reasons.length > 0 && (
-                            <div style={{ background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 16, padding: "20px", marginBottom: 16 }}>
+                            <div style={{ background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 10, padding: "20px", marginBottom: 16 }}>
                                 <div style={{ fontFamily: "var(--font-display)", fontSize: "0.95rem", fontWeight: 700, color: colors.text, marginBottom: 12 }}>
                                     Here's why:
                                 </div>
@@ -383,7 +383,7 @@ export default function EasyCheck() {
                         )}
 
                         {/* What to do */}
-                        <div style={{ background: `${verdictColor}12`, border: `1px solid ${verdictColor}30`, borderRadius: 16, padding: "20px", marginBottom: 20 }}>
+                        <div style={{ background: `${verdictColor}12`, border: `1px solid ${verdictColor}30`, borderRadius: 10, padding: "20px", marginBottom: 20 }}>
                             <div style={{ fontFamily: "var(--font-display)", fontSize: "0.95rem", fontWeight: 700, color: colors.text, marginBottom: 12 }}>
                                 What to do:
                             </div>
@@ -409,19 +409,19 @@ export default function EasyCheck() {
                                 onClick={handleReadAloud}
                                 whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
                                 style={{
-                                    flex: 1, padding: "14px", borderRadius: 12, border: `2px solid ${colors.border}`,
+                                    flex: 1, padding: "14px", borderRadius: 10, border: `2px solid ${colors.border}`,
                                     background: speaking ? colors.accentSoft : colors.bgCard,
                                     color: speaking ? colors.accent : colors.text,
                                     fontFamily: "var(--font-body)", fontWeight: 700, fontSize: "0.95rem", cursor: "pointer",
                                 }}
                             >
-                                {speaking ? "⏹ Stop Reading" : "🔊 Read This Aloud"}
+                                {speaking ? "Stop Reading" : "Read This Aloud"}
                             </motion.button>
                             <motion.button
                                 onClick={handleReset}
                                 whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
                                 style={{
-                                    flex: 1, padding: "14px", borderRadius: 12, border: "none",
+                                    flex: 1, padding: "14px", borderRadius: 10, border: "none",
                                     background: colors.accent, color: colors.bg,
                                     fontFamily: "var(--font-body)", fontWeight: 700, fontSize: "0.95rem", cursor: "pointer",
                                 }}
@@ -449,7 +449,7 @@ export default function EasyCheck() {
                                     initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
                                     style={{ overflow: "hidden", marginTop: 14 }}
                                 >
-                                    <div style={{ background: colors.bgSurface, border: `1px solid ${colors.border}`, borderRadius: 12, padding: 16, fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted, lineHeight: 1.7 }}>
+                                    <div style={{ background: colors.bgSurface, border: `1px solid ${colors.border}`, borderRadius: 10, padding: 16, fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted, lineHeight: 1.7 }}>
                                         <div>Verdict: <strong style={{ color: colors.text }}>{verdictRaw}</strong></div>
                                         {modeInfo.notice && <div>{modeInfo.notice}</div>}
                                         {confidence != null && <div>Confidence: <strong style={{ color: colors.text }}>{confidence}%</strong> ({confidenceLabel(confidence)})</div>}

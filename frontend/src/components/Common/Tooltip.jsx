@@ -3,6 +3,7 @@
 // Remaining Common utility components
 // ─────────────────────────────────────────────────────────────────────────────
 
+import Glyph from "../../components/Common/Glyph";
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { createPortal } from "react-dom";
@@ -68,7 +69,7 @@ export function Tooltip({
                             border: `1px solid ${colors.border}`,
                             borderRadius: 8,
                             padding: "6px 10px",
-                            fontSize: "0.72rem",
+                            fontSize: "0.78rem",
                             fontFamily: "var(--font-body)",
                             color: colors.text,
                             whiteSpace: "nowrap",
@@ -146,8 +147,8 @@ export function Modal({
                             background: colors.bgCard,
                             backdropFilter: "var(--backdrop-blur)",
                             border: `1px solid ${colors.border}`,
-                            borderRadius: 20,
-                            boxShadow: `0 0 80px ${colors.accentSoft}, 0 32px 80px rgba(0,0,0,0.5)`,
+                            borderRadius: 10,
+                            boxShadow: `0 32px 80px rgba(0,0,0,0.5)`,
                             ...style,
                         }}
                     >
@@ -191,7 +192,7 @@ export function Modal({
                                             transition: "background 0.15s ease",
                                         }}
                                     >
-                                        ✕
+                                        <Glyph e="✕" />
                                     </motion.button>
                                 )}
                             </div>
@@ -211,14 +212,14 @@ export function Modal({
 // ── SectionHead ───────────────────────────────────────────────────────────────
 
 export function SectionHead({
-    label,
     title,
     sub = null,
-    accent = true,
     center = false,
+    page = false, // the page's own title, at the shared title size
     style = {},
 }) {
-    const { colors, gradients } = useTheme();
+    const { colors } = useTheme();
+    const Title = page ? "h1" : "h2";
 
     return (
         <motion.div
@@ -231,70 +232,15 @@ export function SectionHead({
                 ...style,
             }}
         >
-            {/* Label */}
-            {label && (
-                <div style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    padding: "4px 12px",
-                    background: colors.accentSoft,
-                    border: `1px solid ${colors.borderHover}`,
-                    borderRadius: 999,
-                    fontSize: "0.68rem",
-                    fontFamily: "var(--font-accent)",
-                    fontWeight: 600,
-                    letterSpacing: "0.1em",
-                    textTransform: "uppercase",
-                    color: colors.accent,
-                    marginBottom: 16,
-                }}>
-                    <span style={{
-                        width: 5,
-                        height: 5,
-                        borderRadius: "50%",
-                        background: colors.accent,
-                        display: "inline-block",
-                    }} />
-                    {label}
-                </div>
-            )}
-
             {/* Title */}
-            <h2 style={{
-                fontFamily: "var(--font-display)",
-                fontSize: "clamp(1.6rem, 3vw, 2.4rem)",
-                fontWeight: 800,
-                letterSpacing: "-0.02em",
-                lineHeight: 1.15,
+            <Title style={{
                 color: colors.text,
                 margin: 0,
                 marginBottom: sub ? 12 : 0,
             }}>
                 {title}
-            </h2>
+            </Title>
 
-            {/* Accent line */}
-            {accent && (
-                <motion.div
-                    initial={{ scaleX: 0 }}
-                    whileInView={{ scaleX: 1 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
-                    style={{
-                        height: 2,
-                        width: 48,
-                        background: gradients.primary,
-                        borderRadius: 999,
-                        marginTop: 12,
-                        marginBottom: sub ? 12 : 0,
-                        originX: center ? 0.5 : 0,
-                        margin: center ? "12px auto" : "12px 0",
-                    }}
-                />
-            )}
-
-            {/* Sub */}
             {sub && (
                 <p style={{
                     fontFamily: "var(--font-body)",
@@ -343,7 +289,7 @@ export function RadarPulse({
                 height: size * 0.2,
                 borderRadius: "50%",
                 background: c,
-                boxShadow: `0 0 ${size * 0.15}px ${c}`,
+                boxShadow: "none",
                 zIndex: 2,
             }} />
 
@@ -386,7 +332,7 @@ export function Bar({
     showValue = false,
     style = {},
 }) {
-    const { colors, gradients } = useTheme();
+    const { colors } = useTheme();
     const pct = Math.min(100, (value / max) * 100);
     const bColor = color ?? "var(--gradient-primary)";
 
@@ -409,7 +355,7 @@ export function Bar({
                     )}
                     {showValue && (
                         <span style={{
-                            fontSize: "0.72rem",
+                            fontSize: "0.78rem",
                             color: colors.textMuted,
                             fontFamily: "var(--font-mono)",
                         }}>
@@ -467,7 +413,7 @@ export function Bar({
                         height: height * 1.8,
                         borderRadius: "50%",
                         background: colors.accent,
-                        boxShadow: `0 0 ${height * 3}px ${colors.accentGlow}`,
+                        boxShadow: "none",
                         opacity: pct > 0 ? 1 : 0,
                     }}
                 />

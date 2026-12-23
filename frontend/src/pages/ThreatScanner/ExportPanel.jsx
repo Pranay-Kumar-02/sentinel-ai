@@ -1,21 +1,12 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// SENTINEL AI — ExportPanel
-// Export the investigation report: JSON download, copy to clipboard,
-// print/PDF view, and share link generation (local only).
-// ─────────────────────────────────────────────────────────────────────────────
+// Take the report away: a JSON file, the raw answer, a plain summary, or print.
 
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { useTheme } from "../../hooks/useTheme";
-import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
 import { copyToClipboard } from "../../utils/helpers";
 import { exportFilename, formatExportData } from "../../utils/formatters";
 import { normalizeVerdict } from "../../utils/riskCalculator";
 import { reportView } from "../../utils/reportView";
 
 export default function ExportPanel({ result, scanType = "scan" }) {
-    const { colors, gradients } = useTheme();
-    const { setCursor, resetCursor } = useCursor();
     const [copiedState, setCopiedState] = useState(null); // 'json' | 'summary' | null
 
     if (!result) return null;
@@ -51,7 +42,7 @@ export default function ExportPanel({ result, scanType = "scan" }) {
     // ── Copy plain-text summary ─────────────────────────────────
     async function handleCopySummary() {
         const summary = [
-            `SENTINEL AI — Threat Investigation Report`,
+            `SENTINEL AI: Threat Investigation Report`,
             `Verdict: ${verdict}`,
             view.confidence !== null ? `Confidence: ${view.confidence}%` : "Based on: rule checks, not AI",
             view.attackType ? `Attack Type: ${view.attackType}` : null,
@@ -71,119 +62,17 @@ export default function ExportPanel({ result, scanType = "scan" }) {
         window.print();
     }
 
-    const actions = [
-        {
-            id: "json",
-            icon: "📥",
-            label: "Download JSON",
-            action: handleExportJSON,
-        },
-        {
-            id: "copy-json",
-            icon: copiedState === "json" ? "✓" : "📋",
-            label: copiedState === "json" ? "Copied!" : "Copy Raw Data",
-            action: handleCopyJSON,
-        },
-        {
-            id: "copy-summary",
-            icon: copiedState === "summary" ? "✓" : "📝",
-            label: copiedState === "summary" ? "Copied!" : "Copy Summary",
-            action: handleCopySummary,
-        },
-        {
-            id: "print",
-            icon: "🖨️",
-            label: "Print Report",
-            action: handlePrint,
-        },
-    ];
-
+    const label = (id, words) => (copiedState === id ? "Copied" : words);
     return (
-        <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            style={{
-                background: colors.bgCard,
-                border: `1px solid ${colors.border}`,
-                borderRadius: 14,
-                padding: "16px 18px",
-            }}
-        >
-            <div style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                marginBottom: 14,
-            }}>
-                <span style={{ fontSize: "1rem" }}>📤</span>
-                <span style={{
-                    fontFamily: "var(--font-display)",
-                    fontSize: "0.85rem",
-                    fontWeight: 700,
-                    color: colors.text,
-                }}>
-                    Export Report
-                </span>
+        <section className="scan-export">
+            <h2>Keep this report</h2>
+            <div className="scan-buttons">
+                <button type="button" className="ns-btn" data-quiet="" onClick={handleExportJSON}>Download JSON</button>
+                <button type="button" className="ns-btn" data-quiet="" onClick={handleCopySummary}>{label("summary", "Copy summary")}</button>
+                <button type="button" className="ns-btn" data-quiet="" onClick={handleCopyJSON}>{label("json", "Copy raw data")}</button>
+                <button type="button" className="ns-btn" data-quiet="" onClick={handlePrint}>Print report</button>
             </div>
-
-            <div style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
-                gap: 8,
-            }}>
-                {actions.map((a) => (
-                    <motion.button
-                        key={a.id}
-                        onClick={a.action}
-                        onMouseEnter={() => setCursor(CURSOR_STATES.INTERACTIVE, a.label.toUpperCase())}
-                        onMouseLeave={resetCursor}
-                        whileHover={{ scale: 1.03, y: -2 }}
-                        whileTap={{ scale: 0.97 }}
-                        style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 8,
-                            padding: "10px 14px",
-                            background: colors.bgSurface,
-                            border: `1px solid ${colors.border}`,
-                            borderRadius: 10,
-                            cursor: "pointer",
-                            fontSize: "0.78rem",
-                            color: colors.text,
-                            fontFamily: "var(--font-body)",
-                            fontWeight: 500,
-                            transition: "border-color 0.15s ease",
-                        }}
-                    >
-                        <AnimatePresence mode="wait">
-                            <motion.span
-                                key={a.icon}
-                                initial={{ scale: 0.6, opacity: 0 }}
-                                animate={{ scale: 1, opacity: 1 }}
-                                exit={{ scale: 0.6, opacity: 0 }}
-                                style={{ fontSize: "0.9rem" }}
-                            >
-                                {a.icon}
-                            </motion.span>
-                        </AnimatePresence>
-                        {a.label}
-                    </motion.button>
-                ))}
-            </div>
-
-            {/* CTI report note */}
-            <div style={{
-                marginTop: 12,
-                paddingTop: 12,
-                borderTop: `1px solid ${colors.border}`,
-                fontSize: "0.68rem",
-                color: colors.textMuted,
-                fontFamily: "var(--font-mono)",
-                lineHeight: 1.6,
-            }}>
-                Reports generated by Sentinel AI are for informational purposes.
-                Always verify findings through official channels before taking action.
-            </div>
-        </motion.div>
+            <p className="ns-quiet">For information only. Check through official channels before you act on it.</p>
+        </section>
     );
 }

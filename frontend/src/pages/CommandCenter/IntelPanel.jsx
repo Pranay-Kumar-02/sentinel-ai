@@ -39,12 +39,12 @@ export default function IntelPanel() {
                     animate={{
                         boxShadow: hasCritical
                             ? [`0 0 0px ${glowColor}00`, `0 0 40px ${glowColor}35`, `0 0 0px ${glowColor}00`]
-                            : `0 0 0px ${glowColor}00`,
+                            : "none",
                     }}
                     style={{
                         position: "relative",
                         marginTop: 32,
-                        borderRadius: 22,
+                        borderRadius: 10,
                         border: `1px solid ${hasCritical ? glowColor + "50" : colors.border}`,
                         overflow: "hidden",
                         transition: "border-color 0.6s ease",
@@ -63,7 +63,7 @@ export default function IntelPanel() {
                             width: 380,
                             maxWidth: "calc(100% - 40px)",
                             boxShadow: "0 20px 60px rgba(0,0,0,0.5)",
-                            borderRadius: 16,
+                            borderRadius: 10,
                             overflow: "hidden",
                         }}
                     >
@@ -77,7 +77,7 @@ export default function IntelPanel() {
                         animate={{ opacity: 1 }}
                         style={{
                             marginTop: 12, display: "flex", alignItems: "center", gap: 8,
-                            fontFamily: "var(--font-mono)", fontSize: "0.68rem", color: colors.red,
+                            fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.red,
                         }}
                     >
                         <motion.span animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 0.8, repeat: Infinity }}>●</motion.span>

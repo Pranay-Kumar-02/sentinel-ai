@@ -1,280 +1,125 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// SENTINEL AI — ScanInput
-// Left panel of the scanner workspace. Investigation type selector + input.
-// "Choose investigation type first, then show relevant input."
-// ─────────────────────────────────────────────────────────────────────────────
+// Where something is handed over for checking: a kind, then text or a file.
 
-import { useState, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { useTheme } from "../../hooks/useTheme";
-import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
-import { SCAN_TYPES } from "../../hooks/useAnalysis";
-import { isUrl, isEmail, fileScanType, formatFileSize } from "../../utils/helpers";
+import { useRef, useState } from "react";
+import { X } from "lucide-react";
+import FilePicture from "./FilePicture";
+import { FILE_TYPES, SCAN_TYPES } from "../../hooks/useAnalysis";
+import { detectInput } from "../../utils/handoff";
+import { fileScanType, formatFileSize } from "../../utils/helpers";
 
-const SCAN_TYPE_CONFIG = [
-    { id: SCAN_TYPES.MESSAGE, icon: "💬", label: "Message", desc: "SMS, WhatsApp, chat" },
-    { id: SCAN_TYPES.URL, icon: "🔗", label: "URL / Link", desc: "Website, redirect" },
-    { id: SCAN_TYPES.EMAIL, icon: "📧", label: "Email", desc: "Raw headers + body" },
-    { id: SCAN_TYPES.SCREENSHOT, icon: "📸", label: "Screenshot", desc: "Image with text" },
-    { id: SCAN_TYPES.QR, icon: "📱", label: "QR Code", desc: "Decode & analyze" },
-    { id: SCAN_TYPES.PDF, icon: "📄", label: "PDF", desc: "Document scan" },
+const KINDS = [
+    { id: SCAN_TYPES.MESSAGE, label: "Message", hint: "Paste the whole message, including any links" },
+    { id: SCAN_TYPES.URL, label: "Link", hint: "Paste the link. Sentinel does not need you to open it" },
+    { id: SCAN_TYPES.EMAIL, label: "Email", long: true, accept: ".eml,.txt", hint: "Paste the raw email: all headers, then the text" },
+    { id: SCAN_TYPES.SCREENSHOT, label: "Screenshot", file: true, accept: "image/*", hint: "PNG, JPG or WEBP. Sentinel reads the text in it" },
+    { id: SCAN_TYPES.QR, label: "QR code", file: true, accept: "image/*", hint: "A photo or screenshot of the code" },
+    { id: SCAN_TYPES.PDF, also: SCAN_TYPES.DOCX, label: "PDF or Word", file: true, accept: ".pdf,.docx", hint: "The text and links in the document are read" },
+    { id: "file", label: "File", file: true, accept: "image/*,.pdf,.docx", hint: "Picture, PDF or Word file, up to 10 MB" },
 ];
+const MAX_FILE = 10 * 1024 * 1024; // the server's own limits
+const MAX_EMAIL = 50000;
 
-export default function ScanInput({
-    scanType,
-    onScanTypeChange,
-    onSubmit,
-    isLoading = false,
-    onCancel,
-}) {
-    const { colors, gradients } = useTheme();
-    const { setCursor, resetCursor } = useCursor();
-    const [text, setText] = useState("");
-    const [file, setFile] = useState(null);
-    const [dragOver, setDragOver] = useState(false);
-    const fileInputRef = useRef(null);
+/** A better kind for this text, or null when the chosen one fits. */
+function betterKind(text, kind) {
+    const seen = detectInput(text);
+    if (!seen) return null;
+    if (seen.path === "/email" && kind !== SCAN_TYPES.EMAIL) return { id: SCAN_TYPES.EMAIL, words: "This looks like a raw email." };
+    if (seen.type === SCAN_TYPES.URL && kind === SCAN_TYPES.MESSAGE) return { id: SCAN_TYPES.URL, words: "This looks like a link on its own." };
+    return null;
+}
 
-    const isFileType = [SCAN_TYPES.SCREENSHOT, SCAN_TYPES.PDF, SCAN_TYPES.QR].includes(scanType);
+export default function ScanInput({ kinds, scanType, onScanTypeChange, onSubmit, text, onText, file, onFile }) {
+    const [dragging, setDragging] = useState(false);
+    const [problem, setProblem] = useState(null);
+    const picker = useRef(null);
+    const field = useRef(null);
 
-    function handleSubmit() {
-        if (isLoading) return;
-        if (isFileType && file) {
-            onSubmit?.(file, scanType);
-        } else if (!isFileType && text.trim()) {
-            onSubmit?.(text.trim(), scanType);
-        }
-    }
+    const offered = KINDS.filter((k) => kinds.includes(k.id));
+    const kind = offered.find((k) => k.id === scanType || k.also === scanType) ?? offered[0];
+    const better = kind.file || offered.length === 1 ? null : betterKind(text, scanType);
 
-    function handleFileSelect(f) {
+    function take(f) {
         if (!f) return;
-        setFile(f);
-        // Auto-detect scan type from file
-        const detected = fileScanType(f.name);
-        if (detected !== scanType) onScanTypeChange(detected);
+        setProblem(null);
+        // A saved email is text: put it in the box, where it can be read first.
+        if (/\.eml$/i.test(f.name) || kind.long) {
+            f.text().then((t) => { onText(t); onScanTypeChange(SCAN_TYPES.EMAIL); }, () => setProblem("That file could not be opened."));
+            return;
+        }
+        onFile(f);
+        // A QR code is an image too, so keep that choice when it was made.
+        const found = fileScanType(f.name);
+        onScanTypeChange(scanType === SCAN_TYPES.QR && found === SCAN_TYPES.SCREENSHOT ? SCAN_TYPES.QR : found);
     }
 
-    function handleDrop(e) {
-        e.preventDefault();
-        setDragOver(false);
-        const f = e.dataTransfer.files?.[0];
-        if (f) handleFileSelect(f);
+    function submit(e) {
+        e?.preventDefault();
+        const value = kind.file ? file : text.trim();
+        const wrong = !value ? (kind.file ? "Choose a file first." : "Paste something first.")
+            : kind.file && value.size > MAX_FILE ? "This file is larger than 10 MB, the most the server reads."
+            : kind.long && value.length > MAX_EMAIL ? `This email is ${value.length.toLocaleString("en-US")} characters long and the server reads up to 50,000. Delete the attachment part at the end and try again.`
+            : null;
+        setProblem(wrong);
+        if (wrong) {
+            if (!kind.file) field.current?.focus();
+            return;
+        }
+        onSubmit(value, kind.file && !FILE_TYPES.includes(scanType) ? fileScanType(value.name) : scanType);
     }
-
-    const canSubmit = isFileType ? !!file : text.trim().length > 0;
 
     return (
-        <div style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 20,
-            height: "100%",
-        }}>
-            {/* Investigation type selector */}
-            <div>
-                <div style={{
-                    fontFamily: "var(--font-accent)",
-                    fontSize: "0.68rem",
-                    color: colors.textMuted,
-                    letterSpacing: "0.1em",
-                    textTransform: "uppercase",
-                    marginBottom: 10,
-                }}>
-                    Investigation Type
-                </div>
-                <div style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(3, 1fr)",
-                    gap: 8,
-                }}>
-                    {SCAN_TYPE_CONFIG.map((t) => (
-                        <motion.button
-                            key={t.id}
-                            onClick={() => onScanTypeChange(t.id)}
-                            onMouseEnter={() => setCursor(CURSOR_STATES.INTERACTIVE, t.label.toUpperCase())}
-                            onMouseLeave={resetCursor}
-                            whileHover={{ scale: 1.03, y: -2 }}
-                            whileTap={{ scale: 0.97 }}
-                            style={{
-                                display: "flex",
-                                flexDirection: "column",
-                                alignItems: "center",
-                                gap: 6,
-                                padding: "14px 8px",
-                                background: scanType === t.id ? colors.accentSoft : colors.bgSurface,
-                                border: `1px solid ${scanType === t.id ? colors.accent + "50" : colors.border}`,
-                                borderRadius: 10,
-                                cursor: "pointer",
-                                boxShadow: scanType === t.id ? `0 0 16px ${colors.accentSoft}` : "none",
-                                transition: "all 0.18s ease",
-                            }}
-                        >
-                            <span style={{ fontSize: "1.2rem" }}>{t.icon}</span>
-                            <span style={{
-                                fontSize: "0.68rem",
-                                fontWeight: 600,
-                                color: scanType === t.id ? colors.accent : colors.textSub,
-                                fontFamily: "var(--font-body)",
-                                textAlign: "center",
-                            }}>
-                                {t.label}
-                            </span>
-                        </motion.button>
+        <form
+            className="ns-lit scan-form"
+            data-dragging={dragging}
+            onSubmit={submit}
+            onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => { e.preventDefault(); setDragging(false); take(e.dataTransfer.files?.[0]); }}
+        >
+            {offered.length > 1 ? (
+                <div className="scan-kinds" role="group" aria-label="What to check">
+                    {offered.map((k) => (
+                        <button key={k.id} type="button" aria-pressed={k === kind} onClick={() => { onScanTypeChange(k.id); setProblem(null); }}>{k.label}</button>
                     ))}
                 </div>
-            </div>
+            ) : <div className="ns-cap"><span>{kind.long ? "Raw email" : kind.label}</span><span>{kind.long && text ? `${text.length.toLocaleString("en-US")} characters` : ""}</span></div>}
 
-            {/* Input area */}
-            <div style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}>
-                <div style={{
-                    fontFamily: "var(--font-accent)",
-                    fontSize: "0.68rem",
-                    color: colors.textMuted,
-                    letterSpacing: "0.1em",
-                    textTransform: "uppercase",
-                    marginBottom: 10,
-                }}>
-                    {isFileType ? "Upload Evidence" : "Investigation Input"}
-                </div>
-
-                <AnimatePresence mode="wait">
-                    {isFileType ? (
-                        <motion.div
-                            key="file"
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
-                            onDragLeave={() => setDragOver(false)}
-                            onDrop={handleDrop}
-                            onClick={() => fileInputRef.current?.click()}
-                            style={{
-                                flex: 1,
-                                display: "flex",
-                                flexDirection: "column",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                gap: 12,
-                                border: `2px dashed ${dragOver ? colors.accent : colors.border}`,
-                                borderRadius: 14,
-                                background: dragOver ? colors.accentSoft : colors.bgSurface,
-                                cursor: "pointer",
-                                minHeight: 200,
-                                transition: "all 0.2s ease",
-                            }}
-                        >
-                            <input
-                                ref={fileInputRef}
-                                type="file"
-                                hidden
-                                accept={scanType === SCAN_TYPES.PDF ? ".pdf" : "image/*"}
-                                onChange={(e) => handleFileSelect(e.target.files?.[0])}
-                            />
-                            <motion.div
-                                animate={dragOver ? { y: -8, scale: 1.1 } : { y: 0, scale: 1 }}
-                                style={{ fontSize: "2.2rem" }}
-                            >
-                                {file ? "✅" : "📤"}
-                            </motion.div>
-                            {file ? (
-                                <div style={{ textAlign: "center" }}>
-                                    <div style={{ fontSize: "0.85rem", color: colors.text, fontFamily: "var(--font-body)", fontWeight: 600 }}>
-                                        {file.name}
-                                    </div>
-                                    <div style={{ fontSize: "0.7rem", color: colors.textMuted, fontFamily: "var(--font-mono)", marginTop: 4 }}>
-                                        {formatFileSize(file.size)}
-                                    </div>
-                                </div>
-                            ) : (
-                                <div style={{ textAlign: "center" }}>
-                                    <div style={{ fontSize: "0.85rem", color: colors.textSub, fontFamily: "var(--font-body)" }}>
-                                        Drop file or click to browse
-                                    </div>
-                                    <div style={{ fontSize: "0.68rem", color: colors.textMuted, fontFamily: "var(--font-mono)", marginTop: 4 }}>
-                                        {scanType === SCAN_TYPES.PDF ? "PDF files" : "PNG, JPG, WEBP"}
-                                    </div>
-                                </div>
-                            )}
-                        </motion.div>
+            {kind.file ? (
+                <div className="scan-file">
+                    {file && <FilePicture file={file} />}
+                    {file ? (
+                        <p><b>{file.name}</b> {formatFileSize(file.size)}
+                            <button type="button" className="scan-remove" aria-label="Remove file" onClick={() => onFile(null)}><X size={17} aria-hidden="true" /></button>
+                        </p>
                     ) : (
-                        <motion.div
-                            key="text"
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            style={{ flex: 1, display: "flex" }}
-                        >
-                            <textarea
-                                value={text}
-                                onChange={(e) => setText(e.target.value)}
-                                placeholder={
-                                    scanType === SCAN_TYPES.EMAIL
-                                        ? "Paste raw email headers + body..."
-                                        : scanType === SCAN_TYPES.URL
-                                            ? "Paste the URL to investigate..."
-                                            : "Paste the suspicious message, SMS, or content..."
-                                }
-                                style={{
-                                    flex: 1,
-                                    width: "100%",
-                                    minHeight: 180,
-                                    background: colors.bgInput,
-                                    color: colors.text,
-                                    border: `1px solid ${colors.border}`,
-                                    borderRadius: 12,
-                                    padding: 16,
-                                    fontFamily: "var(--font-mono)",
-                                    fontSize: "0.85rem",
-                                    resize: "none",
-                                    outline: "none",
-                                    lineHeight: 1.6,
-                                }}
-                                onFocus={(e) => {
-                                    e.target.style.borderColor = colors.borderHover;
-                                    e.target.style.boxShadow = `0 0 0 3px ${colors.accentSoft}`;
-                                }}
-                                onBlur={(e) => {
-                                    e.target.style.borderColor = colors.border;
-                                    e.target.style.boxShadow = "none";
-                                }}
-                            />
-                        </motion.div>
+                        <p>Drop the file here, or <button type="button" className="ns-link" onClick={() => picker.current?.click()}>choose one</button>.</p>
                     )}
-                </AnimatePresence>
-            </div>
+                    <p className="scan-hint">{kind.hint}</p>
+                </div>
+            ) : (
+                <textarea
+                    ref={field}
+                    value={text}
+                    rows={scanType === SCAN_TYPES.URL ? 2 : kind.long ? 12 : 6}
+                    data-long={kind.long}
+                    spellCheck={!kind.long}
+                    aria-label={kind.label}
+                    aria-describedby="scan-note"
+                    placeholder={kind.hint}
+                    onChange={(e) => { onText(e.target.value); setProblem(null); }}
+                    onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) submit(e); }}
+                />
+            )}
+            <input ref={picker} type="file" hidden aria-label="File to check" accept={kind.accept ?? "image/*,.pdf,.docx,.eml"} onChange={(e) => { take(e.target.files?.[0]); e.target.value = ""; }} />
 
-            {/* Submit button */}
-            <motion.button
-                onClick={isLoading ? onCancel : handleSubmit}
-                onMouseEnter={() => setCursor(CURSOR_STATES.INTERACTIVE, isLoading ? "CANCEL" : "SCAN")}
-                onMouseLeave={resetCursor}
-                whileHover={canSubmit || isLoading ? { scale: 1.02, y: -1 } : {}}
-                whileTap={canSubmit || isLoading ? { scale: 0.98 } : {}}
-                disabled={!canSubmit && !isLoading}
-                style={{
-                    padding: "14px 24px",
-                    background: isLoading ? colors.bgSurface : (canSubmit ? gradients.primary : colors.bgSurface),
-                    border: isLoading ? `1px solid ${colors.red}50` : "none",
-                    borderRadius: 12,
-                    color: isLoading ? colors.red : (canSubmit ? "#fff" : colors.textMuted),
-                    fontFamily: "var(--font-accent)",
-                    fontSize: "0.82rem",
-                    fontWeight: 700,
-                    letterSpacing: "0.06em",
-                    textTransform: "uppercase",
-                    cursor: (canSubmit || isLoading) ? "pointer" : "not-allowed",
-                    boxShadow: canSubmit && !isLoading ? `0 8px 24px ${colors.accentGlow}` : "none",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 8,
-                }}
-            >
-                {isLoading ? (
-                    <>⏹ Cancel Scan</>
-                ) : (
-                    <>🔍 Run Investigation</>
-                )}
-            </motion.button>
-        </div>
+            <div className="scan-go">
+                <span id="scan-note" role="status">
+                    {problem}
+                    {!problem && better && <>{better.words} <button type="button" className="ns-link" onClick={() => onScanTypeChange(better.id)}>Check it that way</button></>}
+                </span>
+                {!kind.file && <button type="button" className="ns-link scan-pick" onClick={() => picker.current?.click()}>{kind.long ? "Open a saved .eml file" : "Choose a file"}</button>}
+                <button type="submit" className="ns-btn">Check it</button>
+            </div>
+        </form>
     );
 }

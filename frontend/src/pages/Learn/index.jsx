@@ -7,6 +7,7 @@
 // that topic maps to.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import Glyph from "../../components/Common/Glyph";
 import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
@@ -122,7 +123,7 @@ function PhishingQuiz({ colors }) {
                 style={{
                     background: colors.bgCard,
                     border: `1px solid ${colors.border}`,
-                    borderRadius: 18,
+                    borderRadius: 10,
                     padding: "40px 32px",
                     textAlign: "center",
                 }}
@@ -133,9 +134,9 @@ function PhishingQuiz({ colors }) {
                     transition={{ type: "spring", stiffness: 300, damping: 18, delay: 0.1 }}
                     style={{ fontSize: "3rem", marginBottom: 16 }}
                 >
-                    {pct >= 80 ? "🏆" : pct >= 50 ? "🎯" : "📚"}
+                    <Glyph e={pct >= 80 ? "🏆" : pct >= 50 ? "🎯" : "📚"} />
                 </motion.div>
-                <h3 style={{ fontFamily: "var(--font-display)", fontSize: "1.3rem", fontWeight: 800, color: colors.text, margin: "0 0 8px" }}>
+                <h3 style={{ fontFamily: "var(--font-display)", fontSize: "1.3rem", fontWeight: 600, color: colors.text, margin: "0 0 8px" }}>
                     {pct >= 80 ? "Excellent Work!" : pct >= 50 ? "Good Effort!" : "Keep Learning!"}
                 </h3>
                 <p style={{ fontFamily: "var(--font-body)", fontSize: "0.88rem", color: colors.textSub, margin: "0 0 24px" }}>
@@ -153,13 +154,11 @@ function PhishingQuiz({ colors }) {
                             padding: "12px 28px",
                             background: "var(--gradient-primary)",
                             border: "none",
-                            borderRadius: 12,
-                            color: "#fff",
+                            borderRadius: 10,
+                            color: colors.onAccent,
                             fontFamily: "var(--font-accent)",
                             fontSize: "0.8rem",
                             fontWeight: 700,
-                            letterSpacing: "0.05em",
-                            textTransform: "uppercase",
                             cursor: "pointer",
                         }}
                     >
@@ -174,12 +173,12 @@ function PhishingQuiz({ colors }) {
         <div style={{
             background: colors.bgCard,
             border: `1px solid ${colors.border}`,
-            borderRadius: 18,
+            borderRadius: 10,
             padding: "28px",
         }}>
             {/* Progress */}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
-                <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.72rem", color: colors.textMuted }}>
+                <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>
                     Question {current + 1} of {QUIZ_QUESTIONS.length}
                 </span>
                 <div style={{ display: "flex", gap: 4 }}>
@@ -187,7 +186,7 @@ function PhishingQuiz({ colors }) {
                         <div key={i} style={{
                             width: 20,
                             height: 3,
-                            borderRadius: 999,
+                            borderRadius: 4,
                             background: i <= current ? colors.accent : colors.bgSurface,
                             transition: "background 0.3s ease",
                         }} />
@@ -214,7 +213,7 @@ function PhishingQuiz({ colors }) {
                         marginBottom: 12,
                     }}>
                         <span style={{ fontSize: "1.1rem" }}>{question.scenario === "email" ? "📧" : "💬"}</span>
-                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.72rem", color: colors.textMuted }}>
+                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>
                             From: {question.from}
                         </span>
                     </div>
@@ -223,7 +222,7 @@ function PhishingQuiz({ colors }) {
                         padding: "16px 18px",
                         background: colors.bgSurface,
                         border: `1px solid ${colors.border}`,
-                        borderRadius: 12,
+                        borderRadius: 10,
                         fontFamily: "var(--font-body)",
                         fontSize: "0.88rem",
                         color: colors.text,
@@ -245,11 +244,11 @@ function PhishingQuiz({ colors }) {
                                 style={{
                                     flex: 1, padding: "14px",
                                     background: colors.redSoft, border: `1px solid ${colors.red}40`,
-                                    borderRadius: 12, color: colors.red, fontFamily: "var(--font-body)",
+                                    borderRadius: 10, color: colors.red, fontFamily: "var(--font-body)",
                                     fontSize: "0.85rem", fontWeight: 700, cursor: "pointer",
                                 }}
                             >
-                                🚨 Phishing
+                                <Glyph e="🚨" /> Phishing
                             </motion.button>
                             <motion.button
                                 onClick={() => handleAnswer(false)}
@@ -260,11 +259,11 @@ function PhishingQuiz({ colors }) {
                                 style={{
                                     flex: 1, padding: "14px",
                                     background: colors.greenSoft, border: `1px solid ${colors.green}40`,
-                                    borderRadius: 12, color: colors.green, fontFamily: "var(--font-body)",
+                                    borderRadius: 10, color: colors.green, fontFamily: "var(--font-body)",
                                     fontSize: "0.85rem", fontWeight: 700, cursor: "pointer",
                                 }}
                             >
-                                ✅ Legitimate
+                                <Glyph e="✅" /> Legitimate
                             </motion.button>
                         </div>
                     ) : (
@@ -322,13 +321,11 @@ function PhishingQuiz({ colors }) {
                                     padding: "13px",
                                     background: "var(--gradient-primary)",
                                     border: "none",
-                                    borderRadius: 12,
-                                    color: "#fff",
+                                    borderRadius: 10,
+                                    color: colors.onAccent,
                                     fontFamily: "var(--font-accent)",
                                     fontSize: "0.78rem",
                                     fontWeight: 700,
-                                    letterSpacing: "0.05em",
-                                    textTransform: "uppercase",
                                     cursor: "pointer",
                                 }}
                             >
@@ -346,7 +343,7 @@ function PhishingQuiz({ colors }) {
 
 function TierSelector({ tier, onChange, colors }) {
     return (
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center", marginBottom: 32 }}>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 32 }}>
             {TIERS.map((t) => (
                 <motion.button
                     key={t.id}
@@ -354,16 +351,16 @@ function TierSelector({ tier, onChange, colors }) {
                     whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
                     style={{
                         display: "flex", flexDirection: "column", alignItems: "center", gap: 4,
-                        padding: "14px 20px", borderRadius: 14, cursor: "pointer", minWidth: 130,
+                        padding: "14px 20px", borderRadius: 10, cursor: "pointer", minWidth: 130,
                         border: `2px solid ${tier === t.id ? colors.accent : colors.border}`,
                         background: tier === t.id ? colors.accentSoft : colors.bgCard,
                     }}
                 >
-                    <span style={{ fontSize: "1.4rem" }}>{t.icon}</span>
-                    <span style={{ fontFamily: "var(--font-display)", fontSize: "0.86rem", fontWeight: 800, color: tier === t.id ? colors.accent : colors.text }}>
+                    <span style={{ fontSize: "1.4rem" }}><Glyph e={t.icon} /></span>
+                    <span style={{ fontFamily: "var(--font-display)", fontSize: "0.86rem", fontWeight: 600, color: tier === t.id ? colors.accent : colors.text }}>
                         {t.label}
                     </span>
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.6rem", color: colors.textMuted, textAlign: "center" }}>
+                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted, textAlign: "center" }}>
                         {t.desc}
                     </span>
                 </motion.button>
@@ -398,13 +395,13 @@ export default function Learn({ onNavigate }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.4 }}
-            style={{ padding: "100px 32px 60px", maxWidth: 1100, margin: "0 auto", minHeight: "100vh" }}
+            style={{ padding: "28px var(--pad) 60px", maxWidth: 1120, minHeight: "100vh" }}
         >
             <SectionHead
                 label="Security Awareness"
                 title="Sentinel Learn"
+                page
                 sub="Sharpen your instincts. Pick your level, and go as deep as you want on the threats you'll actually run into."
-                center
             />
 
             {/* Tier selector */}
@@ -414,8 +411,8 @@ export default function Learn({ onNavigate }) {
 
             {/* Progress bar */}
             <div style={{
-                background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 14,
-                padding: "16px 20px", marginBottom: 40, maxWidth: 560, margin: "0 auto 40px",
+                background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 10,
+                padding: "16px 20px", maxWidth: 720, margin: "0 0 40px",
             }}>
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
                     <span style={{ fontFamily: "var(--font-body)", fontSize: "0.84rem", fontWeight: 600, color: colors.text }}>
@@ -425,26 +422,24 @@ export default function Learn({ onNavigate }) {
                         {completedCount} / {TOPICS.length} topics
                     </span>
                 </div>
-                <div style={{ height: 6, background: colors.bgSurface, borderRadius: 999, overflow: "hidden" }}>
+                <div style={{ height: 6, background: colors.bgSurface, borderRadius: 4, overflow: "hidden" }}>
                     <motion.div
                         initial={{ width: 0 }} animate={{ width: `${pct}%` }}
                         transition={{ duration: 0.8, ease: "easeOut" }}
-                        style={{ height: "100%", background: colors.accent, boxShadow: `0 0 8px ${colors.accent}` }}
+                        style={{ height: "100%", background: colors.accent, boxShadow: "none" }}
                     />
                 </div>
             </div>
 
             {/* Quiz */}
-            <div style={{ maxWidth: 560, margin: "0 auto 60px" }}>
-                <div style={{ textAlign: "center", marginBottom: 20 }}>
-                    <Badge variant="amber" icon="🎯">Can You Spot The Fake?</Badge>
-                </div>
+            <div style={{ maxWidth: 720, margin: "0 0 60px" }}>
+                <h2 style={{ fontSize: "1.25rem", fontWeight: 600, color: colors.text, margin: "0 0 16px" }}>Can you spot the fake?</h2>
                 <PhishingQuiz colors={colors} />
             </div>
 
             {/* Topic library */}
-            <div style={{ marginBottom: 24, textAlign: "center" }}>
-                <h2 style={{ fontFamily: "var(--font-display)", fontSize: "1.4rem", fontWeight: 800, color: colors.text, margin: "0 0 8px" }}>
+            <div style={{ marginBottom: 24 }}>
+                <h2 style={{ fontFamily: "var(--font-display)", fontSize: "1.4rem", fontWeight: 600, color: colors.text, margin: "0 0 8px" }}>
                     Topic Library
                 </h2>
                 <p style={{ fontFamily: "var(--font-body)", fontSize: "0.85rem", color: colors.textMuted, margin: 0 }}>
@@ -466,7 +461,7 @@ export default function Learn({ onNavigate }) {
                             onClick={() => setActiveTopic(topic)}
                             style={{
                                 background: colors.bgCard, border: `1px solid ${done ? colors.green + "40" : colors.border}`,
-                                borderRadius: 16, padding: "20px", cursor: "pointer", position: "relative",
+                                borderRadius: 10, padding: "20px", cursor: "pointer", position: "relative",
                                 transition: "box-shadow 0.25s ease",
                             }}
                         >
@@ -474,12 +469,12 @@ export default function Learn({ onNavigate }) {
                                 <div style={{
                                     position: "absolute", top: 14, right: 14, width: 22, height: 22, borderRadius: "50%",
                                     background: colors.greenSoft, border: `1px solid ${colors.green}50`,
-                                    display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.7rem", color: colors.green,
+                                    display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.78rem", color: colors.green,
                                 }}>
-                                    ✓
+                                    <Glyph e="✓" />
                                 </div>
                             )}
-                            <div style={{ fontSize: "1.6rem", marginBottom: 12 }}>{topic.icon}</div>
+                            <div style={{ fontSize: "1.6rem", marginBottom: 12 }}><Glyph e={topic.icon} /></div>
                             <div style={{ fontFamily: "var(--font-display)", fontSize: "0.96rem", fontWeight: 700, color: colors.text, marginBottom: 6 }}>
                                 {topic.title}
                             </div>

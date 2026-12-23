@@ -21,7 +21,6 @@ export default function ThreatNode({ x, y, severity = "MEDIUM", label, country, 
 
     const colorKey = SEVERITY_COLORS[severity] ?? "blue";
     const color = colors[colorKey];
-    const glow = colors[colorKey + "Glow"];
     const size = 4 + Math.min(count, 8);
 
     return (
@@ -71,7 +70,7 @@ export default function ThreatNode({ x, y, severity = "MEDIUM", label, country, 
                     height: size,
                     borderRadius: "50%",
                     background: color,
-                    boxShadow: `0 0 ${size * 2}px ${glow}`,
+                    boxShadow: "none",
                     position: "relative",
                 }}
             />
@@ -95,7 +94,7 @@ export default function ThreatNode({ x, y, severity = "MEDIUM", label, country, 
                             borderRadius: 8,
                             padding: "8px 12px",
                             whiteSpace: "nowrap",
-                            boxShadow: `0 8px 24px rgba(0,0,0,0.4), 0 0 16px ${glow}`,
+                            boxShadow: `0 8px 24px rgba(0,0,0,0.4)`,
                         }}
                     >
                         <div style={{
@@ -116,7 +115,7 @@ export default function ThreatNode({ x, y, severity = "MEDIUM", label, country, 
                         </div>
                         <div style={{
                             fontFamily: "var(--font-mono)",
-                            fontSize: "0.65rem",
+                            fontSize: "0.78rem",
                             color,
                         }}>
                             {count} {severity} threat{count !== 1 ? "s" : ""}

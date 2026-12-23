@@ -140,15 +140,13 @@ export default function NavItem({
                         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                             {soon && (
                                 <span style={{
-                                    fontSize: "0.6rem",
+                                    fontSize: "0.78rem",
                                     fontFamily: "var(--font-accent)",
                                     color: colors.textMuted,
                                     background: colors.bgSurface,
                                     border: `1px solid ${colors.border}`,
                                     padding: "1px 5px",
                                     borderRadius: 4,
-                                    letterSpacing: "0.08em",
-                                    textTransform: "uppercase",
                                 }}>
                                     Soon
                                 </span>
@@ -158,13 +156,13 @@ export default function NavItem({
                                     animate={{ scale: [1, 1.15, 1] }}
                                     transition={{ duration: 2, repeat: Infinity, delay: 1 }}
                                     style={{
-                                        fontSize: "0.65rem",
+                                        fontSize: "0.78rem",
                                         fontFamily: "var(--font-accent)",
                                         fontWeight: 700,
                                         color: colors.bg,
                                         background: accentColor,
                                         padding: "1px 6px",
-                                        borderRadius: 999,
+                                        borderRadius: 4,
                                         minWidth: 18,
                                         textAlign: "center",
                                         boxShadow: `0 0 8px ${accentGlow}`,

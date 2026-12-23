@@ -3,7 +3,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { ThemeProvider } from "../../context/ThemeContext";
 import EmailAnalyzer from "../EmailAnalyzer";
 import ForensicsLab from "../ForensicsLab";
 
@@ -12,7 +11,7 @@ globalThis.ResizeObserver ??= class { observe() {} disconnect() {} };
 window.scrollTo = vi.fn();
 let root;
 const text = () => document.body.textContent;
-const mount = (Page) => { root = createRoot(document.body.appendChild(document.createElement("div"))); act(() => root.render(<ThemeProvider><Page onNavigate={() => {}} /></ThemeProvider>)); };
+const mount = (Page) => { root = createRoot(document.body.appendChild(document.createElement("div"))); act(() => root.render(<Page onNavigate={() => {}} />)); };
 const send = async () => { await act(async () => { document.querySelector("form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); }); await act(async () => { await new Promise((r) => setTimeout(r, 20)); }); };
 const answer = (body, status = 200) => { globalThis.fetch = vi.fn(async () => new Response(JSON.stringify(body), { status })); };
 const type = (value) => act(() => {

@@ -7,7 +7,6 @@ import { describe, it, expect, afterEach } from "vitest";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import AIReasoning from "./AIReasoning";
-import { ThemeProvider } from "../../context/ThemeContext";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -19,9 +18,7 @@ afterEach(() => {
 });
 
 function render(result) {
-    const tree = createElement(ThemeProvider, null,
-        createElement(AIReasoning, { result, autoType: false }));
-    act(() => root.render(tree));
+    act(() => root.render(createElement(AIReasoning, { result, autoType: false })));
 }
 
 describe("AIReasoning", () => {

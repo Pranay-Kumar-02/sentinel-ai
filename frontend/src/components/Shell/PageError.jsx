@@ -2,11 +2,13 @@
 
 import { Component } from "react";
 import VerdictHead from "../Evidence/VerdictHead";
+import { Site, homeName } from "../../site";
 import PageLink from "./PageLink";
 
 const STALE = /dynamically imported module|importing a module script|module script failed/i;
 
 export default class PageError extends Component {
+    static contextType = Site;
     state = { error: null };
 
     static getDerivedStateFromError(error) {
@@ -32,7 +34,7 @@ export default class PageError extends Component {
                 {!stale && <p>Reason: {text}</p>}
                 <div className="look-again">
                     <button type="button" className="ns-btn" onClick={() => window.location.reload()}>Load it again</button>
-                    {this.props.path !== "/" && <PageLink to="/" onNavigate={this.props.onNavigate} className="ns-btn" data-quiet="">Command Center</PageLink>}
+                    {this.props.path !== "/" && <PageLink to="/" onNavigate={this.props.onNavigate} className="ns-btn" data-quiet="">{homeName(this.context)}</PageLink>}
                 </div>
             </VerdictHead>
         );

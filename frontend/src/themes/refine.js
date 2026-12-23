@@ -57,6 +57,15 @@ const PALETTES = {
         status: { critical: "#ff5573", dangerous: "#ff5573", suspicious: "#ffcb52" },
         globe: ["#4a2413", "#2a1610", "#120c0a", "#080606"], land: ["#ffd9c4", "#c08a6f", "#7a5645"], map: "#6b4e41",
     },
+    dusk: {
+        page: "#050607", panel: "#0b0e10", raised: "#13191c", line: "#1f272b", control: "#6f7f87",
+        text: "#e9eff1", sub: "#a9b6bc", meta: "#8b9aa1", accent: "#9be7f1", onAccent: "#07090a",
+        lit: "#0d1113", litLine: "#29343a", onLit: "#e9eff1", onLitSub: "#a9b6bc", darkLit: true,
+        marks: { high: "#ff6b76", medium: "#f0b958", ok: "#77cfa8" },
+        strong: "#e9eff1", onStrong: "#07090a", font: "'Archivo Variable', Arial, sans-serif", tint: "none",
+        status: { critical: "#ff6b76", dangerous: "#ff6b76", suspicious: "#f0b958", safe: "#77cfa8" },
+        globe: ["#17343c", "#0d1e24", "#080f12", "#050809"], land: ["#c8f2f8", "#6a9aa4", "#34505a"], map: "#3d5d67",
+    },
     cyber: {
         page: "#0a101a", panel: "#101926", raised: "#172435", line: "#2b3b51", control: "#687d96",
         text: "#edf3f9", sub: "#b3c1d1", meta: "#8d9fb3", accent: "#9cd3f2",
@@ -130,7 +139,7 @@ export function refineTheme(theme) {
     const p = PALETTES[theme.id];
     if (!p) return theme;
     const s = { ...STATUS[theme.isLight ? "light" : "dark"], ...p.status };
-    const marks = ON_LIT[p.darkLit ? "dark" : "pale"];
+    const marks = p.marks ?? ON_LIT[p.darkLit ? "dark" : "pale"];
     const tone = (name, colour) => ({ [name]: colour, [`${name}Glow`]: NONE, [`${name}Soft`]: alpha(colour, 0.1) });
     const verdict = (color) => ({ color, glow: NONE, bg: alpha(color, 0.08), border: alpha(color, 0.45) });
 
@@ -140,7 +149,7 @@ export function refineTheme(theme) {
         border: p.line, borderCard: p.line, borderHover: p.control, borderGlow: p.accent,
         control: p.control, onAccent: p.onAccent ?? p.onLit,
         lit: p.lit, litLine: p.litLine, onLit: p.onLit, onLitSub: p.onLitSub, globe: p.globe, land: p.land, map: p.map,
-        litHigh: marks.high, litMedium: marks.medium, litOk: marks.ok, objTint: tint(p.accent),
+        litHigh: marks.high, litMedium: marks.medium, litOk: marks.ok, objTint: p.tint ?? tint(p.accent),
         // The main button and the current tab. On a pale page the lit surface would not show.
         strong: p.strong ?? (theme.isLight ? p.text : p.lit), onStrong: p.onStrong ?? (theme.isLight ? p.lit : p.onLit),
 

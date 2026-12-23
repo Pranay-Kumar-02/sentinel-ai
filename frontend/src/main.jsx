@@ -14,6 +14,7 @@ import "@fontsource/b612/latin-700.css";
 import "@fontsource/b612-mono/latin-400.css";
 import "./base.css";
 import "./nightside.css";
+import "./site2.css";
 
 // Runs before React mounts, so the first paint already has the right theme.
 initTheme();

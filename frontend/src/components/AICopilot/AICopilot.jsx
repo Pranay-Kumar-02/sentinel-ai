@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { useKeyboard } from "../../hooks/useKeyboard";
 import { BASE_URL } from "../../utils/api";
+import { addressOf, useSite } from "../../site";
 import { QUESTIONS, builtInAnswer } from "../../utils/answers";
 import PageLink from "../Shell/PageLink";
 import "./copilot.css";
@@ -36,6 +37,7 @@ function context({ scanResult, emailResult, forensicsResult }) {
 }
 
 function Answer({ m, onNavigate }) {
+    const site = useSite();
     if (m.role === "user") return <li data-mine=""><p>{m.content}</p></li>;
     return (
         <li>
@@ -44,7 +46,7 @@ function Answer({ m, onNavigate }) {
             {(m.tool || m.lesson) && (
                 <p className="cop-links">
                     {m.tool && <PageLink to={m.tool[0]} onNavigate={onNavigate} className="ns-link">Open {m.tool[1]}</PageLink>}
-                    {m.lesson && <a className="ns-link" href={`/learn#${m.lesson}`} onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); onNavigate("/learn", m.lesson); }}>Read the lesson</a>}
+                    {m.lesson && <a className="ns-link" href={`${addressOf(site, "/learn")}#${m.lesson}`} onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); onNavigate("/learn", m.lesson); }}>Read the lesson</a>}
                 </p>
             )}
             {m.why && <p className="cop-why">{m.why}</p>}

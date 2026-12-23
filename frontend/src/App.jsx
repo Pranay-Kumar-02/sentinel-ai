@@ -9,6 +9,7 @@ import { PageObject } from "./components/Object3D/page";
 import PageError from "./components/Shell/PageError";
 import PageLink from "./components/Shell/PageLink";
 import PhoneTabs from "./components/Shell/PhoneTabs";
+import { modeOf } from "./components/Sidebar/navigation";
 import SourceStrip from "./components/Shell/SourceStrip";
 import TopBar, { ToolRow } from "./components/Shell/TopBar";
 import { ThemeProvider, useThemeSwitcher } from "./context/ThemeContext";
@@ -16,25 +17,28 @@ import { useIsMobile } from "./hooks/useIsMobile";
 import { useSentinelShortcuts } from "./hooks/useKeyboard";
 import { useGridVisible, useParticlesEnabled } from "./hooks/useLocalStorage";
 import { applyReducedMotion, useMotionReduced } from "./hooks/useMotionReduced";
-import { ROUTES, titleOf } from "./routes";
+import { PAGES, ROUTES, titleOf } from "./routes";
+import { Site, addressOf, homeName, readAddress, useSite } from "./site";
+import { DUSK } from "./themes/index";
 
 const AICopilot = lazy(() => import("./components/AICopilot/AICopilot"));
 const CommandPalette = lazy(() => import("./components/CommandPalette/CommandPalette"));
 const Effects = lazy(() => import("./components/Effects"));
 
 function NotFound({ onNavigate }) {
+    const site = useSite();
     return (
         <VerdictHead scale={false} title="There is no page here">
             <p>The address may be old or mistyped.</p>
             <div className="look-again">
-                <PageLink to="/" onNavigate={onNavigate} className="ns-btn">Command Center</PageLink>
+                <PageLink to="/" onNavigate={onNavigate} className="ns-btn">{homeName(site)}</PageLink>
                 <PageLink to="/workspace" onNavigate={onNavigate} className="ns-btn" data-quiet="">All tools</PageLink>
             </div>
         </VerdictHead>
     );
 }
 
-function AppShell() {
+function AppShell({ site, path, setAt }) {
     const { themeId, themes, setTheme } = useThemeSwitcher();
     // Five modes and the search field need about 1000 px side by side.
     const compact = useIsMobile(1001);
@@ -43,7 +47,6 @@ function AppShell() {
     const [effectsOn] = useParticlesEnabled();
     const [gridOn] = useGridVisible();
 
-    const [path, setPath] = useState(window.location.pathname);
     const [copilot, setCopilot] = useState(false);
     const [palette, setPalette] = useState(false);
     // Once opened they stay mounted, so a conversation is kept while it is closed.
@@ -61,31 +64,28 @@ function AppShell() {
     }, []);
     useEffect(() => () => clearTimeout(timer.current), []);
 
-    const navigate = useCallback((to, hash = "") => {
+    const navigate = useCallback((to, hash = "", where = site) => {
         if (!ROUTES[to]) return;
-        const url = hash ? `${to}#${hash}` : to;
+        const url = addressOf(where, to) + (hash && `#${hash}`);
         if (window.location.pathname + window.location.hash !== url) window.history.pushState({ path: to }, "", url);
-        setPath(to);
+        setAt({ site: where, path: to });
         window.dispatchEvent(new PopStateEvent("popstate")); // an open page with its own addresses reads the new one
         window.scrollTo({ top: 0, behavior: "instant" });
-    }, []);
+    }, [site, setAt]);
+    const page = addressOf(site, path);
+    const shown = useRef(page);
     useEffect(() => {
-        const back = () => setPath(window.location.pathname);
-        window.addEventListener("popstate", back);
-        return () => window.removeEventListener("popstate", back);
-    }, []);
-    const shown = useRef(path);
-    useEffect(() => {
-        document.title = titleOf(path);
+        document.title = titleOf(path, site);
         // A link inside the old page is gone now, so the keyboard continues at the new page.
-        if (shown.current !== path && document.activeElement === document.body) document.getElementById("main").focus({ preventScroll: true });
-        shown.current = path;
-    }, [path]);
+        if (shown.current !== page && document.activeElement === document.body) document.getElementById("main").focus({ preventScroll: true });
+        shown.current = page;
+    }, [page, path, site]);
 
     const nextTheme = useCallback(() => {
+        if (site === 2) return; // it has one look
         const i = themes.findIndex((t) => t.id === themeId);
         setTheme(themes[(i + 1) % themes.length].id);
-    }, [themes, themeId, setTheme]);
+    }, [site, themes, themeId, setTheme]);
 
     useEffect(() => {
         const onKey = (e) => {
@@ -111,20 +111,20 @@ function AppShell() {
         toggleTheme: nextTheme,
     });
 
-    const Page = ROUTES[path] ?? NotFound;
-    const still = !effectsOn && !gridOn;
+    const Page = PAGES[site][path] ?? NotFound;
+    const still = site === 2 || (!effectsOn && !gridOn);
     const mode = { CRITICAL: "explosion", DANGEROUS: "explosion", SAFE: "implosion" }[verdict] ?? "idle";
     return (
-        <div className="ns-app" data-look={path === "/dashboard-2" ? "dusk" : undefined}>
+        <div className="ns-app" data-home={path === "/"} data-mode={modeOf(path)?.id}>
             <a href="#main" className="ns-skip" onClick={(e) => { e.preventDefault(); document.getElementById("main").focus(); }}>Skip to content</a>
-            <div aria-hidden="true" className="sky" data-theme={themeId} data-page={path === "/" ? "overview" : "work"}>{still && themeId === "nebula" && <NebulaSky />}</div>
+            <div aria-hidden="true" className="sky" data-theme={themeId} data-page={path === "/" ? "overview" : "work"}>{still && site === 1 && themeId === "nebula" && <NebulaSky />}</div>
             {!still && <Suspense fallback={null}><Effects pointer={effectsOn} reduced={reduced} mode={mode} verdictLevel={verdict} path={path} /></Suspense>}
 
             <TopBar activePath={path} compact={compact} onNavigate={navigate} onOpenSearch={() => setPalette(true)} onToggleCopilot={() => setCopilot((v) => !v)} />
             <main id="main" tabIndex={-1} className="ns-main">
                 {path !== "/" && <ToolRow activePath={path} onNavigate={navigate} />}
                 {/* The key restarts the page fade. */}
-                <div key={path} className="ns-page">
+                <div key={page} className="ns-page">
                     <PageObject value={objectOf(path)}><PageError path={path} onNavigate={navigate}>
                         <Suspense fallback={<p role="status" className="ns-page-wait">Opening the page</p>}>
                             <Page onNavigate={navigate} onOpenCopilot={() => setCopilot(true)} onVerdict={onVerdict} />
@@ -140,7 +140,7 @@ function AppShell() {
                     <CommandPalette
                         isOpen={palette}
                         onClose={() => setPalette(false)}
-                        onNavigate={(p) => { navigate(p); setPalette(false); }}
+                        onNavigate={(...to) => { navigate(...to); setPalette(false); }}
                         onAction={(action) => {
                             if (action === "copilot") setCopilot((v) => !v);
                             if (action === "theme") nextTheme();
@@ -153,9 +153,24 @@ function AppShell() {
 }
 
 export default function App() {
+    const [at, setAt] = useState(() => readAddress(window.location.pathname));
+    useEffect(() => {
+        const read = () => {
+            const next = readAddress(window.location.pathname);
+            // An older address of the same page is written the current way.
+            const url = addressOf(next.site, next.path);
+            if (next.site === 2 && url !== window.location.pathname) window.history.replaceState(window.history.state, "", url + window.location.hash);
+            setAt((now) => (now.site === next.site && now.path === next.path ? now : next));
+        };
+        read();
+        window.addEventListener("popstate", read);
+        return () => window.removeEventListener("popstate", read);
+    }, []);
     return (
-        <ThemeProvider>
-            <AppShell />
-        </ThemeProvider>
+        <Site value={at.site}>
+            <ThemeProvider fixed={at.site === 2 ? DUSK : null}>
+                <AppShell site={at.site} path={at.path} setAt={setAt} />
+            </ThemeProvider>
+        </Site>
     );
 }

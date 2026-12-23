@@ -8,7 +8,7 @@ import {
     createContext,
     useContext,
     useState,
-    useEffect,
+    useLayoutEffect,
     useCallback,
     useMemo,
 } from "react";
@@ -28,15 +28,17 @@ const ThemeContext = createContext(null);
 
 // ── Provider ──────────────────────────────────────────────────────────────────
 
-export function ThemeProvider({ children }) {
+/** `fixed` is a look the visitor cannot change. The theme they chose stays saved. */
+export function ThemeProvider({ children, fixed = null }) {
     // Resolve saved theme on first render — no flash
     const [themeId, setThemeIdState] = useState(() => getSavedThemeId());
 
     // Derived — always in sync with themeId
-    const theme = useMemo(() => getTheme(themeId), [themeId]);
+    const theme = useMemo(() => fixed ?? getTheme(themeId), [fixed, themeId]);
 
     // ── Apply to DOM on mount + every theme change ─────────────
-    useEffect(() => {
+    // Before the paint, and before a page that draws with these colours starts.
+    useLayoutEffect(() => {
         applyThemeToDom(theme);
     }, [theme]);
 

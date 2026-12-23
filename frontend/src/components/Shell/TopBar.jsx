@@ -2,9 +2,10 @@
 // The tools of the current mode sit in ToolRow, below it.
 
 import { useEffect, useRef, useState } from "react";
-import { MessageSquareText, MoreHorizontal, Search } from "lucide-react";
+import { Layers, MessageSquareText, MoreHorizontal, Search } from "lucide-react";
 import { useDismiss } from "../../hooks/useDismiss";
-import { HOMES, NAV_FOOTER, NAV_GROUPS, modeOf } from "../Sidebar/navigation";
+import { useSite } from "../../site";
+import { NAV_FOOTER, NAV_GROUPS, modeOf } from "../Sidebar/navigation";
 import Alerts from "./Alerts";
 import PageLink from "./PageLink";
 import { ThemeMenu } from "./ThemePicker";
@@ -14,10 +15,13 @@ export default function TopBar({ activePath, compact, onNavigate, onOpenSearch, 
     const [moreOpen, setMoreOpen] = useState(false);
     const moreRef = useDismiss(moreOpen, setMoreOpen);
     const mode = modeOf(activePath);
+    const site = useSite();
+    const other = site === 2 ? 1 : 2;
+    const leaveMenu = (...to) => { setMoreOpen(false); onNavigate(...to); };
 
     return (
         <header className="ns-bar">
-            <PageLink to="/" onNavigate={onNavigate} className="ns-brand" aria-label="Sentinel, go to the Command Center">
+            <PageLink to="/" onNavigate={onNavigate} className="ns-brand" aria-label={site === 2 ? "Sentinel, go to Dashboard 2" : "Sentinel, go to the Command Center"}>
                 <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
                     <path d="M3 6h13M3 20h9" stroke="var(--text-sub)" strokeWidth="2.2" strokeLinecap="round" />
                     <path d="M3 13h15" stroke="var(--text)" strokeWidth="2.2" strokeLinecap="round" />
@@ -35,10 +39,10 @@ export default function TopBar({ activePath, compact, onNavigate, onOpenSearch, 
             )}
 
             <div className="ns-bar-end">
-            {!compact && HOMES.includes(activePath) && (
+            {!compact && activePath === "/" && (
                 <nav className="ns-homes" aria-label="Dashboards">
-                    {HOMES.map((path, i) => (
-                        <PageLink key={path} to={path} onNavigate={onNavigate} aria-label={`Dashboard ${i + 1}`} title={`Dashboard ${i + 1}`} aria-current={path === activePath ? "page" : undefined}>{i + 1}</PageLink>
+                    {[1, 2].map((n) => (
+                        <PageLink key={n} to="/" site={n} onNavigate={onNavigate} aria-label={`Dashboard ${n}`} title={`Dashboard ${n}`} aria-current={n === site ? "page" : undefined}>{n}</PageLink>
                     ))}
                 </nav>
             )}
@@ -54,7 +58,7 @@ export default function TopBar({ activePath, compact, onNavigate, onOpenSearch, 
                         <button type="button" className="ns-icon" onClick={onToggleCopilot} aria-label="Copilot" title="Copilot (Ctrl+Shift+A)">
                             <MessageSquareText size={19} strokeWidth={1.75} aria-hidden="true" />
                         </button>
-                        <ThemeMenu />
+                        {site === 1 && <ThemeMenu />}
                     </>
                 )}
                 <Alerts onNavigate={onNavigate} />
@@ -64,8 +68,9 @@ export default function TopBar({ activePath, compact, onNavigate, onOpenSearch, 
                     </button>
                     {moreOpen && (
                         <nav className="ns-pop ns-more" aria-label="More">
+                            <PageLink to="/" site={other} onNavigate={leaveMenu}><Layers size={17} strokeWidth={1.75} aria-hidden="true" />{`Dashboard ${other}`}</PageLink>
                             {NAV_FOOTER.map(({ path, label, icon: Icon }) => (
-                                <PageLink key={path} to={path} aria-current={path === activePath ? "page" : undefined} onNavigate={(p) => { setMoreOpen(false); onNavigate(p); }}>
+                                <PageLink key={path} to={path} aria-current={path === activePath ? "page" : undefined} onNavigate={leaveMenu}>
                                     <Icon size={17} strokeWidth={1.75} aria-hidden="true" />{label}
                                 </PageLink>
                             ))}

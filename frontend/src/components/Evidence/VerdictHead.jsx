@@ -3,8 +3,10 @@
 
 import { useContext } from "react";
 import { useSize } from "../../hooks/useSize";
+import { useSite } from "../../site";
 import Object3D from "../Object3D";
 import { PageObject } from "../Object3D/page";
+import LampHead from "./LampHead";
 import { VERDICT } from "./verdicts";
 import "./evidence.css";
 
@@ -60,19 +62,23 @@ function Horizon({ verdict, scale, width: w, height: h }) {
     );
 }
 
-export default function VerdictHead({ verdict = null, scale = true, title, children }) {
+function HorizonHead({ verdict, scale, object, title, children }) {
     const [ref, { width, height }] = useSize();
-    // The page's object stands on the horizon until a verdict takes its place.
-    const object = useContext(PageObject);
-    const stands = object && !verdict;
     return (
-        <section className="ns-head" ref={ref} data-object={stands ? "" : undefined}>
-            {width > 0 && <Horizon verdict={verdict} scale={scale && !stands} width={width} height={height} />}
-            {stands && <div className="ns-head-object"><Object3D key={object} name={object} sizes="(max-width: 1000px) 190px, 400px" eager /></div>}
+        <section className="ns-head" ref={ref} data-object={object ? "" : undefined}>
+            {width > 0 && <Horizon verdict={verdict} scale={scale && !object} width={width} height={height} />}
+            {object && <div className="ns-head-object"><Object3D key={object} name={object} sizes="(max-width: 1000px) 190px, 400px" eager /></div>}
             <div className="ns-head-words" aria-live="polite">
                 <h1>{title}</h1>
                 {children}
             </div>
         </section>
     );
+}
+
+export default function VerdictHead({ verdict = null, scale = true, ...rest }) {
+    // The page's object stands here until a verdict takes its place.
+    const object = useContext(PageObject);
+    const Head = useSite() === 2 ? LampHead : HorizonHead;
+    return <Head verdict={verdict} scale={scale} object={verdict ? null : object} {...rest} />;
 }

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { THEMES } from "./index";
+import { DUSK, THEMES } from "./index";
 import { contrast } from "./refine";
 
-describe.each(THEMES.map((t) => [t.name, t]))("%s", (_name, t) => {
+describe.each([...THEMES, DUSK].map((t) => [t.name, t]))("%s", (_name, t) => {
     const surfaces = [t.bg, t.bgCard, t.bgSurface];
     const lowest = (colour) => Math.min(...surfaces.map((s) => contrast(colour, s)));
 

@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
+import { Site } from "../../site";
 import CommandPalette from "./CommandPalette";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -42,6 +43,12 @@ describe("CommandPalette", () => {
         expect(labels()).toEqual(["Check this as a CVE number"]);
         press("Enter");
         expect(props.onNavigate).toHaveBeenCalledWith("/cve");
+    });
+    it("on the second website names its own home and has no themes", () => {
+        act(() => root.render(<Site value={2}><CommandPalette isOpen {...props} /></Site>));
+        expect(labels()).toEqual(expect.arrayContaining(["Dashboard 2", "Dashboard 1", "Email Analyzer"]));
+        expect(labels()).not.toContain("Command Center");
+        expect(labels()).not.toContain("Switch theme");
     });
     it("closes on Escape", () => {
         press("Escape");

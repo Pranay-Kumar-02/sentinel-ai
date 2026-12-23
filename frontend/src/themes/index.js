@@ -5,6 +5,8 @@
 
 import { ember } from "./ember";
 import { cyber } from "./cyber";
+import { dusk } from "./dusk";
+import { readAddress } from "../site";
 import { nebula } from "./nebula";
 import { midnight } from "./midnight";
 import { matrix } from "./matrix";
@@ -31,6 +33,9 @@ export const THEMES = [
     enterprise,
     phantom,
 ].map(refineTheme);
+
+// The fixed look of the second website. Nobody chooses it, so it is not in the list.
+export const DUSK = refineTheme(dusk);
 
 // ── Theme Map (keyed by id for O(1) lookup) ───────────────────────────────────
 export const THEME_MAP = Object.fromEntries(THEMES.map((t) => [t.id, t]));
@@ -245,7 +250,7 @@ export function setTheme(id) {
 // ── Init on app boot ──────────────────────────────────────────────────────────
 // Call once in main.jsx / App.jsx before first render.
 export function initTheme() {
-    const theme = getTheme(getSavedThemeId());
+    const theme = readAddress(window.location.pathname).site === 2 ? DUSK : getTheme(getSavedThemeId());
     applyThemeToDom(theme);
     return theme;
 }

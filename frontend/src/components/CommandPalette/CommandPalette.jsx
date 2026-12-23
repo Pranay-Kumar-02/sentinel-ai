@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { homeName, useSite } from "../../site";
 import { detectInput, handOff } from "../../utils/handoff";
 import { NAV_FOOTER, NAV_GROUPS } from "../Sidebar/navigation";
 import "./palette.css";
@@ -23,10 +24,23 @@ const ACTIONS = [
     { id: "copilot", action: "copilot", label: "Open Copilot", desc: "Ask about a threat or a result", keys: "Ctrl Shift A", group: "Actions", words: "open ai copilot chat ask" },
 ];
 
-function results(query) {
+// What the palette lists on each website. Only the first one has themes.
+const LISTS = { 1: listOf(1), 2: listOf(2) };
+
+function listOf(site) {
+    const other = site === 2 ? 1 : 2;
+    const name = homeName(site);
+    return [
+        ...TOOLS.map((t) => (t.path === "/" ? { ...t, label: name, words: `${t.words} ${name.toLowerCase()}` } : t)),
+        { id: "other", path: "/", site: other, label: `Dashboard ${other}`, desc: "The other website, with the same tools", group: "More", words: `dashboard ${other} website switch more` },
+        ...ACTIONS.filter((a) => site === 1 || a.id !== "theme"),
+    ];
+}
+
+function results(query, all) {
     const q = query.trim().toLowerCase();
-    if (!q) return [...TOOLS, ...ACTIONS];
-    const found = [...TOOLS, ...ACTIONS].filter((c) => q.split(/\s+/).every((w) => c.words.includes(w)));
+    if (!q) return all;
+    const found = all.filter((c) => q.split(/\s+/).every((w) => c.words.includes(w)));
     const seen = detectInput(query);
     const check = { id: "check", check: seen, label: `Check this as ${seen.what}`, desc: `Opens ${seen.tool}`, group: "Check" };
     // A tool's name finds the tool first; anything else is taken as something to check.
@@ -37,7 +51,7 @@ function Palette({ onClose, onNavigate, onAction }) {
     const [query, setQuery] = useState("");
     const [selected, setSelected] = useState(0);
     const dialog = useRef(null);
-    const list = results(query);
+    const list = results(query, LISTS[useSite()]);
 
     useEffect(() => {
         const el = dialog.current;
@@ -53,6 +67,7 @@ function Palette({ onClose, onNavigate, onAction }) {
             handOff(item.check.path, query.trim(), item.check.type);
             onNavigate(item.check.path);
         } else if (item.action) onAction(item.action);
+        else if (item.site) onNavigate(item.path, "", item.site);
         else onNavigate(item.path);
     }
 

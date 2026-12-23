@@ -1,7 +1,7 @@
 // The app's menu. The top bar, the phone bar and the tool lists all read it, so
 // every page has one name and one place.
 
-import { GraduationCap, Info, Layers, Settings, Wrench } from "lucide-react";
+import { GraduationCap, Info, Settings, Wrench } from "lucide-react";
 
 // `icon` is a 24 px path. `tab` is the shorter name used in the row of tools.
 export const NAV_GROUPS = [
@@ -42,11 +42,7 @@ export const NAV_GROUPS = [
     },
 ];
 
-/** The two home pages. The bar has a switch between them. */
-export const HOMES = ["/", "/dashboard-2"];
-
 export const NAV_FOOTER = [
-    { path: "/dashboard-2", label: "Dashboard 2", icon: Layers },
     { path: "/workspace", label: "All tools", icon: Wrench },
     { path: "/learn", label: "Learn", icon: GraduationCap },
     { path: "/settings", label: "Settings", icon: Settings },

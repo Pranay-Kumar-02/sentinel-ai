@@ -1,55 +1,6 @@
-/* Dashboard 2. Black glass, graphite and one cold light. Red, amber and green appear
-   only where something is dangerous, urgent or fine. The same colours in every theme. */
+/* Dashboard 2, the home of the second website. Its colours and its bar are in src/site2.css. */
 
 @property --lean { syntax: "<number>"; inherits: false; initial-value: 0; }
-
-.ns-app[data-look="dusk"] {
-  --bg: #050607; --bg-card: #0b0e10; --bg-surface: #13191c; --bg-input: #050607;
-  --border: #1f272b; --control: #6f7f87;
-  --text: #e9eff1; --text-sub: #a9b6bc; --text-muted: #8b9aa1;
-  --ice: #9be7f1; --ice-line: rgba(155, 231, 241, 0.42); --line: rgba(200, 225, 235, 0.09);
-  --accent: #9be7f1; --accent-soft: rgba(155, 231, 241, 0.08);
-  --lit: #0d1113; --lit-line: #29343a; --on-lit: #e9eff1; --on-lit-sub: #a9b6bc; --lit-high: #ff6b76; --lit-medium: #f0b958; --lit-ok: #77cfa8;
-  --ns-strong: #e9eff1; --ns-on-strong: #07090a;
-  --red: #ff6b76; --amber: #f0b958; --green: #77cfa8;
-  --globe-0: #17343c; --globe-1: #0d1e24; --globe-2: #080f12; --globe-3: #050809; --land-0: #c8f2f8; --land-1: #6a9aa4; --land-2: #34505a;
-  --grain: url("../../assets/grain.png");
-  --edge: 10px; --curve: 22px;
-  --font-body: "Archivo Variable", Arial, sans-serif;
-  color: var(--text); font-family: var(--font-body); font-size: 14.5px;
-}
-.ns-app[data-look="dusk"] :where(h1, h2, h3) { font-stretch: 100%; font-weight: 480; letter-spacing: -0.03em; }
-.ns-app[data-look="dusk"] .sky { background: var(--bg); }
-.ns-app[data-look="dusk"] .sky > * { display: none; }
-.ns-app[data-look="dusk"] :focus-visible { outline-color: var(--ice); }
-
-/* ── The bar: two corners cut into the panel, and a pill ─── */
-
-@media (min-width: 1001px) {
-  .ns-app[data-look="dusk"] .ns-main { padding-top: var(--edge); }
-  .ns-app[data-look="dusk"] .ns-bar { justify-content: space-between; gap: 0; padding: 0; background: none; border: 0; pointer-events: none; }
-  .ns-app[data-look="dusk"] .ns-bar > * { pointer-events: auto; }
-  .ns-app[data-look="dusk"] .ns-bar::before { content: ""; position: absolute; inset: 0 0 auto; height: var(--edge); background: var(--bg); }
-  .ns-app[data-look="dusk"] :is(.ns-brand, .ns-bar-end) { position: relative; display: flex; align-items: center; height: 100%; background: var(--bg); }
-  .ns-app[data-look="dusk"] .ns-brand { padding: 0 26px 0 28px; border-bottom-right-radius: var(--curve); }
-  .ns-app[data-look="dusk"] .ns-bar-end { gap: 14px; padding: 0 20px 0 22px; border-bottom-left-radius: var(--curve); }
-  .ns-app[data-look="dusk"] :is(.ns-brand, .ns-bar-end)::before,
-  .ns-app[data-look="dusk"] :is(.ns-brand, .ns-bar-end)::after { content: ""; position: absolute; width: var(--curve); height: var(--curve); pointer-events: none; }
-  .ns-app[data-look="dusk"] .ns-brand::before { top: var(--edge); left: 100%; background: radial-gradient(circle at 100% 100%, transparent calc(var(--curve) - 0.5px), var(--bg) var(--curve)); }
-  .ns-app[data-look="dusk"] .ns-brand::after { top: 100%; left: var(--edge); background: radial-gradient(circle at 100% 100%, transparent calc(var(--curve) - 0.5px), var(--bg) var(--curve)); }
-  .ns-app[data-look="dusk"] .ns-bar-end::before { top: var(--edge); right: 100%; background: radial-gradient(circle at 0 100%, transparent calc(var(--curve) - 0.5px), var(--bg) var(--curve)); }
-  .ns-app[data-look="dusk"] .ns-bar-end::after { top: 100%; right: var(--edge); background: radial-gradient(circle at 0 100%, transparent calc(var(--curve) - 0.5px), var(--bg) var(--curve)); }
-
-  .ns-app[data-look="dusk"] .ns-modes { align-self: auto; gap: 2px; margin-top: calc(var(--edge) + 12px); padding: 5px; background: rgba(7, 9, 10, 0.78); backdrop-filter: blur(18px); border: 1px solid var(--line); border-radius: 99px; }
-  .ns-app[data-look="dusk"] .ns-modes a { height: 36px; padding: 0 16px; border-radius: 99px; color: var(--text); }
-  .ns-app[data-look="dusk"] .ns-modes a:hover { background: rgba(200, 225, 235, 0.1); }
-  .ns-app[data-look="dusk"] .ns-modes a::after { display: none; }
-  .ns-app[data-look="dusk"] .ns-homes { margin: 0; }
-  .ns-app[data-look="dusk"] .ns-ask { width: 192px; margin: 0; background: none; border-radius: 99px; }
-  .ns-app[data-look="dusk"] .ns-ask kbd { display: none; }
-  .ns-app[data-look="dusk"] .ns-actions { margin: 0; }
-  .ns-app[data-look="dusk"] .ns-pop { top: calc(100% + 14px); }
-}
 
 /* ── The opening panel ───────────────────────────────────── */
 
@@ -245,8 +196,6 @@
 /* ── Smaller screens ─────────────────────────────────────── */
 
 @media (max-width: 1279px) and (min-width: 1001px) {
-  .ns-app[data-look="dusk"] .ns-ask { width: 40px; padding: 0 10px; }
-  .ns-app[data-look="dusk"] .ns-ask span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
   .d2-hero { padding-inline: 32px; }
   .d2-foot { margin-inline: -32px; }
   .d2-now a { gap: 12px; padding: 14px 14px 14px 32px; }
@@ -258,8 +207,6 @@
   .d2-tile[data-tile="hot"], .d2-tile[data-tile="feed"] { grid-column: span 12; }
 }
 @media (max-width: 1000px) {
-  .ns-app[data-look="dusk"] { --edge: 8px; }
-  .ns-app[data-look="dusk"] .ns-bar { background: var(--bg); border: 0; }
   .d2-hero { min-height: 0; padding: 28px 20px 0; border-radius: 26px; }
   .d2-hero h1 { font-size: clamp(38px, 12.4vw, 104px); }
   .d2-scene { position: relative; inset: auto; width: calc(100% + 40px); height: min(98vw, 620px, 48svh); margin: -14px -20px -6px; }

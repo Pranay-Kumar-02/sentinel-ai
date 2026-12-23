@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countryName, exploited, feedView, situation, sunAt, utcTime } from "./watch";
+import { countryName, exploited, feedView, minutesText, situation, sunAt, utcTime } from "./watch";
 
 const kev = (due) => ({ score: 9.5, priority: { tier: "act", kev: { due_date: due } } });
 const plain = { score: 8, priority: { tier: "track", kev: null } };
@@ -41,6 +41,10 @@ describe("feedView", () => {
     it("copes with an empty feed", () => {
         expect(feedView([])).toEqual({ count: 0, minutes: null, hosts: [], places: [], types: [] });
     });
+});
+
+it("counts one minute as one", () => {
+    expect([1, 2, 19].map(minutesText)).toEqual(["1 minute", "2 minutes", "19 minutes"]);
 });
 
 it("reads feed and NVD times as UTC, and names places", () => {

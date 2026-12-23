@@ -46,6 +46,9 @@ export function countryName(code) {
     try { return /^[A-Z]{2}$/.test(code ?? "") ? names.of(code) : "Unknown place"; } catch { return code; }
 }
 
+/** 1 minute, 2 minutes. */
+export const minutesText = (n) => `${n} ${n === 1 ? "minute" : "minutes"}`;
+
 /** The feed as hosts, places, types and the minutes it spans. */
 export function feedView(items) {
     const located = items.filter((i) => Number.isFinite(i.lat) && Number.isFinite(i.lon));

@@ -3,6 +3,7 @@
 // Platform story, mission, technology, and founder credit.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import Glyph from "../../components/Common/Glyph";
 import { motion } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
@@ -18,9 +19,9 @@ const TECH_STACK = [
 ];
 
 const PRINCIPLES = [
-    { icon: "🆓", title: "Free To Use", desc: "No account and no payment. The source code is on GitHub." },
+    { icon: "💳", title: "Free To Use", desc: "No account and no payment. The source code is on GitHub." },
     { icon: "🧠", title: "Explainable AI", desc: "Each verdict lists its evidence, its sources and what could not be checked." },
-    { icon: "🇮🇳", title: "India-Specific", desc: "Built to understand UPI scams, TRAI fraud, and local threats." },
+    { icon: "📍", title: "India-Specific", desc: "Built to understand UPI scams, TRAI fraud, and local threats." },
     { icon: "🌍", title: "For Everyone", desc: "No setup, no expertise required. Plain English results." },
 ];
 
@@ -34,9 +35,8 @@ export default function About({ onNavigate }) {
             animate={{ opacity: 1 }}
             transition={{ duration: 0.4 }}
             style={{
-                padding: "100px 32px 80px",
-                maxWidth: 900,
-                margin: "0 auto",
+                padding: "28px var(--pad) 80px",
+                maxWidth: 1120,
                 minHeight: "100vh",
             }}
         >
@@ -44,32 +44,11 @@ export default function About({ onNavigate }) {
             <motion.div
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                style={{ textAlign: "center", marginBottom: 56 }}
+                style={{ textAlign: "left", marginBottom: 56 }}
             >
-                <motion.div
-                    animate={{
-                        boxShadow: [
-                            `0 0 20px ${colors.accentGlow}`,
-                            `0 0 40px ${colors.accentGlow}`,
-                            `0 0 20px ${colors.accentGlow}`,
-                        ],
-                    }}
-                    transition={{ duration: 3, repeat: Infinity }}
-                    style={{
-                        width: 64, height: 64, borderRadius: 18,
-                        background: gradients.primary,
-                        display: "flex", alignItems: "center", justifyContent: "center",
-                        fontSize: "1.8rem", margin: "0 auto 20px",
-                    }}
-                >
-                    🛡️
-                </motion.div>
-
                 <h1 style={{
                     fontFamily: "var(--font-display)",
-                    fontSize: "clamp(1.8rem, 4vw, 2.6rem)",
-                    fontWeight: 900,
-                    letterSpacing: "-0.02em",
+                    
                     color: colors.text,
                     margin: "0 0 14px",
                 }}>
@@ -88,7 +67,7 @@ export default function About({ onNavigate }) {
                     fontSize: "1rem",
                     color: colors.textSub,
                     maxWidth: 560,
-                    margin: "0 auto",
+                    margin: 0,
                     lineHeight: 1.7,
                 }}>
                     Sentinel AI checks suspicious messages, links, files, emails and domains, and shows the
@@ -109,7 +88,7 @@ export default function About({ onNavigate }) {
                     padding: "28px",
                     background: colors.bgCard,
                     border: `1px solid ${colors.border}`,
-                    borderRadius: 18,
+                    borderRadius: 10,
                     marginBottom: 56,
                 }}
             >
@@ -119,7 +98,7 @@ export default function About({ onNavigate }) {
                 ].map((s) => (
                     <div key={s.label} style={{ textAlign: "center" }}>
                         <Counter value={s.value} prefix={s.prefix} fontSize="1.8rem" color={colors.accent} />
-                        <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.68rem", color: colors.textMuted, marginTop: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                        <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted, marginTop: 6, }}>
                             {s.label}
                         </div>
                     </div>
@@ -145,11 +124,11 @@ export default function About({ onNavigate }) {
                         style={{
                             background: colors.bgCard,
                             border: `1px solid ${colors.border}`,
-                            borderRadius: 14,
+                            borderRadius: 10,
                             padding: 20,
                         }}
                     >
-                        <div style={{ fontSize: "1.6rem", marginBottom: 10 }}>{p.icon}</div>
+                        <div style={{ fontSize: "1.6rem", marginBottom: 10 }}><Glyph e={p.icon} /></div>
                         <div style={{ fontFamily: "var(--font-display)", fontSize: "0.92rem", fontWeight: 700, color: colors.text, marginBottom: 6 }}>
                             {p.title}
                         </div>
@@ -179,16 +158,14 @@ export default function About({ onNavigate }) {
                         style={{
                             background: colors.bgSurface,
                             border: `1px solid ${colors.border}`,
-                            borderRadius: 12,
+                            borderRadius: 10,
                             padding: 16,
                         }}
                     >
                         <div style={{
                             fontFamily: "var(--font-accent)",
-                            fontSize: "0.65rem",
+                            fontSize: "0.78rem",
                             color: colors.accent,
-                            letterSpacing: "0.1em",
-                            textTransform: "uppercase",
                             marginBottom: 10,
                         }}>
                             {cat.category}
@@ -218,7 +195,7 @@ export default function About({ onNavigate }) {
                     padding: "32px",
                     background: colors.bgCard,
                     border: `1px solid ${colors.border}`,
-                    borderRadius: 18,
+                    borderRadius: 10,
                 }}
             >
                 <div style={{
@@ -226,7 +203,7 @@ export default function About({ onNavigate }) {
                     background: gradients.primary,
                     display: "flex", alignItems: "center", justifyContent: "center",
                     fontSize: "1.4rem", margin: "0 auto 14px",
-                    color: "#fff", fontFamily: "var(--font-accent)", fontWeight: 700,
+                    color: colors.onAccent, fontFamily: "var(--font-accent)", fontWeight: 700,
                 }}>
                     PV
                 </div>
@@ -247,7 +224,7 @@ export default function About({ onNavigate }) {
                                 padding: "6px 16px",
                                 background: colors.accentSoft,
                                 border: `1px solid ${colors.borderHover}`,
-                                borderRadius: 999,
+                                borderRadius: 4,
                                 fontSize: "0.78rem",
                                 color: colors.accent,
                                 fontFamily: "var(--font-body)",
@@ -277,13 +254,11 @@ export default function About({ onNavigate }) {
                         padding: "14px 36px",
                         background: gradients.primary,
                         border: "none",
-                        borderRadius: 14,
-                        color: "#fff",
+                        borderRadius: 10,
+                        color: colors.onAccent,
                         fontFamily: "var(--font-accent)",
                         fontSize: "0.82rem",
                         fontWeight: 700,
-                        letterSpacing: "0.06em",
-                        textTransform: "uppercase",
                         cursor: "pointer",
                         boxShadow: `0 8px 32px ${colors.accentGlow}`,
                     }}

@@ -1,0 +1,16 @@
+.palette { width: min(760px, calc(100vw - 24px)); max-width: none; max-height: none; margin: 9vh auto 0; padding: 0; background: var(--bg-card); border: 1px solid var(--control); border-radius: 4px; color: var(--text); overflow: hidden; }
+.palette::backdrop { background: rgba(3, 6, 11, 0.72); }
+.palette-in { display: flex; flex-direction: column; max-height: 74vh; }
+.palette input { width: 100%; padding: 18px 22px; background: var(--lit); border: 0; color: var(--on-lit); font: 400 18px var(--font-body); }
+.palette input::placeholder { color: var(--on-lit-sub); opacity: 1; }
+.palette input:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.palette ul { margin: 0; padding: 8px 0; overflow-y: auto; }
+.palette li { display: grid; grid-template-columns: 82px minmax(130px, auto) minmax(0, 1fr) auto; gap: 14px; align-items: baseline; min-height: 40px; padding: 9px 22px; cursor: pointer; }
+.palette li[aria-selected="true"] { background: var(--accent-soft); box-shadow: inset 3px 0 var(--accent); }
+.palette li > span { overflow: hidden; color: var(--text-sub); text-overflow: ellipsis; white-space: nowrap; }
+.palette kbd { color: var(--text-sub); font: 400 12.5px var(--font-body); }
+@media (max-width: 1000px) {
+  .palette li { grid-template-columns: minmax(0, 1fr); gap: 0; min-height: 44px; }
+  .palette li > :first-child, .palette kbd { display: none; }
+  .palette li > span { white-space: normal; }
+}

@@ -49,8 +49,8 @@ export default function Card({
                 rotateY: tiltY,
                 scale: hovered ? 1.01 : 1,
                 boxShadow: hovered && glow
-                    ? `0 0 0 1px ${gColor}, 0 8px 40px ${gColor}, inset 0 0 30px rgba(0,0,0,0.1)`
-                    : `0 0 0 1px ${colors.borderCard}, 0 4px 24px rgba(0,0,0,0.2)`,
+                    ? `0 8px 40px ${gColor}, inset `
+                    : `0 4px 24px rgba(0,0,0,0.2)`,
             }}
             style={{
                 perspective: "1000px",
@@ -97,7 +97,7 @@ export default function Card({
                     opacity: hovered ? 1 : 0,
                     transition: "opacity 0.3s ease",
                     pointerEvents: "none",
-                    borderRadius: `0 0 ${radius}px ${radius}px`,
+                    borderRadius: "none",
                 }}
             />
 

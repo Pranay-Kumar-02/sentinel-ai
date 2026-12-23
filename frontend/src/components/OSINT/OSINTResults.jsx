@@ -53,7 +53,7 @@ export default function OSINTResults({ osint = {}, domain = "" }) {
                         <span style={{
                             fontFamily: "var(--font-accent)",
                             fontSize: "1.4rem",
-                            fontWeight: 800,
+                            fontWeight: 600,
                             color: riskScore >= 70 ? colors.red
                                 : riskScore >= 40 ? colors.amber
                                     : colors.green,
@@ -61,10 +61,10 @@ export default function OSINTResults({ osint = {}, domain = "" }) {
                             {riskScore}
                         </span>
                         <div>
-                            <div style={{ fontSize: "0.68rem", color: colors.textMuted, fontFamily: "var(--font-accent)", letterSpacing: "0.08em", textTransform: "uppercase" }}>
+                            <div style={{ fontSize: "0.78rem", color: colors.textMuted, fontFamily: "var(--font-accent)", }}>
                                 OSINT Risk Score
                             </div>
-                            <div style={{ fontSize: "0.62rem", color: colors.textDim, fontFamily: "var(--font-mono)" }}>
+                            <div style={{ fontSize: "0.78rem", color: colors.textDim, fontFamily: "var(--font-mono)" }}>
                                 out of 100
                             </div>
                         </div>

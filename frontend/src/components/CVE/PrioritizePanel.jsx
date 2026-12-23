@@ -40,11 +40,11 @@ export default function PrioritizePanel() {
         }
     }
 
-    const mono = { fontFamily: "var(--font-mono)", fontSize: "0.7rem", color: colors.textMuted };
+    const mono = { fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted };
 
     return (
         <section aria-labelledby="prioritize-title" style={{
-            background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 14,
+            background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 10,
             padding: "18px 20px", marginBottom: 24,
         }}>
             <h2 id="prioritize-title" style={{ margin: "0 0 4px", fontFamily: "var(--font-display)", fontSize: "1rem", color: colors.text }}>

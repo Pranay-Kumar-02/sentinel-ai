@@ -4,6 +4,7 @@
 // Changes color and animation based on verdict.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import Glyph from "../../components/Common/Glyph";
 import { motion } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 import { normalizeVerdict } from "../../utils/riskCalculator";
@@ -122,7 +123,7 @@ export default function ThreatOrb({
                     zIndex: 2,
                 }}
             >
-                {cfg.icon}
+                <Glyph e={cfg.icon} />
             </motion.div>
         </div>
     );

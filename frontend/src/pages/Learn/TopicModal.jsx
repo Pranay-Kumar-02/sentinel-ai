@@ -5,6 +5,7 @@
 // lesson without losing your place.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import Glyph from "../../components/Common/Glyph";
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { TIERS, questionsForTier, markTopicComplete } from "./learnContent";
@@ -59,20 +60,20 @@ export default function TopicModal({ topic, tier, onTierChange, colors, onClose,
                 style={{
                     width: "100%", maxWidth: 640, maxHeight: "85vh", overflowY: "auto",
                     background: colors.bgCard, border: `1px solid ${colors.border}`,
-                    borderRadius: 20, padding: 28,
+                    borderRadius: 10, padding: 28,
                 }}
             >
                 {/* Header */}
                 <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 14 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                        <span style={{ fontSize: "1.8rem" }}>{topic.icon}</span>
+                        <span style={{ fontSize: "1.8rem" }}><Glyph e={topic.icon} /></span>
                         <div>
-                            <div style={{ fontFamily: "var(--font-display)", fontSize: "1.2rem", fontWeight: 800, color: colors.text }}>
+                            <div style={{ fontFamily: "var(--font-display)", fontSize: "1.2rem", fontWeight: 600, color: colors.text }}>
                                 {topic.title}
                             </div>
                         </div>
                     </div>
-                    <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", fontSize: "1.2rem", color: colors.textMuted, padding: 4 }}>✕</button>
+                    <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", fontSize: "1.2rem", color: colors.textMuted, padding: 4 }}><Glyph e="✕" /></button>
                 </div>
 
                 {/* Tier switcher — change depth without leaving the lesson */}
@@ -82,14 +83,14 @@ export default function TopicModal({ topic, tier, onTierChange, colors, onClose,
                             key={t.id}
                             onClick={() => resetForNewTier(t.id)}
                             style={{
-                                padding: "6px 12px", borderRadius: 999, fontSize: "0.72rem", fontWeight: 700,
+                                padding: "6px 12px", borderRadius: 4, fontSize: "0.78rem", fontWeight: 700,
                                 fontFamily: "var(--font-accent)", cursor: "pointer",
                                 border: `1.5px solid ${tier === t.id ? colors.accent : colors.border}`,
                                 background: tier === t.id ? colors.accentSoft : "transparent",
                                 color: tier === t.id ? colors.accent : colors.textMuted,
                             }}
                         >
-                            {t.icon} {t.label}
+                            <Glyph e={t.icon} /> {t.label}
                         </button>
                     ))}
                 </div>
@@ -102,7 +103,7 @@ export default function TopicModal({ topic, tier, onTierChange, colors, onClose,
                                 <div style={{ marginBottom: 26 }}>
                                     <div style={{
                                         background: colors.accentSoft, border: `1px solid ${colors.accent}30`,
-                                        borderRadius: 14, padding: 18, marginBottom: 14, fontFamily: "var(--font-body)",
+                                        borderRadius: 10, padding: 18, marginBottom: 14, fontFamily: "var(--font-body)",
                                         fontSize: "0.95rem", color: colors.text, lineHeight: 1.7, fontStyle: "italic",
                                     }}>
                                         {topic.content.newbie.hook}
@@ -135,9 +136,9 @@ export default function TopicModal({ topic, tier, onTierChange, colors, onClose,
                                 onClick={() => setPhase("quiz")}
                                 whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
                                 style={{
-                                    width: "100%", padding: "14px", borderRadius: 12, border: "none",
+                                    width: "100%", padding: "14px", borderRadius: 10, border: "none",
                                     background: colors.accent, color: colors.bg,
-                                    fontFamily: "var(--font-display)", fontWeight: 800, fontSize: "0.95rem", cursor: "pointer",
+                                    fontFamily: "var(--font-display)", fontWeight: 600, fontSize: "0.95rem", cursor: "pointer",
                                 }}
                             >
                                 Take the Quiz ({quiz.length} question{quiz.length !== 1 ? "s" : ""})
@@ -155,7 +156,7 @@ export default function TopicModal({ topic, tier, onTierChange, colors, onClose,
                                             {qi + 1}. {q.question}
                                         </div>
                                         {isNewbie && q.hint && !submitted && (
-                                            <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.72rem", color: colors.textMuted, marginBottom: 8, fontStyle: "italic" }}>
+                                            <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted, marginBottom: 8, fontStyle: "italic" }}>
                                                 💡 {q.hint}
                                             </div>
                                         )}
@@ -186,7 +187,7 @@ export default function TopicModal({ topic, tier, onTierChange, colors, onClose,
                                             })}
                                         </div>
                                         {submitted && (
-                                            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ fontFamily: "var(--font-mono)", fontSize: "0.72rem", color: colors.textMuted, marginTop: 8, lineHeight: 1.5 }}>
+                                            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted, marginTop: 8, lineHeight: 1.5 }}>
                                                 {q.explain}
                                             </motion.div>
                                         )}
@@ -200,10 +201,10 @@ export default function TopicModal({ topic, tier, onTierChange, colors, onClose,
                                     disabled={!allAnswered}
                                     whileHover={{ scale: allAnswered ? 1.02 : 1 }}
                                     style={{
-                                        width: "100%", padding: "14px", borderRadius: 12, border: "none",
+                                        width: "100%", padding: "14px", borderRadius: 10, border: "none",
                                         background: allAnswered ? colors.accent : colors.bgSurface,
                                         color: allAnswered ? colors.bg : colors.textMuted,
-                                        fontFamily: "var(--font-display)", fontWeight: 800, fontSize: "0.95rem",
+                                        fontFamily: "var(--font-display)", fontWeight: 600, fontSize: "0.95rem",
                                         cursor: allAnswered ? "pointer" : "not-allowed",
                                     }}
                                 >
@@ -214,9 +215,9 @@ export default function TopicModal({ topic, tier, onTierChange, colors, onClose,
                                     onClick={() => setPhase("results")}
                                     whileHover={{ scale: 1.02 }}
                                     style={{
-                                        width: "100%", padding: "14px", borderRadius: 12, border: "none",
+                                        width: "100%", padding: "14px", borderRadius: 10, border: "none",
                                         background: colors.accent, color: colors.bg,
-                                        fontFamily: "var(--font-display)", fontWeight: 800, fontSize: "0.95rem", cursor: "pointer",
+                                        fontFamily: "var(--font-display)", fontWeight: 600, fontSize: "0.95rem", cursor: "pointer",
                                     }}
                                 >
                                     Continue →
@@ -231,7 +232,7 @@ export default function TopicModal({ topic, tier, onTierChange, colors, onClose,
                             <div style={{ fontSize: "2.4rem", marginBottom: 10 }}>
                                 {score === quiz.length ? "🏆" : score > 0 ? "👍" : "📘"}
                             </div>
-                            <div style={{ fontFamily: "var(--font-display)", fontSize: "1.15rem", fontWeight: 800, color: colors.text, marginBottom: 6 }}>
+                            <div style={{ fontFamily: "var(--font-display)", fontSize: "1.15rem", fontWeight: 600, color: colors.text, marginBottom: 6 }}>
                                 {score} / {quiz.length} correct
                             </div>
                             <div style={{ fontFamily: "var(--font-body)", fontSize: "0.88rem", color: colors.textMuted, marginBottom: 24 }}>
@@ -239,7 +240,7 @@ export default function TopicModal({ topic, tier, onTierChange, colors, onClose,
                             </div>
 
                             {topic.tool && (
-                                <div style={{ background: colors.accentSoft, border: `1px solid ${colors.accent}30`, borderRadius: 14, padding: "18px", marginBottom: 16 }}>
+                                <div style={{ background: colors.accentSoft, border: `1px solid ${colors.accent}30`, borderRadius: 10, padding: "18px", marginBottom: 16 }}>
                                     <div style={{ fontFamily: "var(--font-body)", fontSize: "0.85rem", color: colors.textSub, marginBottom: 12 }}>
                                         Ready to see this in action?
                                     </div>
@@ -249,7 +250,7 @@ export default function TopicModal({ topic, tier, onTierChange, colors, onClose,
                                         style={{
                                             width: "100%", padding: "12px", borderRadius: 10, border: "none",
                                             background: colors.accent, color: colors.bg,
-                                            fontFamily: "var(--font-display)", fontWeight: 800, fontSize: "0.9rem", cursor: "pointer",
+                                            fontFamily: "var(--font-display)", fontWeight: 600, fontSize: "0.9rem", cursor: "pointer",
                                         }}
                                     >
                                         Try {topic.tool.name} →

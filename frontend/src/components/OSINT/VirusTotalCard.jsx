@@ -3,6 +3,7 @@
 // VirusTotal scan results: detection ratio, engine bars, flagged engines list
 // ─────────────────────────────────────────────────────────────────────────────
 
+import Glyph from "../../components/Common/Glyph";
 import { motion } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 import { formatVirusTotalResult } from "../../utils/formatters";
@@ -26,12 +27,6 @@ export default function VirusTotalCard({ vt = null }) {
                     : pct < 50 ? colors.orange
                         : colors.red;
 
-    const statusGlow = isPending ? colors.amberGlow
-        : hasError ? "transparent"
-            : positives === 0 ? colors.greenGlow
-                : pct < 20 ? colors.amberGlow
-                    : pct < 50 ? colors.orangeGlow
-                        : colors.redGlow;
 
     // Engine results if available
     const scans = vt.scans ?? vt.results ?? {};
@@ -45,7 +40,7 @@ export default function VirusTotalCard({ vt = null }) {
             style={{
                 background: colors.bgCard,
                 border: `1px solid ${colors.border}`,
-                borderRadius: 12,
+                borderRadius: 10,
                 overflow: "hidden",
             }}
         >
@@ -58,7 +53,7 @@ export default function VirusTotalCard({ vt = null }) {
                 gap: 10,
                 background: colors.bgSurface,
             }}>
-                <span style={{ fontSize: "1rem" }}>🦠</span>
+                <span style={{ fontSize: "1rem" }}><Glyph e="🦠" /></span>
                 <span style={{
                     fontFamily: "var(--font-display)",
                     fontSize: "0.85rem",
@@ -73,7 +68,7 @@ export default function VirusTotalCard({ vt = null }) {
                     fontSize: "0.75rem",
                     fontWeight: 700,
                     color: statusColor,
-                    textShadow: `0 0 8px ${statusGlow}`,
+                    textShadow: "none",
                 }}>
                     {isPending ? "SCAN PENDING" : hasError ? "UNAVAILABLE" : `${positives}/${total}`}
                 </span>
@@ -91,7 +86,7 @@ export default function VirusTotalCard({ vt = null }) {
                         fontFamily: "var(--font-body)",
                         lineHeight: 1.5,
                     }}>
-                        <div style={{ fontWeight: 700, marginBottom: 4 }}>⏳ Scan in Progress</div>
+                        <div style={{ fontWeight: 700, marginBottom: 4 }}><Glyph e="⏳" /> Scan in Progress</div>
                         {vt.note ?? "VirusTotal scan was newly submitted and is still running. Incomplete result — not confirmed clean."}
                     </div>
                 </div>
@@ -102,7 +97,7 @@ export default function VirusTotalCard({ vt = null }) {
                         background: colors.bgSurface,
                         border: `1px solid ${colors.border}`,
                         borderRadius: 8,
-                        fontSize: "0.74rem",
+                        fontSize: "0.78rem",
                         color: colors.textMuted,
                         fontFamily: "var(--font-mono)",
                     }}>
@@ -127,10 +122,10 @@ export default function VirusTotalCard({ vt = null }) {
                         style={{
                             fontFamily: "var(--font-accent)",
                             fontSize: "2.5rem",
-                            fontWeight: 900,
+                            fontWeight: 600,
                             color: statusColor,
                             lineHeight: 1,
-                            textShadow: `0 0 20px ${statusGlow}`,
+                            textShadow: "none",
                             flexShrink: 0,
                             minWidth: 60,
                             textAlign: "center",
@@ -140,7 +135,7 @@ export default function VirusTotalCard({ vt = null }) {
                     </motion.div>
 
                     <div style={{ flex: 1 }}>
-                        <div style={{ marginBottom: 6, fontSize: "0.72rem", color: colors.textSub, fontFamily: "var(--font-body)" }}>
+                        <div style={{ marginBottom: 6, fontSize: "0.78rem", color: colors.textSub, fontFamily: "var(--font-body)" }}>
                             {isSafe ? "No engines detected threats" : `${positives} of ${total} engines flagged`}
                         </div>
 
@@ -148,7 +143,7 @@ export default function VirusTotalCard({ vt = null }) {
                         <div style={{
                             height: 8,
                             background: colors.bgSurface,
-                            borderRadius: 999,
+                            borderRadius: 4,
                             overflow: "hidden",
                         }}>
                             <motion.div
@@ -157,15 +152,15 @@ export default function VirusTotalCard({ vt = null }) {
                                 transition={{ duration: 1.2, ease: [0.34, 1.56, 0.64, 1], delay: 0.2 }}
                                 style={{
                                     height: "100%",
-                                    borderRadius: 999,
+                                    borderRadius: 4,
                                     background: isSafe ? colors.green : statusColor,
-                                    boxShadow: `0 0 6px ${statusGlow}`,
+                                    boxShadow: "none",
                                     minWidth: isSafe ? "100%" : undefined,
                                 }}
                             />
                         </div>
 
-                        <div style={{ marginTop: 4, fontSize: "0.65rem", color: colors.textMuted, fontFamily: "var(--font-mono)" }}>
+                        <div style={{ marginTop: 4, fontSize: "0.78rem", color: colors.textMuted, fontFamily: "var(--font-mono)" }}>
                             {formatVirusTotalResult(vt)}
                         </div>
                     </div>
@@ -199,11 +194,11 @@ export default function VirusTotalCard({ vt = null }) {
                                         border: `1px solid ${detected ? colors.red + "30" : colors.border}`,
                                     }}
                                 >
-                                    <span style={{ fontSize: "0.55rem", color: detected ? colors.red : colors.green }}>
+                                    <span style={{ fontSize: "0.78rem", color: detected ? colors.red : colors.green }}>
                                         {detected ? "●" : "○"}
                                     </span>
                                     <span style={{
-                                        fontSize: "0.65rem",
+                                        fontSize: "0.78rem",
                                         color: detected ? colors.red : colors.textMuted,
                                         fontFamily: "var(--font-mono)",
                                         overflow: "hidden",

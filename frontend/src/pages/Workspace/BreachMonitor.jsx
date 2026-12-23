@@ -4,6 +4,7 @@
 // Exact breach names, dates, exposed data types. No approximations.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import Glyph from "../../components/Common/Glyph";
 import { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
@@ -69,11 +70,11 @@ function BreachCard({ breach, index, colors }) {
             style={{
                 background: colors.bgCard,
                 border: `1px solid ${expanded ? color + "40" : colors.border}`,
-                borderRadius: 14,
+                borderRadius: 10,
                 overflow: "hidden",
                 cursor: "pointer",
                 transition: "border-color 0.2s ease",
-                boxShadow: expanded ? `0 0 24px ${color}10` : "none",
+                boxShadow: "none",
             }}
         >
             {/* Top severity bar */}
@@ -107,18 +108,17 @@ function BreachCard({ breach, index, colors }) {
                                 {breach.Title ?? breach.Name}
                             </span>
                             <span style={{
-                                fontFamily: "var(--font-accent)", fontSize: "0.58rem",
+                                fontFamily: "var(--font-accent)", fontSize: "0.78rem",
                                 fontWeight: 700, color,
                                 background: softColor,
                                 border: `1px solid ${color}30`,
                                 padding: "1px 7px", borderRadius: 4,
-                                letterSpacing: "0.06em",
                             }}>
                                 {severity.label}
                             </span>
                             {breach.IsSensitive && (
                                 <span style={{
-                                    fontFamily: "var(--font-accent)", fontSize: "0.58rem",
+                                    fontFamily: "var(--font-accent)", fontSize: "0.78rem",
                                     color: colors.red,
                                     background: colors.redSoft,
                                     border: `1px solid ${colors.red}30`,
@@ -130,7 +130,7 @@ function BreachCard({ breach, index, colors }) {
                         </div>
                         <div style={{
                             display: "flex", gap: 14, alignItems: "center",
-                            fontFamily: "var(--font-mono)", fontSize: "0.68rem", color: colors.textMuted,
+                            fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted,
                         }}>
                             <span>📅 {date}</span>
                             <span>👥 {pwnCount} accounts</span>
@@ -170,7 +170,7 @@ function BreachCard({ breach, index, colors }) {
                                 )}
 
                                 {/* Exposed data types */}
-                                <div style={{ marginBottom: 4, fontFamily: "var(--font-accent)", fontSize: "0.62rem", color: colors.textMuted, letterSpacing: "0.08em", textTransform: "uppercase" }}>
+                                <div style={{ marginBottom: 4, fontFamily: "var(--font-accent)", fontSize: "0.78rem", color: colors.textMuted, }}>
                                     Exposed Data
                                 </div>
                                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
@@ -184,10 +184,10 @@ function BreachCard({ breach, index, colors }) {
                                                 padding: "3px 9px",
                                                 background: ts, border: `1px solid ${tc}25`,
                                                 borderRadius: 5,
-                                                fontFamily: "var(--font-body)", fontSize: "0.72rem",
+                                                fontFamily: "var(--font-body)", fontSize: "0.78rem",
                                                 color: tc,
                                             }}>
-                                                <span style={{ fontSize: "0.75rem" }}>{cfg.icon}</span>
+                                                <span style={{ fontSize: "0.75rem" }}><Glyph e={cfg.icon} /></span>
                                                 {type}
                                             </span>
                                         );
@@ -203,7 +203,7 @@ function BreachCard({ breach, index, colors }) {
                                     fontFamily: "var(--font-body)", fontSize: "0.76rem",
                                     color: colors.red, lineHeight: 1.5,
                                 }}>
-                                    ⚠️ <strong>Action required:</strong> If you used the same password elsewhere, change it immediately. Enable 2FA on all accounts using this email.
+                                    <Glyph e="⚠️" /> <strong>Action required:</strong> If you used the same password elsewhere, change it immediately. Enable 2FA on all accounts using this email.
                                 </div>
                             </div>
                         </motion.div>
@@ -271,32 +271,20 @@ export default function BreachMonitor() {
         <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            style={{ padding: "88px 32px 60px", maxWidth: 860, margin: "0 auto", minHeight: "100vh" }}
+            style={{ padding: "28px var(--pad) 60px", maxWidth: 1120, minHeight: "100vh" }}
         >
             {/* Header */}
-            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} style={{ marginBottom: 40, textAlign: "center" }}>
-                <div style={{
-                    display: "inline-flex", alignItems: "center", gap: 6,
-                    padding: "4px 14px", background: colors.redSoft,
-                    border: `1px solid ${colors.red}30`, borderRadius: 999, marginBottom: 16,
-                }}>
-                    <span style={{ width: 5, height: 5, borderRadius: "50%", background: colors.red, display: "inline-block" }} />
-                    <span style={{ fontFamily: "var(--font-accent)", fontSize: "0.68rem", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: colors.red }}>
-                        Breach Intelligence
-                    </span>
-                </div>
-
+            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} style={{ marginBottom: 40, textAlign: "left" }}>
                 <h1 style={{
                     fontFamily: "var(--font-display)",
-                    fontSize: "clamp(1.8rem, 3vw, 2.6rem)",
-                    fontWeight: 900, letterSpacing: "-0.02em",
+                    
                     color: colors.text, margin: "0 0 10px",
                 }}>
                     Breach Monitor
                 </h1>
                 <p style={{
                     fontFamily: "var(--font-body)", fontSize: "0.95rem",
-                    color: colors.textSub, maxWidth: 480, margin: "0 auto",
+                    color: colors.textSub, maxWidth: 480, margin: 0,
                     lineHeight: 1.6,
                 }}>
                     Check any email against <strong style={{ color: colors.text }}>13+ billion leaked credentials</strong> from real data breaches. Powered by HaveIBeenPwned.
@@ -317,7 +305,7 @@ export default function BreachMonitor() {
                             transform: "translateY(-50%)",
                             fontSize: "1rem", pointerEvents: "none",
                         }}>
-                            📧
+                            <Glyph e="📧" />
                         </span>
                         <input
                             ref={inputRef}
@@ -332,7 +320,7 @@ export default function BreachMonitor() {
                                 background: colors.bgInput,
                                 color: colors.text,
                                 border: `1px solid ${error ? colors.red + "50" : colors.border}`,
-                                borderRadius: 14,
+                                borderRadius: 10,
                                 fontFamily: "var(--font-mono)", fontSize: "0.92rem",
                                 outline: "none",
                                 transition: "border-color 0.2s ease",
@@ -352,11 +340,10 @@ export default function BreachMonitor() {
                         style={{
                             padding: "0 28px",
                             background: email.trim() && !loading ? gradients.danger ?? `linear-gradient(135deg, #ff0033, #ff4444)` : colors.bgSurface,
-                            border: "none", borderRadius: 14,
+                            border: "none", borderRadius: 10,
                             color: email.trim() && !loading ? "#fff" : colors.textMuted,
                             fontFamily: "var(--font-accent)", fontSize: "0.8rem", fontWeight: 700,
-                            letterSpacing: "0.05em", textTransform: "uppercase",
-                            cursor: email.trim() && !loading ? "pointer" : "not-allowed",
+                                                       cursor: email.trim() && !loading ? "pointer" : "not-allowed",
                             boxShadow: email.trim() && !loading ? `0 8px 24px ${colors.redGlow}` : "none",
                             whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: 8,
                             transition: "all 0.2s ease",
@@ -375,7 +362,7 @@ export default function BreachMonitor() {
                                 />
                                 Checking...
                             </>
-                        ) : "🔍 Check Now"}
+                        ) : "Check Now"}
                     </motion.button>
                 </div>
 
@@ -396,10 +383,10 @@ export default function BreachMonitor() {
 
                 <div style={{
                     marginTop: 10, textAlign: "center",
-                    fontFamily: "var(--font-mono)", fontSize: "0.68rem",
+                    fontFamily: "var(--font-mono)", fontSize: "0.78rem",
                     color: colors.textDim,
                 }}>
-                    🔒 Your email is never stored or logged. Checked securely via HaveIBeenPwned.
+                    <Glyph e="🔒" /> Your email is never stored or logged. Checked securely via HaveIBeenPwned.
                 </div>
             </motion.div>
 
@@ -423,8 +410,8 @@ export default function BreachMonitor() {
                                     textAlign: "center", padding: "48px 32px",
                                     background: colors.bgCard,
                                     border: `1px solid ${colors.green}30`,
-                                    borderRadius: 20,
-                                    boxShadow: `0 0 40px ${colors.greenSoft}`,
+                                    borderRadius: 10,
+                                    boxShadow: "none",
                                 }}
                             >
                                 <motion.div
@@ -433,9 +420,9 @@ export default function BreachMonitor() {
                                     transition={{ type: "spring", stiffness: 300, damping: 15, delay: 0.1 }}
                                     style={{ fontSize: "3.5rem", marginBottom: 16 }}
                                 >
-                                    ✅
+                                    <Glyph e="✅" />
                                 </motion.div>
-                                <h2 style={{ fontFamily: "var(--font-display)", fontSize: "1.4rem", fontWeight: 800, color: colors.green, margin: "0 0 10px" }}>
+                                <h2 style={{ fontFamily: "var(--font-display)", fontSize: "1.4rem", fontWeight: 600, color: colors.green, margin: "0 0 10px" }}>
                                     No Breaches Found
                                 </h2>
                                 <p style={{ fontFamily: "var(--font-body)", fontSize: "0.88rem", color: colors.textSub, margin: "0 0 20px", lineHeight: 1.6 }}>
@@ -445,9 +432,9 @@ export default function BreachMonitor() {
                                     display: "inline-flex", alignItems: "center", gap: 6,
                                     padding: "8px 16px",
                                     background: colors.greenSoft, border: `1px solid ${colors.green}30`,
-                                    borderRadius: 999, fontFamily: "var(--font-mono)", fontSize: "0.72rem", color: colors.green,
+                                    borderRadius: 4, fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.green,
                                 }}>
-                                    💡 Check again periodically — new breaches are discovered regularly
+                                    <Glyph e="💡" /> Check again periodically — new breaches are discovered regularly
                                 </div>
                             </motion.div>
                         ) : (
@@ -464,8 +451,8 @@ export default function BreachMonitor() {
                                         padding: "20px",
                                         background: colors.bgCard,
                                         border: `1px solid ${colors.red}30`,
-                                        borderRadius: 16,
-                                        boxShadow: `0 0 40px ${colors.redSoft}`,
+                                        borderRadius: 10,
+                                        boxShadow: "none",
                                     }}
                                 >
                                     {[
@@ -490,11 +477,11 @@ export default function BreachMonitor() {
                                             transition={{ delay: i * 0.08 }}
                                             style={{ textAlign: "center" }}
                                         >
-                                            <div style={{ fontSize: "1.2rem", marginBottom: 4 }}>{s.icon}</div>
-                                            <div style={{ fontFamily: "var(--font-accent)", fontSize: "1.4rem", fontWeight: 800, color: s.color }}>
+                                            <div style={{ fontSize: "1.2rem", marginBottom: 4 }}><Glyph e={s.icon} /></div>
+                                            <div style={{ fontFamily: "var(--font-accent)", fontSize: "1.4rem", fontWeight: 600, color: s.color }}>
                                                 {s.value}
                                             </div>
-                                            <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.62rem", color: colors.textMuted, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                                            <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted, }}>
                                                 {s.label}
                                             </div>
                                         </motion.div>
@@ -509,7 +496,7 @@ export default function BreachMonitor() {
                                     fontFamily: "var(--font-body)", fontSize: "0.82rem",
                                     color: colors.red, lineHeight: 1.5,
                                 }}>
-                                    🚨 <strong>{email}</strong> was found in <strong>{breaches.length} data breach{breaches.length > 1 ? "es" : ""}</strong>. Review each breach below and take action immediately.
+                                    <Glyph e="🚨" /> <strong>{email}</strong> was found in <strong>{breaches.length} data breach{breaches.length > 1 ? "es" : ""}</strong>. Review each breach below and take action immediately.
                                 </div>
 
                                 {/* Breach cards */}
@@ -534,11 +521,11 @@ export default function BreachMonitor() {
                                         marginTop: 24, padding: "20px",
                                         background: colors.bgCard,
                                         border: `1px solid ${colors.border}`,
-                                        borderRadius: 16,
+                                        borderRadius: 10,
                                     }}
                                 >
                                     <h3 style={{ fontFamily: "var(--font-display)", fontSize: "0.95rem", fontWeight: 700, color: colors.text, margin: "0 0 14px" }}>
-                                        🛡️ Recommended Actions
+                                        <Glyph e="🛡️" /> Recommended Actions
                                     </h3>
                                     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                                         {[
@@ -550,7 +537,7 @@ export default function BreachMonitor() {
                                         ].map(({ num, text }) => (
                                             <div key={num} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
                                                 <span style={{
-                                                    fontFamily: "var(--font-accent)", fontSize: "0.65rem",
+                                                    fontFamily: "var(--font-accent)", fontSize: "0.78rem",
                                                     color: colors.accent, background: colors.accentSoft,
                                                     padding: "2px 7px", borderRadius: 4, fontWeight: 700,
                                                     flexShrink: 0, marginTop: 1,

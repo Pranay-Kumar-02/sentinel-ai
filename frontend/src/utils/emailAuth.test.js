@@ -16,7 +16,7 @@ describe("summarizeAuth", () => {
         expect(summarizeAuth(["not_checked", "not_checked", "not_checked"]).tone).toBe("muted");
     });
     it("reports observed failures and full passes", () => {
-        expect(summarizeAuth(["pass", "pass", "fail"]).text).toBe("✕ 1 of 3 checks failed");
+        expect(summarizeAuth(["pass", "pass", "fail"]).text).toBe("1 of 3 checks failed");
         expect(summarizeAuth(["pass", "pass", "pass"]).tone).toBe("green");
     });
 });

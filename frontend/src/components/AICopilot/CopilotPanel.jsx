@@ -4,6 +4,7 @@
 // Context-aware — knows current scan results, suggests actions.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import Glyph from "../../components/Common/Glyph";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
@@ -245,8 +246,8 @@ Be concise, clear, and actionable. Use simple language unless the user seems tec
                 background: colors.bgCard,
                 backdropFilter: "blur(24px)",
                 border: `1px solid ${colors.purple}30`,
-                borderRadius: 20,
-                boxShadow: `0 0 0 1px ${colors.purple}15, 0 24px 80px rgba(0,0,0,0.5), 0 0 80px ${colors.purple}10`,
+                borderRadius: 10,
+                boxShadow: `0 24px 80px rgba(0,0,0,0.5)`,
                 display: "flex",
                 flexDirection: "column",
                 overflow: "hidden",
@@ -269,9 +270,9 @@ Be concise, clear, and actionable. Use simple language unless the user seems tec
                         background: `linear-gradient(135deg, #7c3aed, #4f46e5)`,
                         display: "flex", alignItems: "center", justifyContent: "center",
                         fontSize: "1.1rem",
-                        boxShadow: `0 0 16px ${colors.purple}50`,
+                        boxShadow: "none",
                     }}>
-                        🤖
+                        <Glyph e="🤖" />
                     </div>
                     <motion.div
                         animate={{ opacity: [1, 0.3, 1] }}
@@ -281,7 +282,7 @@ Be concise, clear, and actionable. Use simple language unless the user seems tec
                             width: 10, height: 10, borderRadius: "50%",
                             background: colors.green,
                             border: `2px solid ${colors.bgCard}`,
-                            boxShadow: `0 0 6px ${colors.green}`,
+                            boxShadow: "none",
                         }}
                     />
                 </div>
@@ -294,7 +295,7 @@ Be concise, clear, and actionable. Use simple language unless the user seems tec
                         Sentinel Copilot
                     </div>
                     <div style={{
-                        fontFamily: "var(--font-mono)", fontSize: "0.62rem",
+                        fontFamily: "var(--font-mono)", fontSize: "0.78rem",
                         color: colors.green,
                     }}>
                         ● AI Security Assistant
@@ -311,7 +312,7 @@ Be concise, clear, and actionable. Use simple language unless the user seems tec
                         background: "transparent",
                         border: `1px solid ${colors.border}`,
                         cursor: "pointer", color: colors.textMuted,
-                        fontSize: "0.7rem",
+                        fontSize: "0.78rem",
                         display: "flex", alignItems: "center", justifyContent: "center",
                     }}
                     title="Clear chat"
@@ -338,10 +339,9 @@ Be concise, clear, and actionable. Use simple language unless the user seems tec
                         style={{ marginBottom: 16 }}
                     >
                         <div style={{
-                            fontFamily: "var(--font-mono)", fontSize: "0.62rem",
+                            fontFamily: "var(--font-mono)", fontSize: "0.78rem",
                             color: colors.textMuted, marginBottom: 10,
-                            letterSpacing: "0.08em", textTransform: "uppercase",
-                        }}>
+                                                   }}>
                             Quick questions
                         </div>
                         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -363,7 +363,7 @@ Be concise, clear, and actionable. Use simple language unless the user seems tec
                                         transition: "background 0.15s ease",
                                     }}
                                 >
-                                    <span style={{ fontSize: "0.85rem", flexShrink: 0 }}>{s.icon}</span>
+                                    <span style={{ fontSize: "0.85rem", flexShrink: 0 }}><Glyph e={s.icon} /></span>
                                     <span style={{
                                         fontFamily: "var(--font-body)", fontSize: "0.76rem",
                                         color: colors.textSub, lineHeight: 1.4,
@@ -394,9 +394,9 @@ Be concise, clear, and actionable. Use simple language unless the user seems tec
                         border: `1px solid ${colors.borderHover}`,
                         borderRadius: 6,
                     }}>
-                        <span style={{ fontSize: "0.65rem" }}>⚡</span>
+                        <span style={{ fontSize: "0.78rem" }}><Glyph e="⚡" /></span>
                         <span style={{
-                            fontFamily: "var(--font-mono)", fontSize: "0.62rem",
+                            fontFamily: "var(--font-mono)", fontSize: "0.78rem",
                             color: colors.accent,
                         }}>
                             Context loaded from current scan
@@ -418,7 +418,7 @@ Be concise, clear, and actionable. Use simple language unless the user seems tec
                             flex: 1,
                             background: colors.bgSurface,
                             border: `1px solid ${input ? colors.purple + "50" : colors.border}`,
-                            borderRadius: 12,
+                            borderRadius: 10,
                             padding: "10px 14px",
                             fontFamily: "var(--font-body)",
                             fontSize: "0.84rem",
@@ -443,7 +443,7 @@ Be concise, clear, and actionable. Use simple language unless the user seems tec
                         whileHover={input.trim() && !loading ? { scale: 1.08 } : {}}
                         whileTap={input.trim() && !loading ? { scale: 0.92 } : {}}
                         style={{
-                            width: 40, height: 40, borderRadius: 12, border: "none",
+                            width: 40, height: 40, borderRadius: 10, border: "none",
                             background: input.trim() && !loading
                                 ? `linear-gradient(135deg, #7c3aed, #4f46e5)`
                                 : colors.bgSurface,
@@ -470,7 +470,7 @@ Be concise, clear, and actionable. Use simple language unless the user seems tec
 
                 <div style={{
                     marginTop: 6, textAlign: "center",
-                    fontFamily: "var(--font-mono)", fontSize: "0.58rem",
+                    fontFamily: "var(--font-mono)", fontSize: "0.78rem",
                     color: colors.textDim,
                 }}>
                     Enter to send · Shift+Enter for new line

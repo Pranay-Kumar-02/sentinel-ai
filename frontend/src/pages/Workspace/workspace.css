@@ -1,0 +1,35 @@
+.tools-page { max-width: 1200px; padding: 28px var(--pad) 72px; font-family: var(--font-body); }
+.tools-page h2 { margin: 48px 0 18px; }
+.tools-page kbd { font: 500 0.88em var(--font-mono); }
+.tools-lead { max-width: 62ch; margin: 10px 0 32px; color: var(--text-sub); line-height: 1.55; }
+
+.tools-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 16px;
+  list-style: none;
+}
+
+.tools-grid > li { display: grid; }
+
+.tool-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  padding: 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-sub);
+  font: 400 0.92rem/1.5 var(--font-body);
+  text-align: left;
+}
+
+button.tool-card { cursor: pointer; }
+button.tool-card:hover { background: var(--bg-surface); border-color: var(--control); }
+.tool-card[data-soon="true"] { background: none; border-style: dashed; }
+.tool-name { display: flex; align-items: center; gap: 10px; color: var(--text); font-size: 1.05rem; font-weight: 600; }
+.tool-name svg { color: var(--accent); }
+.tool-source { margin-top: auto; color: var(--text-muted); font-size: 0.84rem; }
+

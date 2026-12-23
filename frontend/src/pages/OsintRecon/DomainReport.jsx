@@ -33,7 +33,7 @@ export default function DomainReport({ result, query }) {
                 style={{
                     background: colors.bgCard,
                     border: `1px solid ${colors.border}`,
-                    borderRadius: 18,
+                    borderRadius: 10,
                     padding: "24px 28px",
                     display: "flex",
                     alignItems: "center",
@@ -44,10 +44,8 @@ export default function DomainReport({ result, query }) {
                 <div style={{ flex: 1, minWidth: 240 }}>
                     <div style={{
                         fontFamily: "var(--font-accent)",
-                        fontSize: "0.65rem",
+                        fontSize: "0.78rem",
                         color: colors.textMuted,
-                        letterSpacing: "0.1em",
-                        textTransform: "uppercase",
                         marginBottom: 6,
                     }}>
                         Investigation Target
@@ -55,7 +53,7 @@ export default function DomainReport({ result, query }) {
                     <div style={{
                         fontFamily: "var(--font-display)",
                         fontSize: "1.4rem",
-                        fontWeight: 800,
+                        fontWeight: 600,
                         color: colors.text,
                         wordBreak: "break-all",
                         marginBottom: 12,
@@ -73,7 +71,7 @@ export default function DomainReport({ result, query }) {
 
                     {result.checks_unavailable?.length > 0 && (
                         <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                            <span style={{ fontSize: "0.68rem", color: colors.textMuted, fontFamily: "var(--font-mono)" }}>
+                            <span style={{ fontSize: "0.78rem", color: colors.textMuted, fontFamily: "var(--font-mono)" }}>
                                 Unavailable Signals:
                             </span>
                             {result.checks_unavailable.map((flag, i) => (
@@ -87,7 +85,7 @@ export default function DomainReport({ result, query }) {
                 {result.confidence !== undefined && (
                     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
                         <ConfidenceRing confidence={result.confidence} size={92} thickness={8} />
-                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.65rem", color: colors.textMuted }}>
+                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>
                             Source Coverage
                         </span>
                     </div>
@@ -107,7 +105,7 @@ export default function DomainReport({ result, query }) {
                                 initial={{ strokeDashoffset: 2 * Math.PI * 42 }}
                                 animate={{ strokeDashoffset: 2 * Math.PI * 42 * (1 - riskScore / 100) }}
                                 transition={{ duration: 1.4, ease: [0.34, 1.56, 0.64, 1], delay: 0.3 }}
-                                style={{ filter: `drop-shadow(0 0 6px ${riskColor})` }}
+                                style={{ filter: `drop-shadow()` }}
                             />
                         </svg>
                         <div style={{
@@ -115,15 +113,15 @@ export default function DomainReport({ result, query }) {
                             display: "flex", flexDirection: "column",
                             alignItems: "center", justifyContent: "center",
                         }}>
-                            <span style={{ fontFamily: "var(--font-accent)", fontSize: "1.3rem", fontWeight: 800, color: riskColor }}>
+                            <span style={{ fontFamily: "var(--font-accent)", fontSize: "1.3rem", fontWeight: 600, color: riskColor }}>
                                 {riskScore}
                             </span>
-                            <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.5rem", color: colors.textMuted }}>
+                            <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>
                                 /100
                             </span>
                         </div>
                     </div>
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.65rem", color: colors.textMuted }}>
+                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>
                         Risk Score
                     </span>
                 </div>

@@ -5,6 +5,7 @@
 // AI Reasoning → MITRE → Recommendations → Export
 // ─────────────────────────────────────────────────────────────────────────────
 
+import Glyph from "../../components/Common/Glyph";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
@@ -36,7 +37,7 @@ function IOCTag({ value, type, colors }) {
         <motion.span
             initial={{ opacity: 0, scale: 0.7, y: 6 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            whileHover={{ scale: 1.04, boxShadow: `0 0 10px ${tc.color}50` }}
+            whileHover={{ scale: 1.04, boxShadow: "none" }}
             onClick={() => copyToClipboard(value)}
             title="Click to copy"
             style={{
@@ -46,7 +47,7 @@ function IOCTag({ value, type, colors }) {
                 padding: "3px 10px",
                 borderRadius: 5,
                 fontFamily: "var(--font-mono)",
-                fontSize: "0.72rem",
+                fontSize: "0.78rem",
                 color: tc.color,
                 background: tc.bg,
                 border: `1px solid ${tc.color}30`,
@@ -72,7 +73,7 @@ function Section({ title, icon, children, delay = 0, colors }) {
             style={{
                 background: colors.bgCard,
                 border: `1px solid ${colors.border}`,
-                borderRadius: 14,
+                borderRadius: 10,
                 overflow: "hidden",
             }}
         >
@@ -90,7 +91,7 @@ function Section({ title, icon, children, delay = 0, colors }) {
                     borderBottom: open ? `1px solid ${colors.border}` : "none",
                 }}
             >
-                <span style={{ fontSize: "1rem" }}>{icon}</span>
+                <span style={{ fontSize: "1rem" }}><Glyph e={icon} /></span>
                 <span style={{
                     fontFamily: "var(--font-display)",
                     fontSize: "0.88rem",
@@ -104,7 +105,7 @@ function Section({ title, icon, children, delay = 0, colors }) {
                 <motion.span
                     animate={{ rotate: open ? 180 : 0 }}
                     transition={{ duration: 0.2 }}
-                    style={{ fontSize: "0.7rem", color: colors.textMuted }}
+                    style={{ fontSize: "0.78rem", color: colors.textMuted }}
                 >
                     ▼
                 </motion.span>
@@ -211,7 +212,7 @@ export default function VerdictReveal({ result, embedded = false }) {
                             { label: "ISP", value: geo.isp ?? "—" },
                             { label: "Risk Score", value: `${osint.risk_score ?? 0}/100` },
                             { label: "Signal Confidence", value: osint.confidence !== undefined ? `${osint.confidence}%` : null },
-                            { label: "Typosquatting", value: (osint.typosquatting?.is_typosquatting ?? osint.typosquatting?.detected) ? "⚠️ Detected" : "✓ Clean" },
+                            { label: "Typosquatting", value: (osint.typosquatting?.is_typosquatting ?? osint.typosquatting?.detected) ? "Detected" : "Clean" },
                         ].filter((r) => r.value && r.value !== "—").map(({ label, value }) => (
                             <div key={label} style={{
                                 padding: "10px 12px",
@@ -219,7 +220,7 @@ export default function VerdictReveal({ result, embedded = false }) {
                                 borderRadius: 8,
                                 border: `1px solid ${colors.border}`,
                             }}>
-                                <div style={{ fontSize: "0.6rem", color: colors.textMuted, fontFamily: "var(--font-accent)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 4 }}>
+                                <div style={{ fontSize: "0.78rem", color: colors.textMuted, fontFamily: "var(--font-accent)", marginBottom: 4 }}>
                                     {label}
                                 </div>
                                 <div style={{ fontSize: "0.78rem", color: colors.text, fontFamily: "var(--font-mono)" }}>
@@ -232,7 +233,7 @@ export default function VerdictReveal({ result, embedded = false }) {
                     {/* Unavailable / degraded checks */}
                     {osint.checks_unavailable?.length > 0 && (
                         <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                            <span style={{ fontSize: "0.68rem", color: colors.textMuted, fontFamily: "var(--font-mono)" }}>
+                            <span style={{ fontSize: "0.78rem", color: colors.textMuted, fontFamily: "var(--font-mono)" }}>
                                 Unavailable Signals:
                             </span>
                             {osint.checks_unavailable.map((flag, i) => (
@@ -291,7 +292,7 @@ export default function VerdictReveal({ result, embedded = false }) {
                                     background: colors.bgSurface,
                                     border: `1px solid ${colors.orange}40`,
                                     borderRadius: 6,
-                                    fontSize: "0.72rem",
+                                    fontSize: "0.78rem",
                                     fontFamily: "var(--font-mono)",
                                     color: colors.orange,
                                     textDecoration: "none",
@@ -301,7 +302,7 @@ export default function VerdictReveal({ result, embedded = false }) {
                             </motion.a>
                         ))}
                     </div>
-                    <p style={{ margin: "10px 0 0", fontSize: "0.68rem", fontFamily: "var(--font-mono)", color: colors.textMuted }}>
+                    <p style={{ margin: "10px 0 0", fontSize: "0.78rem", fontFamily: "var(--font-mono)", color: colors.textMuted }}>
                         Suggested by the AI. Each ID was checked against ATT&CK v{view.attackVersion}.
                         {view.rejectedTechniques.length > 0 && ` Left out because it is not in that list: ${view.rejectedTechniques.join(", ")}.`}
                     </p>
@@ -330,7 +331,7 @@ export default function VerdictReveal({ result, embedded = false }) {
                             >
                                 <span style={{
                                     fontFamily: "var(--font-accent)",
-                                    fontSize: "0.65rem",
+                                    fontSize: "0.78rem",
                                     color: colors.accent,
                                     background: colors.accentSoft,
                                     padding: "2px 6px",
@@ -367,7 +368,7 @@ export default function VerdictReveal({ result, embedded = false }) {
                     padding: "16px",
                     background: colors.bgCard,
                     border: `1px solid ${colors.border}`,
-                    borderRadius: 14,
+                    borderRadius: 10,
                     alignItems: "center",
                     justifyContent: "space-between",
                 }}
@@ -381,8 +382,8 @@ export default function VerdictReveal({ result, embedded = false }) {
                 </span>
                 <div style={{ display: "flex", gap: 8 }}>
                     {[
-                        { label: "📥 JSON", action: () => handleExport("json") },
-                        { label: copied ? "✓ Copied" : "📋 Copy", action: handleCopy },
+                        { label: "JSON", action: () => handleExport("json") },
+                        { label: copied ? "Copied" : "Copy", action: handleCopy },
                     ].map(({ label, action }) => (
                         <motion.button
                             key={label}

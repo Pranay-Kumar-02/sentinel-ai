@@ -45,7 +45,7 @@ export default function TerminalLog({
             style={{
                 background: "rgba(0,0,0,0.55)",
                 border: `1px solid ${colors.border}`,
-                borderRadius: 12,
+                borderRadius: 10,
                 overflow: "hidden",
                 fontFamily: "var(--font-mono)",
                 fontSize: "0.78rem",
@@ -75,9 +75,7 @@ export default function TerminalLog({
                     </div>
                     <span style={{
                         color: colors.textMuted,
-                        fontSize: "0.68rem",
-                        letterSpacing: "0.1em",
-                        textTransform: "uppercase",
+                        fontSize: "0.78rem",
                         marginLeft: 4,
                     }}>
                         {title}
@@ -94,7 +92,7 @@ export default function TerminalLog({
                                 background: logs.length > 0 ? colors.green : colors.textMuted,
                             }}
                         />
-                        <span style={{ color: colors.textMuted, fontSize: "0.62rem" }}>
+                        <span style={{ color: colors.textMuted, fontSize: "0.78rem" }}>
                             {logs.length > 0 ? "ACTIVE" : "IDLE"}
                         </span>
                     </div>

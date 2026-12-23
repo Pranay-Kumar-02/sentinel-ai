@@ -3,8 +3,6 @@
    Full design system: variables, layers, animations, components
    ============================================================ */
 
-/* ── Google Fonts Import ──────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&display=swap');
 
 /* ── CSS Custom Properties (set by applyThemeToDom) ─────── */
 :root {
@@ -87,7 +85,7 @@
   /* Typography */
   --font-display: 'Space Grotesk', 'Inter', sans-serif;
   --font-body: 'Inter', sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --font-mono: B612, Verdana, sans-serif;
   --font-accent: 'Orbitron', 'Space Grotesk', sans-serif;
 
   /* Backdrop */

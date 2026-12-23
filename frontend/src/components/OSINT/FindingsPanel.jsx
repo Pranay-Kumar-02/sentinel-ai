@@ -27,14 +27,14 @@ function FindingCard({ finding }) {
     const [analyst] = useAnalystMode();
     const { colors } = useTheme();
     const link = safeLink(finding.source_url);
-    const label = { fontFamily: "var(--font-mono)", fontSize: "0.66rem", color: colors.textMuted };
+    const label = { fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted };
 
     return (
         <article
             aria-label={finding.title}
             style={{
                 border: `1px solid ${colors.border}`,
-                borderRadius: 12,
+                borderRadius: 10,
                 padding: "14px 16px",
                 background: colors.bgSurface,
                 display: "flex",
@@ -105,7 +105,7 @@ export default function FindingsPanel({ findings, sources, cached }) {
             style={{
                 background: colors.bgCard,
                 border: `1px solid ${colors.border}`,
-                borderRadius: 18,
+                borderRadius: 10,
                 padding: "20px 24px",
                 display: "flex",
                 flexDirection: "column",
@@ -117,7 +117,7 @@ export default function FindingsPanel({ findings, sources, cached }) {
                     Findings ({sorted.length})
                 </h3>
                 {(list.length > 0 || cached) && (
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.68rem", color: colors.textMuted }}>
+                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>
                         {list.length > 0 && `${checked} of ${list.length} sources checked`}{cached ? " · cached result" : ""}
                     </span>
                 )}

@@ -93,8 +93,8 @@ export default function WorkflowAudit() {
         }));
     }
 
-    const card = { background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 14, padding: "18px 20px" };
-    const mono = { fontFamily: "var(--font-mono)", fontSize: "0.7rem", color: colors.textMuted };
+    const card = { background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 10, padding: "18px 20px" };
+    const mono = { fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted };
     const body = { fontFamily: "var(--font-body)", fontSize: "0.85rem", color: colors.text, lineHeight: 1.55 };
     const tone = (t) => ({ red: colors.red, amber: colors.amber, muted: colors.textMuted }[t]);
     const h2 = { margin: "0 0 10px", fontFamily: "var(--font-display)", fontSize: "1rem", color: colors.text };
@@ -113,21 +113,13 @@ export default function WorkflowAudit() {
         <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            style={{ padding: "88px 32px 60px", maxWidth: 1000, margin: "0 auto", minHeight: "100vh" }}
+            style={{ padding: "28px var(--pad) 60px", maxWidth: 1120, minHeight: "100vh" }}
         >
-            <header style={{ marginBottom: 28, textAlign: "center" }}>
-                <div style={{
-                    display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 14px",
-                    background: colors.accentSoft, border: `1px solid ${colors.accent}30`, borderRadius: 999, marginBottom: 16,
-                }}>
-                    <span style={{ fontFamily: "var(--font-accent)", fontSize: "0.68rem", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: colors.accent }}>
-                        Supply chain security
-                    </span>
-                </div>
-                <h1 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(1.8rem, 3vw, 2.6rem)", fontWeight: 900, letterSpacing: "-0.02em", color: colors.text, margin: "0 0 10px" }}>
+            <header style={{ marginBottom: 28, textAlign: "left" }}>
+                <h1 style={{ fontFamily: "var(--font-display)", color: colors.text, margin: "0 0 10px" }}>
                     Workflow Audit
                 </h1>
-                <p style={{ fontFamily: "var(--font-body)", fontSize: "0.95rem", color: colors.textSub, maxWidth: 600, margin: "0 auto", lineHeight: 1.6 }}>
+                <p style={{ fontFamily: "var(--font-body)", fontSize: "0.95rem", color: colors.textSub, maxWidth: 600, margin: 0, lineHeight: 1.6 }}>
                     Can a stranger run code in your GitHub Actions, or steal your secrets? Check your workflows for the
                     mistakes attackers look for, ranked by who can exploit them.
                 </p>
@@ -178,7 +170,7 @@ export default function WorkflowAudit() {
             {result && meta && (
                 <section aria-label="Result" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                     <div role="status" style={{ ...card, borderColor: `${tone(meta.tone)}80` }}>
-                        <div style={{ fontFamily: "var(--font-display)", fontSize: "1.35rem", fontWeight: 900, color: tone(meta.tone) }}>
+                        <div style={{ fontFamily: "var(--font-display)", fontSize: "1.35rem", fontWeight: 600, color: tone(meta.tone) }}>
                             {meta.label}
                         </div>
                         <p style={{ ...body, margin: "6px 0 0", overflowWrap: "anywhere" }}>
@@ -208,9 +200,8 @@ export default function WorkflowAudit() {
                                         <li key={f.id} style={{ padding: "10px 12px", background: colors.bgSurface, border: `1px solid ${colors.border}`, borderRadius: 8 }}>
                                             <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                                                 <span style={{
-                                                    fontFamily: "var(--font-accent)", fontSize: "0.62rem", fontWeight: 700, letterSpacing: "0.06em",
-                                                    textTransform: "uppercase", color: tone(SEVERITY_TONE[f.severity]),
-                                                    border: `1px solid ${tone(SEVERITY_TONE[f.severity])}55`, borderRadius: 999, padding: "2px 8px",
+                                                    fontFamily: "var(--font-accent)", fontSize: "0.78rem", fontWeight: 700,                                                    color: tone(SEVERITY_TONE[f.severity]),
+                                                    border: `1px solid ${tone(SEVERITY_TONE[f.severity])}55`, borderRadius: 4, padding: "2px 8px",
                                                 }}>{f.severity}</span>
                                                 <span style={{ ...body, fontWeight: 700 }}>{f.title}</span>
                                                 {count > 1 && <span style={mono}>{count} places</span>}

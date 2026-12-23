@@ -102,7 +102,7 @@ export default function ModuleCard({
                 background: colors.bgCard,
                 backdropFilter: "var(--backdrop-blur)",
                 border: `1px solid ${hovered ? accentColor + "30" : colors.borderCard}`,
-                borderRadius: 18,
+                borderRadius: 10,
                 padding: "24px",
                 cursor: status === "soon" ? "not-allowed" : "pointer",
                 position: "relative",
@@ -124,7 +124,7 @@ export default function ModuleCard({
                 <div style={{
                     position: "absolute", inset: 0,
                     background: `radial-gradient(circle at ${mouse.nx * 100}% ${mouse.ny * 100}%, ${accentSoft} 0%, transparent 60%)`,
-                    pointerEvents: "none", borderRadius: 18,
+                    pointerEvents: "none", borderRadius: 10,
                 }} />
             )}
 
@@ -147,7 +147,7 @@ export default function ModuleCard({
                         animate={hovered ? { scale: 1.1, rotate: 5 } : { scale: 1, rotate: 0 }}
                         transition={{ type: "spring", stiffness: 400, damping: 20 }}
                         style={{
-                            width: 48, height: 48, borderRadius: 13,
+                            width: 48, height: 48, borderRadius: 10,
                             background: accentSoft, border: `1px solid ${accentColor}25`,
                             display: "flex", alignItems: "center", justifyContent: "center",
                             fontSize: "1.5rem", boxShadow: hovered ? `0 0 20px ${accentGlow}` : "none",
@@ -160,7 +160,7 @@ export default function ModuleCard({
                     <div style={{
                         display: "flex", alignItems: "center", gap: 5,
                         padding: "4px 9px", background: `${sc.color}15`,
-                        border: `1px solid ${sc.color}30`, borderRadius: 999,
+                        border: `1px solid ${sc.color}30`, borderRadius: 4,
                     }}>
                         {sc.dot && (
                             <motion.div
@@ -170,9 +170,8 @@ export default function ModuleCard({
                             />
                         )}
                         <span style={{
-                            fontSize: "0.62rem", fontFamily: "var(--font-accent)", fontWeight: 700,
-                            color: sc.color, letterSpacing: "0.06em", textTransform: "uppercase",
-                        }}>
+                            fontSize: "0.78rem", fontFamily: "var(--font-accent)", fontWeight: 700,
+                            color: sc.color,                        }}>
                             {sc.label}
                         </span>
                     </div>
@@ -203,8 +202,7 @@ export default function ModuleCard({
                                     {s.value}
                                 </div>
                                 <div style={{
-                                    fontFamily: "var(--font-mono)", fontSize: "0.6rem", color: colors.textMuted,
-                                    textTransform: "uppercase", letterSpacing: "0.06em",
+                                    fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted,
                                 }}>
                                     {s.label}
                                 </div>
@@ -215,7 +213,7 @@ export default function ModuleCard({
 
                 {activity && (
                     <div style={{
-                        fontSize: "0.7rem", color: colors.textMuted, fontFamily: "var(--font-mono)",
+                        fontSize: "0.78rem", color: colors.textMuted, fontFamily: "var(--font-mono)",
                         marginBottom: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
                     }}>
                         ↳ {activity}

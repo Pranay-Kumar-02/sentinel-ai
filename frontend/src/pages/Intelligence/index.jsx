@@ -38,7 +38,7 @@ function CampaignCard({ type, count, severity, index, colors }) {
             style={{
                 background: colors.bgCard,
                 border: `1px solid ${colors.border}`,
-                borderRadius: 14,
+                borderRadius: 10,
                 padding: "16px 18px",
                 position: "relative",
                 overflow: "hidden",
@@ -72,14 +72,14 @@ function CampaignCard({ type, count, severity, index, colors }) {
                 <span style={{
                     fontFamily: "var(--font-accent)",
                     fontSize: "1.6rem",
-                    fontWeight: 800,
+                    fontWeight: 600,
                     color,
                 }}>
                     {count}
                 </span>
                 <span style={{
                     fontFamily: "var(--font-mono)",
-                    fontSize: "0.68rem",
+                    fontSize: "0.78rem",
                     color: colors.textMuted,
                 }}>
                     incidents today
@@ -109,7 +109,7 @@ function SectorBar({ sector, pct, index, colors }) {
             }}>
                 {sector}
             </span>
-            <div style={{ flex: 1, height: 6, background: colors.bgSurface, borderRadius: 999, overflow: "hidden" }}>
+            <div style={{ flex: 1, height: 6, background: colors.bgSurface, borderRadius: 4, overflow: "hidden" }}>
                 <motion.div
                     initial={{ width: 0 }}
                     whileInView={{ width: `${pct}%` }}
@@ -118,13 +118,13 @@ function SectorBar({ sector, pct, index, colors }) {
                     style={{
                         height: "100%",
                         background: "var(--gradient-primary)",
-                        borderRadius: 999,
+                        borderRadius: 4,
                     }}
                 />
             </div>
             <span style={{
                 fontFamily: "var(--font-mono)",
-                fontSize: "0.72rem",
+                fontSize: "0.78rem",
                 color: colors.accent,
                 width: 36,
                 textAlign: "right",
@@ -187,18 +187,18 @@ export default function Intelligence() {
             transition={{ duration: 0.4 }}
         >
             {/* Ticker right below topbar */}
-            <div style={{ marginTop: 64 }}>
+            <div style={{ marginTop: 12 }}>
                 <ThreatTicker height={36} />
             </div>
 
             <div style={{
-                padding: "32px 32px 60px",
+                padding: "28px var(--pad) 60px",
                 maxWidth: 1400,
-                margin: "0 auto",
-            }}>
+                }}>
                 <SectionHead
                     label="Live Intelligence"
                     title="Global Threat Feed"
+                page
                     sub="Malicious URLs recently reported to URLhaus (abuse.ch), refreshed every five minutes."
                 />
 
@@ -223,7 +223,7 @@ export default function Intelligence() {
                             style={{
                                 background: colors.bgCard,
                                 border: `1px solid ${colors.border}`,
-                                borderRadius: 14,
+                                borderRadius: 10,
                                 padding: "16px 18px",
                                 textAlign: "center",
                             }}
@@ -244,10 +244,8 @@ export default function Intelligence() {
                             )}
                             <div style={{
                                 fontFamily: "var(--font-mono)",
-                                fontSize: "0.65rem",
+                                fontSize: "0.78rem",
                                 color: colors.textMuted,
-                                textTransform: "uppercase",
-                                letterSpacing: "0.06em",
                                 marginTop: 6,
                             }}>
                                 {s.label}
@@ -281,7 +279,7 @@ export default function Intelligence() {
                 >
                     {/* Trending campaigns */}
                     <div>
-                        <h3 style={{
+                        <h2 style={{
                             fontFamily: "var(--font-display)",
                             fontSize: "1rem",
                             fontWeight: 700,
@@ -289,7 +287,7 @@ export default function Intelligence() {
                             margin: "0 0 14px",
                         }}>
                             Trending Attack Types
-                        </h3>
+                        </h2>
                         <div style={{
                             display: "grid",
                             gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
@@ -307,10 +305,10 @@ export default function Intelligence() {
                         <div style={{
                             background: colors.bgCard,
                             border: `1px solid ${colors.border}`,
-                            borderRadius: 14,
+                            borderRadius: 10,
                             padding: 18,
                         }}>
-                            <h3 style={{
+                            <h2 style={{
                                 fontFamily: "var(--font-display)",
                                 fontSize: "0.88rem",
                                 fontWeight: 700,
@@ -318,7 +316,7 @@ export default function Intelligence() {
                                 margin: "0 0 14px",
                             }}>
                                 Top Targeted Sectors
-                            </h3>
+                            </h2>
                             {sectors.length > 0 ? sectors.map((s, i) => (
                                 <SectorBar key={s.sector} {...s} index={i} colors={colors} />
                             )) : (
@@ -332,10 +330,10 @@ export default function Intelligence() {
                         <div style={{
                             background: colors.bgCard,
                             border: `1px solid ${colors.border}`,
-                            borderRadius: 14,
+                            borderRadius: 10,
                             padding: 18,
                         }}>
-                            <h3 style={{
+                            <h2 style={{
                                 fontFamily: "var(--font-display)",
                                 fontSize: "0.88rem",
                                 fontWeight: 700,
@@ -343,7 +341,7 @@ export default function Intelligence() {
                                 margin: "0 0 14px",
                             }}>
                                 Threat Origin Countries
-                            </h3>
+                            </h2>
                             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                                 {topCountries.map((c, i) => (
                                     <motion.div
@@ -359,20 +357,20 @@ export default function Intelligence() {
                                             padding: "6px 12px",
                                             background: colors.bgSurface,
                                             border: `1px solid ${colors.border}`,
-                                            borderRadius: 999,
+                                            borderRadius: 4,
                                         }}
                                     >
                                         <span style={{ fontSize: "0.9rem" }}>{countryFlag(c.country)}</span>
-                                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.72rem", color: colors.text }}>
+                                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.text }}>
                                             {formatCountry(c.country)}
                                         </span>
                                         <span style={{
                                             fontFamily: "var(--font-accent)",
-                                            fontSize: "0.68rem",
+                                            fontSize: "0.78rem",
                                             color: colors.accent,
                                             background: colors.accentSoft,
                                             padding: "1px 6px",
-                                            borderRadius: 999,
+                                            borderRadius: 4,
                                         }}>
                                             {c.count}
                                         </span>

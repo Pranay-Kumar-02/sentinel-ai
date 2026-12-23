@@ -3,6 +3,7 @@
 // Grid showing status of all 10 Sentinel AI analysis engines
 // ─────────────────────────────────────────────────────────────────────────────
 
+import Glyph from "../../components/Common/Glyph";
 import { motion } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 import EngineCard from "./EngineCard";
@@ -40,7 +41,7 @@ export default function EngineGrid({ result, isLoading = false }) {
             style={{
                 background: colors.bgCard,
                 border: `1px solid ${colors.border}`,
-                borderRadius: 14,
+                borderRadius: 10,
                 padding: "18px",
                 overflow: "hidden",
             }}
@@ -52,7 +53,7 @@ export default function EngineGrid({ result, isLoading = false }) {
                 gap: 8,
                 marginBottom: 14,
             }}>
-                <span style={{ fontSize: "1rem" }}>⚙️</span>
+                <span style={{ fontSize: "1rem" }}><Glyph e="⚙️" /></span>
                 <span style={{
                     fontFamily: "var(--font-display)",
                     fontSize: "0.88rem",
@@ -64,7 +65,7 @@ export default function EngineGrid({ result, isLoading = false }) {
                 <span style={{
                     marginLeft: "auto",
                     fontFamily: "var(--font-mono)",
-                    fontSize: "0.65rem",
+                    fontSize: "0.78rem",
                     color: colors.textMuted,
                 }}>
                     {ENGINES.filter((e) => getEngineStatus(result, e.id) === "complete").length}/{ENGINES.length} complete

@@ -3,6 +3,7 @@
 // Past scan investigations stored in localStorage. Filter, search, re-view.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import Glyph from "../../components/Common/Glyph";
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
@@ -48,7 +49,7 @@ function HistoryRow({ item, index, colors }) {
             {/* Verdict dot */}
             <div style={{
                 width: 8, height: 8, borderRadius: "50%",
-                background: vColor, boxShadow: `0 0 6px ${vColor}80`,
+                background: vColor, boxShadow: "none",
                 flexShrink: 0,
             }} />
 
@@ -69,11 +70,11 @@ function HistoryRow({ item, index, colors }) {
                     {formatted.displayInput}
                 </div>
                 <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                    <span style={{ fontSize: "0.68rem", color: colors.textMuted, fontFamily: "var(--font-mono)" }}>
+                    <span style={{ fontSize: "0.78rem", color: colors.textMuted, fontFamily: "var(--font-mono)" }}>
                         {formatted.displayScan}
                     </span>
                     <span style={{ color: colors.textDim }}>·</span>
-                    <span style={{ fontSize: "0.68rem", color: colors.textMuted, fontFamily: "var(--font-mono)" }}>
+                    <span style={{ fontSize: "0.78rem", color: colors.textMuted, fontFamily: "var(--font-mono)" }}>
                         {formatted.displayTime}
                     </span>
                 </div>
@@ -155,15 +156,15 @@ export default function History() {
             animate={{ opacity: 1 }}
             transition={{ duration: 0.4 }}
             style={{
-                padding: "88px 32px 60px",
-                maxWidth: 900,
-                margin: "0 auto",
+                padding: "28px var(--pad) 60px",
+                maxWidth: 1120,
                 minHeight: "100vh",
             }}
         >
             <SectionHead
                 label="Investigation Log"
                 title="Scan History"
+                page
                 sub="Every investigation you've run, stored locally on this device."
             />
 
@@ -203,14 +204,13 @@ export default function History() {
                                 border: `1px solid ${filter === f ? filterColors[f] + "50" : colors.border}`,
                                 background: filter === f ? `${filterColors[f]}15` : "transparent",
                                 cursor: "pointer",
-                                fontSize: "0.74rem",
+                                fontSize: "0.78rem",
                                 fontFamily: "var(--font-accent)",
                                 fontWeight: 600,
                                 color: filter === f ? filterColors[f] : colors.textMuted,
-                                letterSpacing: "0.04em",
                             }}
                         >
-                            {f} <span style={{ opacity: 0.6 }}>({filterCounts[f] ?? 0})</span>
+                            {f} <span>({filterCounts[f] ?? 0})</span>
                         </motion.button>
                     ))}
 
@@ -226,7 +226,7 @@ export default function History() {
                                 border: `1px solid ${colors.border}`,
                                 background: "transparent",
                                 cursor: "pointer",
-                                fontSize: "0.74rem",
+                                fontSize: "0.78rem",
                                 color: colors.textMuted,
                                 fontFamily: "var(--font-mono)",
                             }}
@@ -241,7 +241,7 @@ export default function History() {
             <div style={{
                 background: colors.bgCard,
                 border: `1px solid ${colors.border}`,
-                borderRadius: 16,
+                borderRadius: 10,
                 overflow: "hidden",
             }}>
                 {filtered.length === 0 ? (
@@ -250,7 +250,7 @@ export default function History() {
                         textAlign: "center",
                         color: colors.textDim,
                     }}>
-                        <div style={{ fontSize: "2rem", marginBottom: 12 }}>📭</div>
+                        <div style={{ fontSize: "2rem", marginBottom: 12 }}><Glyph e="📭" /></div>
                         <div style={{ fontFamily: "var(--font-body)", fontSize: "0.88rem", color: colors.textMuted }}>
                             {history.length === 0
                                 ? "No scans yet. Run an investigation to see it here."

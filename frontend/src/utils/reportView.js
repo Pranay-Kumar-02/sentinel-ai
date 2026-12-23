@@ -23,13 +23,14 @@ export function reportView(result) {
     const found = report.auto_extracted ?? {};
     const attackType = report.summary?.attack_type ?? report.attack_type ?? null;
     return {
-        verdict: result?.master_verdict ?? report.summary?.verdict ?? report.verdict ?? "UNKNOWN",
+        verdict: result?.master_verdict ?? result?.overall_verdict ?? report.summary?.verdict ?? report.verdict ?? "UNKNOWN",
         confidence: verdictConfidence(result),
         attackType: attackType && !/^(?:unknown|none)/i.test(attackType) ? attackType : null,
         explanation: (aiOk ? ai.explanation : null) || report.rule_assessment?.explanation || report.explanation || "",
         explainedByAi: Boolean(aiOk && ai.explanation),
         recommendations: splitSteps(aiOk ? ai.recommended_actions : report.recommendations),
-        urls: found.urls ?? [],
+        // The email reader can leave a closing quote on a link and list it twice.
+        urls: [...new Set([...(found.urls ?? []), ...(result?.email_forensics?.body_urls ?? []), ...(result?.forensics?.extracted_urls ?? [])].map((u) => (typeof u === "string" ? u.replace(/['"]+$/, "") : u)))],
         emails: found.emails ?? [],
         phones: found.phone_numbers ?? [],
         techniques: report.mitre_techniques ?? [],

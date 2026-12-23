@@ -3,6 +3,7 @@
 // Shows status of a single analysis engine with animated entrance
 // ─────────────────────────────────────────────────────────────────────────────
 
+import Glyph from "../../components/Common/Glyph";
 import { motion } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 
@@ -73,10 +74,10 @@ export default function EngineCard({ name, icon, status = "complete", value = nu
 
             {/* Top row */}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                <span style={{ fontSize: "1rem" }}>{icon}</span>
+                <span style={{ fontSize: "1rem" }}><Glyph e={icon} /></span>
                 <span style={{
                     fontFamily: "var(--font-mono)",
-                    fontSize: "0.6rem",
+                    fontSize: "0.78rem",
                     color,
                     background: softColor,
                     border: `1px solid ${color}25`,
@@ -94,7 +95,7 @@ export default function EngineCard({ name, icon, status = "complete", value = nu
                         >
                             ⟳
                         </motion.span>
-                    ) : cfg.icon}
+                    ) : <Glyph e={cfg.icon} />}
                     {cfg.label}
                 </span>
             </div>
@@ -114,7 +115,7 @@ export default function EngineCard({ name, icon, status = "complete", value = nu
             {value !== null && (
                 <div style={{
                     fontFamily: "var(--font-mono)",
-                    fontSize: "0.68rem",
+                    fontSize: "0.78rem",
                     color: color,
                     overflow: "hidden",
                     textOverflow: "ellipsis",

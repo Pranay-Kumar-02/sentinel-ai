@@ -49,7 +49,7 @@ export default function LiveFeed({
             style={{
                 background: colors.bgCard,
                 border: `1px solid ${colors.border}`,
-                borderRadius: 16,
+                borderRadius: 10,
                 overflow: "hidden",
                 display: "flex",
                 flexDirection: "column",
@@ -77,18 +77,6 @@ export default function LiveFeed({
                                 borderRadius: "50%",
                                 background: statusColor,
                             }} />
-                            {streaming && (
-                                <motion.div
-                                    animate={{ scale: [1, 2.5], opacity: [0.5, 0] }}
-                                    transition={{ duration: 1.5, repeat: Infinity }}
-                                    style={{
-                                        position: "absolute",
-                                        inset: 0,
-                                        borderRadius: "50%",
-                                        background: colors.green,
-                                    }}
-                                />
-                            )}
                         </div>
 
                         <span style={{
@@ -109,7 +97,7 @@ export default function LiveFeed({
                                 <span
                                     key={s.label}
                                     style={{
-                                        fontSize: "0.6rem",
+                                        fontSize: "0.78rem",
                                         fontFamily: "var(--font-accent)",
                                         color: s.color,
                                         background: `${s.color}15`,
@@ -137,12 +125,12 @@ export default function LiveFeed({
                                 border: `1px solid ${colors.border}`,
                                 borderRadius: 6,
                                 cursor: "pointer",
-                                fontSize: "0.7rem",
+                                fontSize: "0.78rem",
                                 color: colors.textSub,
                                 fontFamily: "var(--font-mono)",
                             }}
                         >
-                            {isPaused ? "▶ Resume" : "⏸ Pause"}
+                            {isPaused ? "▶ Resume" : "Pause"}
                         </motion.button>
 
                         <motion.button
@@ -155,7 +143,7 @@ export default function LiveFeed({
                                 border: `1px solid ${colors.border}`,
                                 borderRadius: 6,
                                 cursor: "pointer",
-                                fontSize: "0.7rem",
+                                fontSize: "0.78rem",
                                 color: colors.textMuted,
                                 fontFamily: "var(--font-mono)",
                             }}
@@ -188,18 +176,17 @@ export default function LiveFeed({
                             border: `1px solid ${filter === f ? filterColors[f] + "50" : colors.border}`,
                             background: filter === f ? `${filterColors[f]}15` : "transparent",
                             cursor: "pointer",
-                            fontSize: "0.68rem",
+                            fontSize: "0.78rem",
                             fontFamily: "var(--font-accent)",
                             fontWeight: 600,
                             color: filter === f ? filterColors[f] : colors.textMuted,
-                            letterSpacing: "0.06em",
                             whiteSpace: "nowrap",
                             transition: "all 0.15s ease",
                         }}
                     >
                         {f}
                         {f !== "ALL" && (
-                            <span style={{ marginLeft: 4, opacity: 0.7 }}>
+                            <span style={{ marginLeft: 4 }}>
                                 {noData ? "—" : stats[f.toLowerCase()] ?? 0}
                             </span>
                         )}
@@ -208,7 +195,7 @@ export default function LiveFeed({
             </div>
 
             {/* Feed list */}
-            <div style={{
+            <div tabIndex={0} role="region" aria-label="Feed reports" style={{
                 overflowY: "auto",
                 maxHeight,
                 flex: 1,
@@ -247,17 +234,16 @@ export default function LiveFeed({
                 flexShrink: 0,
             }}>
                 <span style={{
-                    fontSize: "0.65rem",
+                    fontSize: "0.78rem",
                     color: colors.textMuted,
                     fontFamily: "var(--font-mono)",
                 }}>
                     {noData ? "Counts unavailable" : `${stats.total} URLs in the latest feed data`}
                 </span>
                 <motion.div
-                    animate={{ opacity: streaming ? [1, 0.4, 1] : status.state === "offline" ? 1 : 0.4 }}
-                    transition={{ duration: 1.5, repeat: Infinity }}
+                    animate={{ opacity: streaming || status.state === "offline" ? 1 : 0.4 }}
                     style={{
-                        fontSize: "0.6rem",
+                        fontSize: "0.78rem",
                         color: statusColor,
                         fontFamily: "var(--font-mono)",
                     }}

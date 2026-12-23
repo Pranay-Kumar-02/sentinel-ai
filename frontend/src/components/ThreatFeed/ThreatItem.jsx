@@ -23,7 +23,6 @@ export default function ThreatItem({ item, compact = false }) {
 
     const colorKey = SEVERITY_COLORS[item.severity] ?? "blue";
     const color = colors[colorKey];
-    const glowColor = colors[colorKey + "Glow"];
     const softColor = colors[colorKey + "Soft"];
 
     return (
@@ -74,7 +73,7 @@ export default function ThreatItem({ item, compact = false }) {
                             height: 7,
                             borderRadius: "50%",
                             background: color,
-                            boxShadow: `0 0 6px ${glowColor}`,
+                            boxShadow: "none",
                         }} />
                         {item.severity === "CRITICAL" && (
                             <motion.div
@@ -106,7 +105,7 @@ export default function ThreatItem({ item, compact = false }) {
 
                         {/* Severity badge */}
                         <span style={{
-                            fontSize: "0.58rem",
+                            fontSize: "0.78rem",
                             fontFamily: "var(--font-accent)",
                             fontWeight: 700,
                             color,
@@ -114,7 +113,6 @@ export default function ThreatItem({ item, compact = false }) {
                             border: `1px solid ${color}30`,
                             padding: "1px 5px",
                             borderRadius: 3,
-                            letterSpacing: "0.06em",
                         }}>
                             {formatSeverity(item.severity)}
                         </span>
@@ -125,7 +123,7 @@ export default function ThreatItem({ item, compact = false }) {
                         {/* Time */}
                         <span style={{
                             marginLeft: "auto",
-                            fontSize: "0.62rem",
+                            fontSize: "0.78rem",
                             color: colors.textMuted,
                             fontFamily: "var(--font-mono)",
                             flexShrink: 0,
@@ -137,7 +135,7 @@ export default function ThreatItem({ item, compact = false }) {
                     {/* IOC */}
                     <div style={{
                         fontFamily: "var(--font-mono)",
-                        fontSize: "0.72rem",
+                        fontSize: "0.78rem",
                         color: color,
                         overflow: "hidden",
                         textOverflow: "ellipsis",
@@ -151,7 +149,7 @@ export default function ThreatItem({ item, compact = false }) {
                     {!compact && (
                         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                             <span style={{
-                                fontSize: "0.65rem",
+                                fontSize: "0.78rem",
                                 color: colors.textMuted,
                                 fontFamily: "var(--font-mono)",
                             }}>
@@ -159,7 +157,7 @@ export default function ThreatItem({ item, compact = false }) {
                             </span>
                             <span style={{ color: colors.textDim }}>·</span>
                             <span style={{
-                                fontSize: "0.65rem",
+                                fontSize: "0.78rem",
                                 color: colors.purple,
                                 fontFamily: "var(--font-mono)",
                             }}>
@@ -167,7 +165,7 @@ export default function ThreatItem({ item, compact = false }) {
                             </span>
                             <span style={{ color: colors.textDim }}>·</span>
                             <span style={{
-                                fontSize: "0.65rem",
+                                fontSize: "0.78rem",
                                 color: colors.textMuted,
                                 fontFamily: "var(--font-mono)",
                             }}>
@@ -206,10 +204,10 @@ export default function ThreatItem({ item, compact = false }) {
                                 { label: "Confidence", value: `${item.confidence}%` },
                             ].map(({ label, value }) => (
                                 <div key={label}>
-                                    <div style={{ fontSize: "0.6rem", color: colors.textMuted, fontFamily: "var(--font-accent)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 2 }}>
+                                    <div style={{ fontSize: "0.78rem", color: colors.textMuted, fontFamily: "var(--font-accent)", marginBottom: 2 }}>
                                         {label}
                                     </div>
-                                    <div style={{ fontSize: "0.72rem", color: colors.text, fontFamily: "var(--font-mono)" }}>
+                                    <div style={{ fontSize: "0.78rem", color: colors.text, fontFamily: "var(--font-mono)" }}>
                                         {value}
                                     </div>
                                 </div>

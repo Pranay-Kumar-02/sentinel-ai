@@ -67,8 +67,8 @@ export default function CTWatch() {
         saveWatchlist(next);
     }
 
-    const card = { background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 14, padding: "18px 20px" };
-    const mono = { fontFamily: "var(--font-mono)", fontSize: "0.7rem", color: colors.textMuted };
+    const card = { background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 10, padding: "18px 20px" };
+    const mono = { fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted };
     const body = { fontFamily: "var(--font-body)", fontSize: "0.85rem", color: colors.text };
     const tone = (t) => ({ red: colors.red, green: colors.green, muted: colors.textMuted }[t]);
 
@@ -80,9 +80,8 @@ export default function CTWatch() {
         const m = STATUS_META[status];
         return (
             <span title={m.help} style={{
-                fontFamily: "var(--font-accent)", fontSize: "0.62rem", fontWeight: 700, letterSpacing: "0.06em",
-                textTransform: "uppercase", color: tone(m.tone), border: `1px solid ${tone(m.tone)}55`,
-                borderRadius: 999, padding: "2px 8px", whiteSpace: "nowrap",
+                fontFamily: "var(--font-accent)", fontSize: "0.78rem", fontWeight: 700,                color: tone(m.tone), border: `1px solid ${tone(m.tone)}55`,
+                borderRadius: 4, padding: "2px 8px", whiteSpace: "nowrap",
             }}>{m.label}</span>
         );
     }
@@ -91,21 +90,13 @@ export default function CTWatch() {
         <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            style={{ padding: "88px 32px 60px", maxWidth: 1000, margin: "0 auto", minHeight: "100vh" }}
+            style={{ padding: "28px var(--pad) 60px", maxWidth: 1120, minHeight: "100vh" }}
         >
-            <header style={{ marginBottom: 28, textAlign: "center" }}>
-                <div style={{
-                    display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 14px",
-                    background: colors.amberSoft ?? colors.accentSoft, border: `1px solid ${colors.amber}30`, borderRadius: 999, marginBottom: 16,
-                }}>
-                    <span style={{ fontFamily: "var(--font-accent)", fontSize: "0.68rem", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: colors.amber }}>
-                        Brand Protection
-                    </span>
-                </div>
-                <h1 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(1.8rem, 3vw, 2.6rem)", fontWeight: 900, letterSpacing: "-0.02em", color: colors.text, margin: "0 0 10px" }}>
+            <header style={{ marginBottom: 28, textAlign: "left" }}>
+                <h1 style={{ fontFamily: "var(--font-display)", color: colors.text, margin: "0 0 10px" }}>
                     Certificate Watch
                 </h1>
-                <p style={{ fontFamily: "var(--font-body)", fontSize: "0.95rem", color: colors.textSub, maxWidth: 580, margin: "0 auto", lineHeight: 1.6 }}>
+                <p style={{ fontFamily: "var(--font-body)", fontSize: "0.95rem", color: colors.textSub, maxWidth: 580, margin: 0, lineHeight: 1.6 }}>
                     Every trusted HTTPS certificate is published in Certificate Transparency logs. Find certificates issued
                     for names containing your brand, and see which ones are not yours.
                 </p>

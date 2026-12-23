@@ -4,6 +4,7 @@
 // Generates look-alike permutations, checks which are registered via DNS.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import Glyph from "../../components/Common/Glyph";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
@@ -42,7 +43,7 @@ function DomainRow({ item, index, colors }) {
             {/* Risk dot */}
             <div style={{
                 width: 8, height: 8, borderRadius: "50%",
-                background: color, boxShadow: `0 0 6px ${color}`,
+                background: color, boxShadow: "none",
                 flexShrink: 0,
             }} />
 
@@ -57,16 +58,15 @@ function DomainRow({ item, index, colors }) {
             {/* Status */}
             <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                 <span style={{
-                    fontFamily: "var(--font-accent)", fontSize: "0.6rem",
-                    fontWeight: 700, letterSpacing: "0.06em",
-                    color, background: soft,
+                    fontFamily: "var(--font-accent)", fontSize: "0.78rem",
+                    fontWeight: 700,                    color, background: soft,
                     border: `1px solid ${color}30`,
                     padding: "2px 8px", borderRadius: 4,
                 }}>
                     {item.live === true ? "LIVE SITE" : item.live === false ? "REGISTERED" : "REGISTERED"}
                 </span>
                 <span style={{
-                    fontFamily: "var(--font-accent)", fontSize: "0.6rem",
+                    fontFamily: "var(--font-accent)", fontSize: "0.78rem",
                     fontWeight: 700, color: color,
                     background: soft, border: `1px solid ${color}30`,
                     padding: "2px 8px", borderRadius: 4,
@@ -120,42 +120,29 @@ export default function TyposquatWatchdog() {
 
     const riskCfg = result ? RISK_CONFIG[result.risk_level] ?? RISK_CONFIG.SAFE : null;
     const rColor = riskCfg ? colors[riskCfg.color] ?? colors.accent : colors.accent;
-    const rSoft = riskCfg ? colors[riskCfg.color + "Soft"] ?? colors.accentSoft : colors.accentSoft;
 
     return (
         <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            style={{ padding: "88px 32px 60px", maxWidth: 900, margin: "0 auto", minHeight: "100vh" }}
+            style={{ padding: "28px var(--pad) 60px", maxWidth: 1120, minHeight: "100vh" }}
         >
             {/* Header */}
             <motion.div
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                style={{ marginBottom: 40, textAlign: "center" }}
+                style={{ marginBottom: 40, textAlign: "left" }}
             >
-                <div style={{
-                    display: "inline-flex", alignItems: "center", gap: 6,
-                    padding: "4px 14px", background: colors.amberSoft,
-                    border: `1px solid ${colors.amber}30`, borderRadius: 999, marginBottom: 16,
-                }}>
-                    <span style={{ width: 5, height: 5, borderRadius: "50%", background: colors.amber, display: "inline-block" }} />
-                    <span style={{ fontFamily: "var(--font-accent)", fontSize: "0.68rem", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: colors.amber }}>
-                        Domain Intelligence
-                    </span>
-                </div>
-
                 <h1 style={{
                     fontFamily: "var(--font-display)",
-                    fontSize: "clamp(1.8rem, 3vw, 2.6rem)",
-                    fontWeight: 900, letterSpacing: "-0.02em",
+                    
                     color: colors.text, margin: "0 0 10px",
                 }}>
                     Typosquat Watchdog
                 </h1>
                 <p style={{
                     fontFamily: "var(--font-body)", fontSize: "0.95rem",
-                    color: colors.textSub, maxWidth: 520, margin: "0 auto", lineHeight: 1.6,
+                    color: colors.textSub, maxWidth: 520, margin: 0, lineHeight: 1.6,
                 }}>
                     Enter your domain — we generate <strong style={{ color: colors.text }}>common misspellings and variations</strong> and check which ones are registered via DNS.
                 </p>
@@ -173,7 +160,7 @@ export default function TyposquatWatchdog() {
                         <span style={{
                             position: "absolute", left: 16, top: "50%",
                             transform: "translateY(-50%)", fontSize: "1rem", pointerEvents: "none",
-                        }}>🌐</span>
+                        }}><Glyph e="🌐" /></span>
                         <input
                             type="text"
                             value={domain}
@@ -184,7 +171,7 @@ export default function TyposquatWatchdog() {
                                 width: "100%", padding: "16px 16px 16px 46px",
                                 background: colors.bgInput, color: colors.text,
                                 border: `1px solid ${error ? colors.red + "50" : colors.border}`,
-                                borderRadius: 14, fontFamily: "var(--font-mono)", fontSize: "0.92rem",
+                                borderRadius: 10, fontFamily: "var(--font-mono)", fontSize: "0.92rem",
                                 outline: "none", transition: "border-color 0.2s ease",
                             }}
                             onFocus={e => { e.target.style.borderColor = colors.borderHover; e.target.style.boxShadow = `0 0 0 3px ${colors.accentSoft}`; }}
@@ -202,11 +189,10 @@ export default function TyposquatWatchdog() {
                         style={{
                             padding: "0 28px",
                             background: domain.trim() && !loading ? "var(--gradient-primary)" : colors.bgSurface,
-                            border: "none", borderRadius: 14,
-                            color: domain.trim() && !loading ? "#fff" : colors.textMuted,
+                            border: "none", borderRadius: 10,
+                            color: domain.trim() && !loading ? colors.onAccent : colors.textMuted,
                             fontFamily: "var(--font-accent)", fontSize: "0.8rem", fontWeight: 700,
-                            letterSpacing: "0.05em", textTransform: "uppercase",
-                            cursor: domain.trim() && !loading ? "pointer" : "not-allowed",
+                                                       cursor: domain.trim() && !loading ? "pointer" : "not-allowed",
                             boxShadow: domain.trim() && !loading ? `0 8px 24px ${colors.accentGlow}` : "none",
                             whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: 8,
                             transition: "all 0.2s ease",
@@ -225,7 +211,7 @@ export default function TyposquatWatchdog() {
                                 />
                                 Scanning...
                             </>
-                        ) : "👁️ Scan Domain"}
+                        ) : "Scan Domain"}
                     </motion.button>
                 </div>
 
@@ -238,7 +224,7 @@ export default function TyposquatWatchdog() {
                         onClick={() => setCheckLive(v => !v)}
                         whileTap={{ scale: 0.95 }}
                         style={{
-                            width: 36, height: 20, borderRadius: 999,
+                            width: 36, height: 20, borderRadius: 4,
                             background: checkLive ? colors.accent : colors.bgSurface,
                             border: `1px solid ${checkLive ? colors.accent : colors.border}`,
                             cursor: "pointer", position: "relative", transition: "all 0.2s ease",
@@ -282,7 +268,7 @@ export default function TyposquatWatchdog() {
                     style={{
                         textAlign: "center", padding: "48px",
                         background: colors.bgCard, border: `1px solid ${colors.border}`,
-                        borderRadius: 16,
+                        borderRadius: 10,
                     }}
                 >
                     <motion.div
@@ -321,17 +307,17 @@ export default function TyposquatWatchdog() {
                                 padding: "24px",
                                 background: colors.bgCard,
                                 border: `1px solid ${rColor}30`,
-                                borderRadius: 18,
+                                borderRadius: 10,
                                 marginBottom: 20,
-                                boxShadow: `0 0 40px ${rSoft}`,
+                                boxShadow: "none",
                             }}
                         >
                             <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-                                <div style={{ fontSize: "2.5rem" }}>{riskCfg?.icon}</div>
+                                <div style={{ fontSize: "2.5rem" }}><Glyph e={riskCfg?.icon} /></div>
                                 <div style={{ flex: 1 }}>
                                     <div style={{
                                         fontFamily: "var(--font-display)", fontSize: "1.2rem",
-                                        fontWeight: 800, color: rColor, marginBottom: 4,
+                                        fontWeight: 600, color: rColor, marginBottom: 4,
                                     }}>
                                         {riskCfg?.label}
                                     </div>
@@ -349,15 +335,13 @@ export default function TyposquatWatchdog() {
                                         <div key={s.label} style={{ textAlign: "center" }}>
                                             <div style={{
                                                 fontFamily: "var(--font-accent)", fontSize: "1.8rem",
-                                                fontWeight: 800, color: s.color ?? colors.accent,
+                                                fontWeight: 600, color: s.color ?? colors.accent,
                                             }}>
                                                 {s.value}
                                             </div>
                                             <div style={{
-                                                fontFamily: "var(--font-mono)", fontSize: "0.62rem",
-                                                color: colors.textMuted, textTransform: "uppercase",
-                                                letterSpacing: "0.06em",
-                                            }}>
+                                                fontFamily: "var(--font-mono)", fontSize: "0.78rem",
+                                                color: colors.textMuted,                                            }}>
                                                 {s.label}
                                             </div>
                                         </div>
@@ -370,7 +354,7 @@ export default function TyposquatWatchdog() {
                         {result.registered_count > 0 ? (
                             <div style={{
                                 background: colors.bgCard, border: `1px solid ${colors.border}`,
-                                borderRadius: 16, overflow: "hidden",
+                                borderRadius: 10, overflow: "hidden",
                             }}>
                                 {/* Header */}
                                 <div style={{
@@ -383,7 +367,7 @@ export default function TyposquatWatchdog() {
                                     </span>
                                     <span style={{
                                         marginLeft: "auto",
-                                        fontFamily: "var(--font-mono)", fontSize: "0.68rem", color: colors.textMuted,
+                                        fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted,
                                     }}>
                                         Sorted by risk level
                                     </span>
@@ -400,9 +384,9 @@ export default function TyposquatWatchdog() {
                             <div style={{
                                 textAlign: "center", padding: "40px",
                                 background: colors.bgCard, border: `1px solid ${colors.green}30`,
-                                borderRadius: 16, boxShadow: `0 0 30px ${colors.greenSoft}`,
+                                borderRadius: 10, boxShadow: "none",
                             }}>
-                                <div style={{ fontSize: "2.5rem", marginBottom: 12 }}>🛡️</div>
+                                <div style={{ fontSize: "2.5rem", marginBottom: 12 }}><Glyph e="🛡️" /></div>
                                 <div style={{ fontFamily: "var(--font-display)", fontSize: "1.1rem", fontWeight: 700, color: colors.green, marginBottom: 8 }}>
                                     No Lookalike Domains Found
                                 </div>
@@ -422,11 +406,11 @@ export default function TyposquatWatchdog() {
                                     marginTop: 16, padding: "20px",
                                     background: colors.bgCard,
                                     border: `1px solid ${colors.border}`,
-                                    borderRadius: 16,
+                                    borderRadius: 10,
                                 }}
                             >
                                 <h3 style={{ fontFamily: "var(--font-display)", fontSize: "0.95rem", fontWeight: 700, color: colors.text, margin: "0 0 14px" }}>
-                                    🛡️ Recommended Actions
+                                    <Glyph e="🛡️" /> Recommended Actions
                                 </h3>
                                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                                     {[
@@ -438,7 +422,7 @@ export default function TyposquatWatchdog() {
                                     ].map(({ num, text }) => (
                                         <div key={num} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
                                             <span style={{
-                                                fontFamily: "var(--font-accent)", fontSize: "0.65rem",
+                                                fontFamily: "var(--font-accent)", fontSize: "0.78rem",
                                                 color: colors.accent, background: colors.accentSoft,
                                                 padding: "2px 7px", borderRadius: 4, fontWeight: 700,
                                                 flexShrink: 0, marginTop: 1,

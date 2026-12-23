@@ -101,7 +101,7 @@ export default function StatsRow() {
                         marginTop: 36,
                         background: colors.bgCard,
                         border: `1px solid ${colors.border}`,
-                        borderRadius: 16,
+                        borderRadius: 10,
                         overflow: "hidden",
                     }}
                     className="instrument-strip"
@@ -141,13 +141,12 @@ export default function StatsRow() {
                                         {item.name}
                                     </span>
                                 </div>
-                                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.68rem", color: colors.textMuted, marginBottom: 4 }}>
+                                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted, marginBottom: 4 }}>
                                     {item.detail}
                                 </div>
                                 <div style={{
-                                    fontFamily: "var(--font-mono)", fontSize: "0.6rem", fontWeight: 700,
-                                    color: stateColor[item.state], letterSpacing: "0.05em",
-                                }}>
+                                    fontFamily: "var(--font-mono)", fontSize: "0.78rem", fontWeight: 700,
+                                    color: stateColor[item.state],                                }}>
                                     {item.label}
                                 </div>
                             </div>
@@ -175,9 +174,8 @@ export default function StatsRow() {
                         >
                             <Counter value={stat.value} prefix={stat.prefix} fontSize="2.2rem" color={stat.color} />
                             <div style={{
-                                fontFamily: "var(--font-mono)", fontSize: "0.7rem", color: colors.textMuted,
-                                marginTop: 6, textTransform: "uppercase", letterSpacing: "0.06em",
-                            }}>
+                                fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted,
+                                marginTop: 6,                            }}>
                                 {stat.label}
                             </div>
                         </motion.div>

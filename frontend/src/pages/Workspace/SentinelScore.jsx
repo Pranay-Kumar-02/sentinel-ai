@@ -4,6 +4,7 @@
 // Every point is traceable to a specific action. Zero approximations.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import Glyph from "../../components/Common/Glyph";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
@@ -39,7 +40,7 @@ function ScoreGauge({ score, grade, colors }) {
                         initial={{ strokeDashoffset: arc }}
                         animate={{ strokeDashoffset: arc - fill }}
                         transition={{ duration: 1.8, ease: [0.34, 1.56, 0.64, 1], delay: 0.3 }}
-                        style={{ filter: `drop-shadow(0 0 8px ${gradeColor})` }}
+                        style={{ filter: `drop-shadow()` }}
                     />
                 </svg>
 
@@ -55,12 +56,12 @@ function ScoreGauge({ score, grade, colors }) {
                         transition={{ delay: 0.6, type: "spring", stiffness: 300, damping: 20 }}
                         style={{
                             fontFamily: "var(--font-accent)", fontSize: "2.8rem",
-                            fontWeight: 900, color: gradeColor, lineHeight: 1,
+                            fontWeight: 600, color: gradeColor, lineHeight: 1,
                         }}
                     >
                         {score}
                     </motion.div>
-                    <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.62rem", color: colors.textMuted }}>
+                    <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>
                         / 100
                     </div>
                     <motion.div
@@ -69,7 +70,7 @@ function ScoreGauge({ score, grade, colors }) {
                         transition={{ delay: 0.8 }}
                         style={{
                             fontFamily: "var(--font-accent)", fontSize: "1.2rem",
-                            fontWeight: 800, color: gradeColor, marginTop: 4,
+                            fontWeight: 600, color: gradeColor, marginTop: 4,
                         }}
                     >
                         {grade.label}
@@ -84,7 +85,7 @@ function ScoreGauge({ score, grade, colors }) {
                 }}>
                     {grade.desc}
                 </div>
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.65rem", color: colors.textMuted }}>
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>
                     Sentinel Security Score
                 </div>
             </div>
@@ -124,7 +125,7 @@ function HowItWorks({ colors }) {
         ["Not measured", "Your devices, accounts and network. The score only knows what was scanned here."],
     ];
     return (
-        <section style={{ background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 16, padding: 20 }}>
+        <section style={{ background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 10, padding: 20 }}>
             <h2 style={{ fontFamily: "var(--font-display)", fontSize: "0.92rem", fontWeight: 700, color: colors.text, margin: "0 0 14px" }}>
                 How the score works
             </h2>
@@ -151,7 +152,6 @@ export default function SentinelScore({ onNavigate }) {
     }
 
     const gradeColor = colors[result.grade?.color] ?? colors.accent;
-    const gradeSoft = colors[`${result.grade?.color}Soft`] ?? colors.accentSoft;
 
     const positives = result.factors.filter(f => f.type === "positive");
     const negatives = result.factors.filter(f => f.type === "negative");
@@ -162,24 +162,14 @@ export default function SentinelScore({ onNavigate }) {
         <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            style={{ padding: "88px 32px 60px", maxWidth: 1000, margin: "0 auto", minHeight: "100vh" }}
+            style={{ padding: "28px var(--pad) 60px", maxWidth: 1120, minHeight: "100vh" }}
         >
             {/* Header */}
-            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} style={{ marginBottom: 40, textAlign: "center" }}>
-                <div style={{
-                    display: "inline-flex", alignItems: "center", gap: 6,
-                    padding: "4px 14px", background: colors.purpleSoft,
-                    border: `1px solid ${colors.purple}30`, borderRadius: 999, marginBottom: 16,
-                }}>
-                    <span style={{ width: 5, height: 5, borderRadius: "50%", background: colors.purple, display: "inline-block" }} />
-                    <span style={{ fontFamily: "var(--font-accent)", fontSize: "0.68rem", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: colors.purple }}>
-                        Security Intelligence
-                    </span>
-                </div>
-                <h1 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(1.8rem, 3vw, 2.6rem)", fontWeight: 900, letterSpacing: "-0.02em", color: colors.text, margin: "0 0 10px" }}>
+            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} style={{ marginBottom: 40 }}>
+                <h1 style={{ fontFamily: "var(--font-display)", color: colors.text, margin: "0 0 10px" }}>
                     Sentinel Score
                 </h1>
-                <p style={{ fontFamily: "var(--font-body)", fontSize: "0.95rem", color: colors.textSub, maxWidth: 500, margin: "0 auto", lineHeight: 1.6 }}>
+                <p style={{ fontFamily: "var(--font-body)", fontSize: "0.95rem", color: colors.textSub, maxWidth: 500, margin: 0, lineHeight: 1.6 }}>
                     A score based only on <strong style={{ color: colors.text }}>the scans and checks run in this browser</strong>. Every point is listed below.
                 </p>
             </motion.div>
@@ -199,9 +189,9 @@ export default function SentinelScore({ onNavigate }) {
                         style={{
                             background: colors.bgCard,
                             border: `1px solid ${gradeColor}30`,
-                            borderRadius: 20, padding: "28px 24px",
+                            borderRadius: 10, padding: "28px 24px",
                             textAlign: "center",
-                            boxShadow: `0 0 60px ${gradeSoft}`,
+                            boxShadow: "none",
                         }}
                     >
                         {result.ready ? (
@@ -222,7 +212,7 @@ export default function SentinelScore({ onNavigate }) {
                                 background: colors.bgSurface,
                                 border: `1px solid ${colors.border}`,
                                 borderRadius: 8, cursor: "pointer",
-                                fontFamily: "var(--font-mono)", fontSize: "0.72rem",
+                                fontFamily: "var(--font-mono)", fontSize: "0.78rem",
                                 color: colors.textSub,
                             }}
                         >
@@ -237,10 +227,10 @@ export default function SentinelScore({ onNavigate }) {
                         transition={{ delay: 0.2 }}
                         style={{
                             background: colors.bgCard, border: `1px solid ${colors.border}`,
-                            borderRadius: 16, padding: "18px",
+                            borderRadius: 10, padding: "18px",
                         }}
                     >
-                        <div style={{ fontFamily: "var(--font-accent)", fontSize: "0.65rem", color: colors.textMuted, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 14 }}>
+                        <div style={{ fontFamily: "var(--font-accent)", fontSize: "0.78rem", color: colors.textMuted, marginBottom: 14 }}>
                             Activity Stats
                         </div>
                         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -268,7 +258,7 @@ export default function SentinelScore({ onNavigate }) {
                         initial={{ opacity: 0, y: 12 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.15 }}
-                        style={{ background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 16, padding: "20px" }}
+                        style={{ background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 10, padding: "20px" }}
                     >
                         <div style={{ fontFamily: "var(--font-display)", fontSize: "0.92rem", fontWeight: 700, color: colors.text, marginBottom: 16 }}>
                             Score Breakdown
@@ -281,14 +271,14 @@ export default function SentinelScore({ onNavigate }) {
                             border: `1px solid ${colors.border}`, borderRadius: 8,
                             marginBottom: 10,
                         }}>
-                            <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.72rem", color: colors.textMuted, flex: 1 }}>Base Score</span>
+                            <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted, flex: 1 }}>Base Score</span>
                             <span style={{ fontFamily: "var(--font-accent)", fontSize: "0.88rem", fontWeight: 700, color: colors.accent }}>100</span>
                         </div>
 
                         {/* Positive factors */}
                         {positives.length > 0 && (
                             <div style={{ marginBottom: 10 }}>
-                                <div style={{ fontFamily: "var(--font-accent)", fontSize: "0.6rem", color: colors.green, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 6 }}>
+                                <div style={{ fontFamily: "var(--font-accent)", fontSize: "0.78rem", color: colors.green, marginBottom: 6 }}>
                                     ▲ Bonuses
                                 </div>
                                 {positives.map((f, i) => (
@@ -305,7 +295,7 @@ export default function SentinelScore({ onNavigate }) {
                                             borderRadius: 7,
                                         }}
                                     >
-                                        <span style={{ fontSize: "0.75rem" }}>✓</span>
+                                        <span style={{ fontSize: "0.75rem" }}><Glyph e="✓" /></span>
                                         <span style={{ fontFamily: "var(--font-body)", fontSize: "0.76rem", color: colors.textSub, flex: 1 }}>{f.label}</span>
                                         {f.points !== 0 && (
                                             <span style={{ fontFamily: "var(--font-accent)", fontSize: "0.78rem", fontWeight: 700, color: colors.green }}>
@@ -320,7 +310,7 @@ export default function SentinelScore({ onNavigate }) {
                         {/* Negative factors */}
                         {negatives.length > 0 && (
                             <div>
-                                <div style={{ fontFamily: "var(--font-accent)", fontSize: "0.6rem", color: colors.red, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 6 }}>
+                                <div style={{ fontFamily: "var(--font-accent)", fontSize: "0.78rem", color: colors.red, marginBottom: 6 }}>
                                     ▼ Deductions
                                 </div>
                                 {negatives.map((f, i) => (
@@ -337,10 +327,10 @@ export default function SentinelScore({ onNavigate }) {
                                             borderRadius: 7,
                                         }}
                                     >
-                                        <span style={{ fontSize: "0.75rem" }}>✕</span>
+                                        <span style={{ fontSize: "0.75rem" }}><Glyph e="✕" /></span>
                                         <div style={{ flex: 1 }}>
                                             <div style={{ fontFamily: "var(--font-body)", fontSize: "0.76rem", color: colors.textSub }}>{f.label}</div>
-                                            <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.64rem", color: colors.textMuted }}>{f.desc}</div>
+                                            <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>{f.desc}</div>
                                         </div>
                                         <span style={{ fontFamily: "var(--font-accent)", fontSize: "0.78rem", fontWeight: 700, color: colors.red }}>
                                             {f.points}
@@ -359,7 +349,7 @@ export default function SentinelScore({ onNavigate }) {
                             <span style={{ fontFamily: "var(--font-display)", fontSize: "0.88rem", fontWeight: 700, color: colors.text }}>
                                 Final Score
                             </span>
-                            <span style={{ fontFamily: "var(--font-accent)", fontSize: "1.4rem", fontWeight: 900, color: gradeColor }}>
+                            <span style={{ fontFamily: "var(--font-accent)", fontSize: "1.4rem", fontWeight: 600, color: gradeColor }}>
                                 {result.score}/100
                             </span>
                         </div>
@@ -372,10 +362,10 @@ export default function SentinelScore({ onNavigate }) {
                             initial={{ opacity: 0, y: 12 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.3 }}
-                            style={{ background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 16, padding: "20px" }}
+                            style={{ background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 10, padding: "20px" }}
                         >
                             <div style={{ fontFamily: "var(--font-display)", fontSize: "0.92rem", fontWeight: 700, color: colors.text, marginBottom: 16 }}>
-                                🎯 How to Improve Your Score
+                                <Glyph e="🎯" /> How to Improve Your Score
                             </div>
                             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                                 {recommendations.map(({ issue, action }, i) => (
@@ -393,7 +383,7 @@ export default function SentinelScore({ onNavigate }) {
                                         }}
                                     >
                                         <span style={{
-                                            fontFamily: "var(--font-accent)", fontSize: "0.65rem",
+                                            fontFamily: "var(--font-accent)", fontSize: "0.78rem",
                                             color: colors.accent, background: colors.accentSoft,
                                             padding: "2px 7px", borderRadius: 4, fontWeight: 700,
                                             flexShrink: 0, marginTop: 1, height: "fit-content",
@@ -423,10 +413,10 @@ export default function SentinelScore({ onNavigate }) {
                                 padding: "24px", textAlign: "center",
                                 background: colors.greenSoft,
                                 border: `1px solid ${colors.green}30`,
-                                borderRadius: 16,
+                                borderRadius: 10,
                             }}
                         >
-                            <div style={{ fontSize: "2rem", marginBottom: 8 }}>🏆</div>
+                            <div style={{ fontSize: "2rem", marginBottom: 8 }}><Glyph e="🏆" /></div>
                             <div style={{ fontFamily: "var(--font-display)", fontSize: "1rem", fontWeight: 700, color: colors.green }}>
                                 Outstanding Security Posture
                             </div>

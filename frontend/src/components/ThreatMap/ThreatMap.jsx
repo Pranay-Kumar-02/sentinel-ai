@@ -253,9 +253,9 @@ export default function ThreatMap({ height = 480, maxNodes = 40 }) {
                 position: "relative",
                 width: "100%",
                 height,
-                background: "#000003",
+                background: colors.bgCard,
                 border: `1px solid ${colors.border}`,
-                borderRadius: 16,
+                borderRadius: 10,
                 overflow: "hidden",
             }}
         >
@@ -264,7 +264,7 @@ export default function ThreatMap({ height = 480, maxNodes = 40 }) {
                     ref={globeEl}
                     width={width}
                     height={height}
-                    backgroundImageUrl="https://cdn.jsdelivr.net/npm/three-globe/example/img/night-sky.png"
+                    backgroundColor="rgba(0,0,0,0)"
                     globeImageUrl="https://cdn.jsdelivr.net/npm/three-globe/example/img/earth-night.jpg"
                     bumpImageUrl="https://cdn.jsdelivr.net/npm/three-globe/example/img/earth-topology.png"
                     showAtmosphere
@@ -345,15 +345,6 @@ export default function ThreatMap({ height = 480, maxNodes = 40 }) {
                 />
             )}
 
-            {/* Cinematic vignette — darkens edges, focuses attention on the globe */}
-            <div style={{
-                position: "absolute",
-                inset: 0,
-                pointerEvents: "none",
-                background: "radial-gradient(ellipse at center, transparent 38%, rgba(0,0,3,0.6) 100%)",
-                zIndex: 2,
-            }} />
-
             {/* Hover tooltip */}
             <AnimatePresence>
                 {hovered && (
@@ -381,10 +372,10 @@ export default function ThreatMap({ height = 480, maxNodes = 40 }) {
                                 {hovered.type}
                             </span>
                         </div>
-                        <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.68rem", color: SEVERITY_COLOR[hovered.severity] ?? colors.accent }}>
+                        <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: SEVERITY_COLOR[hovered.severity] ?? colors.accent }}>
                             {hovered.ioc}
                         </div>
-                        <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.62rem", color: colors.textMuted, marginTop: 3 }}>
+                        <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted, marginTop: 3 }}>
                             {hovered.confidence}% confidence · {hovered.source}
                         </div>
                     </motion.div>
@@ -431,7 +422,7 @@ export default function ThreatMap({ height = 480, maxNodes = 40 }) {
                 ].map((l) => (
                     <div key={l.label} style={{ display: "flex", alignItems: "center", gap: 4 }}>
                         <div style={{ width: 6, height: 6, borderRadius: "50%", background: l.color }} />
-                        <span style={{ fontSize: "0.6rem", color: colors.textMuted, fontFamily: "var(--font-mono)" }}>
+                        <span style={{ fontSize: "0.78rem", color: colors.textMuted, fontFamily: "var(--font-mono)" }}>
                             {l.label}
                         </span>
                     </div>
@@ -447,7 +438,7 @@ export default function ThreatMap({ height = 480, maxNodes = 40 }) {
                 background: colors.bgGlass,
                 backdropFilter: "blur(12px)",
                 border: `1px solid ${colors.border}`,
-                borderRadius: 999,
+                borderRadius: 4,
                 display: "flex",
                 alignItems: "center",
                 gap: 6,
@@ -458,7 +449,7 @@ export default function ThreatMap({ height = 480, maxNodes = 40 }) {
                     transition={{ duration: 1, repeat: error ? 0 : Infinity }}
                     style={{ width: 5, height: 5, borderRadius: "50%", background: error ? colors.amber : colors.green }}
                 />
-                <span style={{ fontSize: "0.65rem", color: colors.textSub, fontFamily: "var(--font-mono)" }}>
+                <span style={{ fontSize: "0.78rem", color: colors.textSub, fontFamily: "var(--font-mono)" }}>
                     {points.length} active zones · {error ? "offline" : "live"}
                 </span>
             </div>

@@ -3,6 +3,7 @@
 // IP geolocation: country, city, ISP, Tor/proxy/hosting flags
 // ─────────────────────────────────────────────────────────────────────────────
 
+import Glyph from "../../components/Common/Glyph";
 import { motion } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 import { formatCountry, countryFlag } from "../../utils/formatters";
@@ -39,7 +40,7 @@ export default function GeoCard({ geo = {} }) {
             style={{
                 background: colors.bgCard,
                 border: `1px solid ${colors.border}`,
-                borderRadius: 12,
+                borderRadius: 10,
                 overflow: "hidden",
             }}
         >
@@ -52,7 +53,7 @@ export default function GeoCard({ geo = {} }) {
                 gap: 10,
                 background: colors.bgSurface,
             }}>
-                <span style={{ fontSize: "1rem" }}>📍</span>
+                <span style={{ fontSize: "1rem" }}><Glyph e="📍" /></span>
                 <span style={{
                     fontFamily: "var(--font-display)",
                     fontSize: "0.85rem",
@@ -82,11 +83,9 @@ export default function GeoCard({ geo = {} }) {
                         }}
                     >
                         <span style={{
-                            fontSize: "0.68rem",
+                            fontSize: "0.78rem",
                             fontFamily: "var(--font-accent)",
                             color: colors.textMuted,
-                            letterSpacing: "0.08em",
-                            textTransform: "uppercase",
                             minWidth: 80,
                             flexShrink: 0,
                         }}>

@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // SENTINEL AI — ThreatTicker
-// Horizontal auto-scrolling ticker of live threat items.
+// One scrollable row of the latest reports. It does not move by itself.
 // Like a news ticker but for cyber threats.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -22,7 +22,7 @@ export default function ThreatTicker({ height = 36 }) {
     const { colors } = useTheme();
     const { feed } = useThreatFeed({ maxItems: 20, intervalMs: 4000 });
 
-    const items = feed.length > 0 ? [...feed, ...feed] : []; // duplicate for seamless loop
+    const items = feed;
 
     if (items.length === 0) return null;
 
@@ -65,23 +65,19 @@ export default function ThreatTicker({ height = 36 }) {
                 flexShrink: 0,
             }}>
                 <motion.div
-                    animate={{ opacity: [1, 0.3, 1] }}
-                    transition={{ duration: 1, repeat: Infinity }}
                     style={{
                         width: 6,
                         height: 6,
                         borderRadius: "50%",
                         background: colors.red,
-                        boxShadow: `0 0 6px ${colors.redGlow}`,
+                        boxShadow: "none",
                     }}
                 />
                 <span style={{
                     fontFamily: "var(--font-accent)",
-                    fontSize: "0.6rem",
+                    fontSize: "0.78rem",
                     fontWeight: 700,
                     color: colors.red,
-                    letterSpacing: "0.12em",
-                    textTransform: "uppercase",
                     whiteSpace: "nowrap",
                 }}>
                     LIVE
@@ -89,14 +85,8 @@ export default function ThreatTicker({ height = 36 }) {
             </div>
 
             {/* Scrolling content */}
-            <div style={{ overflow: "hidden", flex: 1, paddingLeft: 80 }}>
-                <motion.div
-                    animate={{ x: ["0%", "-50%"] }}
-                    transition={{
-                        duration: feed.length * 4,
-                        ease: "linear",
-                        repeat: Infinity,
-                    }}
+            <div tabIndex={0} role="region" aria-label="Latest reports" style={{ overflowX: "auto", scrollbarWidth: "thin", flex: 1, marginLeft: 80 }}>
+                <div
                     style={{
                         display: "flex",
                         alignItems: "center",
@@ -122,18 +112,18 @@ export default function ThreatTicker({ height = 36 }) {
                                     height: 5,
                                     borderRadius: "50%",
                                     background: color,
-                                    boxShadow: `0 0 4px ${color}`,
+                                    boxShadow: "none",
                                     flexShrink: 0,
                                 }} />
                                 <span style={{
-                                    fontSize: "0.7rem",
+                                    fontSize: "0.78rem",
                                     fontFamily: "var(--font-mono)",
                                     color: colors.textSub,
                                 }}>
                                     {countryFlag(item.country)}
                                 </span>
                                 <span style={{
-                                    fontSize: "0.7rem",
+                                    fontSize: "0.78rem",
                                     fontFamily: "var(--font-body)",
                                     fontWeight: 500,
                                     color: colors.text,
@@ -141,14 +131,14 @@ export default function ThreatTicker({ height = 36 }) {
                                     {item.type}
                                 </span>
                                 <span style={{
-                                    fontSize: "0.68rem",
+                                    fontSize: "0.78rem",
                                     fontFamily: "var(--font-mono)",
                                     color,
                                 }}>
                                     {truncate(item.domain ?? item.ioc, 28)}
                                 </span>
                                 <span style={{
-                                    fontSize: "0.6rem",
+                                    fontSize: "0.78rem",
                                     color: colors.textDim,
                                     fontFamily: "var(--font-mono)",
                                 }}>
@@ -160,7 +150,7 @@ export default function ThreatTicker({ height = 36 }) {
                             </div>
                         );
                     })}
-                </motion.div>
+                </div>
             </div>
 
             {/* Right fade */}

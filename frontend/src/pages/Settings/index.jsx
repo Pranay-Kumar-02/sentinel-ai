@@ -3,6 +3,7 @@
 // Platform configuration: theme, preferences, backend status, about info.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import Glyph from "../../components/Common/Glyph";
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
@@ -31,7 +32,7 @@ function ToggleRow({ label, desc, value, onChange, colors, disabled = false }) {
                 <div style={{ fontFamily: "var(--font-body)", fontSize: "0.86rem", fontWeight: 600, color: colors.text, marginBottom: 3 }}>
                     {label}
                 </div>
-                <div style={{ fontFamily: "var(--font-body)", fontSize: "0.74rem", color: colors.textMuted }}>
+                <div style={{ fontFamily: "var(--font-body)", fontSize: "0.78rem", color: colors.textMuted }}>
                     {desc}
                 </div>
             </div>
@@ -46,7 +47,7 @@ function ToggleRow({ label, desc, value, onChange, colors, disabled = false }) {
                 style={{
                     width: 44,
                     height: 24,
-                    borderRadius: 999,
+                    borderRadius: 4,
                     background: value ? colors.accent : colors.bgSurface,
                     border: `1px solid ${value ? colors.accent : colors.border}`,
                     position: "relative",
@@ -102,15 +103,15 @@ export default function Settings() {
             animate={{ opacity: 1 }}
             transition={{ duration: 0.4 }}
             style={{
-                padding: "88px 32px 60px",
-                maxWidth: 840,
-                margin: "0 auto",
+                padding: "28px var(--pad) 60px",
+                maxWidth: 1120,
                 minHeight: "100vh",
             }}
         >
             <SectionHead
                 label="Configuration"
                 title="Settings"
+                page
                 sub="Customize your Sentinel AI experience — themes, preferences, and platform status."
             />
 
@@ -122,13 +123,13 @@ export default function Settings() {
                 style={{
                     background: colors.bgCard,
                     border: `1px solid ${colors.border}`,
-                    borderRadius: 16,
+                    borderRadius: 10,
                     padding: 24,
                     marginTop: 32,
                 }}
             >
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-                    <span style={{ fontSize: "1rem" }}>🎨</span>
+                    <span style={{ fontSize: "1rem" }}><Glyph e="🎨" /></span>
                     <span style={{ fontFamily: "var(--font-display)", fontSize: "1rem", fontWeight: 700, color: colors.text }}>
                         Theme
                     </span>
@@ -147,28 +148,28 @@ export default function Settings() {
                 style={{
                     background: colors.bgCard,
                     border: `1px solid ${colors.border}`,
-                    borderRadius: 16,
+                    borderRadius: 10,
                     padding: 24,
                     marginTop: 16,
                 }}
             >
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 18 }}>
-                    <span style={{ fontSize: "1rem" }}>⚙️</span>
+                    <span style={{ fontSize: "1rem" }}><Glyph e="⚙️" /></span>
                     <span style={{ fontFamily: "var(--font-display)", fontSize: "1rem", fontWeight: 700, color: colors.text }}>
                         Preferences
                     </span>
                 </div>
 
                 <ToggleRow
-                    label="Particle Effects"
-                    desc="Animated cursor-reactive particle field in the background"
+                    label="Background Effects"
+                    desc="Moving particles and pointer trail. Off by default, so results stay easy to read"
                     value={particlesOn}
                     onChange={toggleParticles}
                     colors={colors}
                 />
                 <ToggleRow
                     label="Hex Grid"
-                    desc="Neural hex grid overlay with pulse animations"
+                    desc="Animated hexagon pattern behind the page"
                     value={gridOn}
                     onChange={toggleGrid}
                     colors={colors}
@@ -198,14 +199,14 @@ export default function Settings() {
                 style={{
                     background: colors.bgCard,
                     border: `1px solid ${colors.border}`,
-                    borderRadius: 16,
+                    borderRadius: 10,
                     padding: 24,
                     marginTop: 16,
                 }}
             >
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <span style={{ fontSize: "1rem" }}>📡</span>
+                        <span style={{ fontSize: "1rem" }}><Glyph e="📡" /></span>
                         <span style={{ fontFamily: "var(--font-display)", fontSize: "1rem", fontWeight: 700, color: colors.text }}>
                             Platform Status
                         </span>
@@ -222,7 +223,7 @@ export default function Settings() {
                             border: `1px solid ${colors.border}`,
                             borderRadius: 6,
                             cursor: "pointer",
-                            fontSize: "0.7rem",
+                            fontSize: "0.78rem",
                             color: colors.textSub,
                             fontFamily: "var(--font-mono)",
                         }}
@@ -245,13 +246,6 @@ export default function Settings() {
                             width: 8, height: 8, borderRadius: "50%",
                             background: backendStatus ? colors.green : colors.red,
                         }} />
-                        {backendStatus && (
-                            <motion.div
-                                animate={{ scale: [1, 2.5], opacity: [0.5, 0] }}
-                                transition={{ duration: 1.5, repeat: Infinity }}
-                                style={{ position: "absolute", inset: 0, borderRadius: "50%", background: colors.green }}
-                            />
-                        )}
                     </div>
                     <div>
                         <div style={{
@@ -260,7 +254,7 @@ export default function Settings() {
                         }}>
                             {backendStatus === null ? "Checking connection..." : backendStatus ? "Backend Connected" : "Backend Offline"}
                         </div>
-                        <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.7rem", color: colors.textMuted }}>
+                        <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>
                             {BASE_URL}
                         </div>
                     </div>
@@ -275,13 +269,13 @@ export default function Settings() {
                 style={{
                     background: colors.bgCard,
                     border: `1px solid ${colors.border}`,
-                    borderRadius: 16,
+                    borderRadius: 10,
                     padding: 24,
                     marginTop: 16,
                 }}
             >
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
-                    <span style={{ fontSize: "1rem" }}>🗄️</span>
+                    <span style={{ fontSize: "1rem" }}><Glyph e="🗄️" /></span>
                     <span style={{ fontFamily: "var(--font-display)", fontSize: "1rem", fontWeight: 700, color: colors.text }}>
                         Local Data
                     </span>
@@ -297,7 +291,7 @@ export default function Settings() {
                         <div style={{ fontFamily: "var(--font-body)", fontSize: "0.84rem", color: colors.text }}>
                             Scan History
                         </div>
-                        <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.7rem", color: colors.textMuted }}>
+                        <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>
                             {history.length} saved scans
                         </div>
                     </div>
@@ -327,7 +321,7 @@ export default function Settings() {
                 textAlign: "center",
                 marginTop: 32,
                 fontFamily: "var(--font-mono)",
-                fontSize: "0.7rem",
+                fontSize: "0.78rem",
                 color: colors.textDim,
             }}>
                 Sentinel AI, built by Pranay Kumar Vonamala

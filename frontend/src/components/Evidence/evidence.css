@@ -1,15 +1,5 @@
-/* Result pages: the horizon, the lit evidence, its lines, findings and checks. */
+/* Result pages: the evidence, its lines, findings and checks. The head is in folder.css. */
 
-.ns-head { position: relative; min-height: 270px; padding: 26px var(--pad) 84px; }
-.ns-head[data-object] { --orb: calc(100% - var(--pad) - 5vw - 195px); min-height: 400px; display: grid; align-content: center; background: radial-gradient(330px 178px at var(--orb) 55%, color-mix(in srgb, var(--accent) 24%, transparent), transparent); }
-.ns-head-object { position: absolute; right: calc(var(--pad) + 5vw); bottom: 6px; width: 390px; animation: object-in 0.5s var(--out); }
-@keyframes object-in { from { opacity: 0; transform: translateY(14px); } }
-.ns-horizon { position: absolute; inset: 0; }
-.ns-horizon text { font: 400 12.5px var(--font-body); fill: var(--text-sub); }
-.ns-horizon text[data-on="true"] { font: 700 14px var(--font-body); fill: var(--text); }
-.ns-horizon-glow { animation: ns-in 0.6s ease-out; }
-.ns-horizon-mark { animation: ns-arrive 0.6s var(--out); }
-@keyframes ns-arrive { from { transform: translateX(var(--from)); opacity: 0; } }
 .ns-head-words { position: relative; max-width: min(760px, 54vw); }
 .ns-head-words h1 { max-width: 19ch; }
 .ns-head-words p { margin: 14px 0 0; max-width: 54ch; font-size: 16px; }
@@ -59,17 +49,14 @@
 .ns-steps svg { margin-top: 3px; }
 
 @media (max-width: 1000px) {
-  .ns-head { min-height: 0; padding: 20px var(--pad) 112px; }
   .ns-head-words { max-width: none; }
-  .ns-head[data-object] { min-height: 0; padding-bottom: 176px; background: radial-gradient(170px 88px at 50% calc(100% - 90px), color-mix(in srgb, var(--accent) 24%, transparent), transparent); }
-  .ns-head-object { right: calc(50% - 86px); bottom: 2px; width: 172px; }
   .ns-pair, .ns-two { grid-template-columns: minmax(0, 1fr); row-gap: 34px; }
   .ns-trace { display: none; }
   .ns-msg { padding: 22px 20px 28px; font-size: 17px; }
 }
 
 @media print {
-  .ns-horizon, .ns-trace { display: none; }
+  .ns-trace { display: none; }
   .ns-msg[data-long="true"] { max-height: none; }
 }
 

@@ -1,4 +1,4 @@
-/* The frame around every page. Colours come from the theme variables. */
+/* The frame around every page. Colours come from colors.css. */
 
 .ns-app { position: relative; min-height: 100vh; background: var(--bg); }
 .ns-main { position: relative; z-index: 1; min-height: 100vh; padding: var(--bar) 0 var(--strip); outline: none; }
@@ -30,11 +30,6 @@
 .ns-modes a[aria-current]::after { content: ""; position: absolute; inset: auto 14px -1px; height: 3px; background: var(--ns-strong); }
 
 .ns-bar-end { display: contents; }
-.ns-homes { display: flex; gap: 2px; padding: 3px; margin: 0 -14px 0 auto; border: 1px solid var(--control); border-radius: 99px; }
-.ns-homes a { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 99px; color: var(--text-sub); }
-.ns-homes a:hover { color: var(--text); }
-.ns-homes a[aria-current] { background: var(--ns-strong); color: var(--ns-on-strong); font-weight: 700; }
-.ns-homes + .ns-ask { margin-left: 0; }
 
 .ns-ask {
   min-width: 0;
@@ -119,7 +114,7 @@
 }
 
 @media print {
-  .ns-bar, .ns-tools, .ns-sources, .ns-tabs, .sky { display: none !important; }
+  .ns-bar, .ns-tools, .ns-sources, .ns-tabs { display: none !important; }
   .ns-main { padding: 0; }
 }
 .ns-page-wait { padding: 60px var(--pad); color: var(--text-sub); }

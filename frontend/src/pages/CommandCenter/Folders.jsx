@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import PageLink from "../../components/Shell/PageLink";
-import { duskUrl } from "../../components/Object3D/files";
+import { objectUrl } from "../../components/Object3D/files";
 import { TOOL_GROUPS } from "../Workspace/tools";
 
 const SAY = {
@@ -25,7 +25,7 @@ function Folder({ group, index, onFront, onNavigate }) {
                     {group.tools.map((t, i) => (
                         <li key={t.path} data-open={i === open} onPointerEnter={() => setOpen(i)} onFocus={() => setOpen(i)}>
                             <PageLink to={t.path} onNavigate={onNavigate} className="d2-card d2-lit">
-                                <img src={duskUrl(t.path.slice(1))} alt="" width="600" height="600" loading="lazy" decoding="async" draggable="false" />
+                                <img src={objectUrl(t.path.slice(1))} alt="" width="600" height="600" loading="lazy" decoding="async" draggable="false" />
                                 <span className="d2-card-text">
                                     <b>{t.name}</b>
                                     <span className="d2-more"><span>{t.desc}</span> <small>{t.source}</small></span>

@@ -1,100 +1,133 @@
-// Command Center: one place to paste anything, then what is being attacked, where malware is being served, what
-// was checked here, and what to do next. Every number comes from a live answer.
+// Command Center: the home page, told as one long scroll. A lock under a cloth and one place to paste
+// anything, the sources, the tools in folders, and what is being attacked now. Every number is a live answer.
 
-import { ArrowUpRight } from "lucide-react";
+import { useRef } from "react";
 import RecentScans from "../../components/Evidence/RecentScans";
-import Object3D from "../../components/Object3D";
 import PageLink from "../../components/Shell/PageLink";
-import { NAV_GROUPS } from "../../components/Sidebar/navigation";
+import { useMotionReduced, useSystemReducedMotion } from "../../hooks/useMotionReduced";
+import { useReducedMotionPref } from "../../hooks/useLocalStorage";
 import Globe from "./Globe";
 import { FeedList, HotList, PatchNext, TypeBars } from "./Lists";
 import QuickCheck from "./QuickCheck";
-import Stage from "./Stage";
 import WeekPlot from "./WeekPlot";
 import { useWatch } from "./useWatch";
-import "./watch.css";
+import Folders from "./Folders";
+import LiveLock from "./LiveLock";
+import Readouts from "./Readouts";
+import Sources from "./Sources";
+import { usePointerLight } from "./usePointerLight";
+import { useScrollFeel } from "./useScrollFeel";
+import "./home.css";
 
-const KITS = {
-    analyse: { object: "easy", words: "Something was sent to you, and you want to know if it is safe." },
-    recon: { object: "typosquat", words: "Find out who is behind a name, and who is copying yours." },
-    exposure: { object: "cve", words: "See what attackers use now, and what to fix first." },
-    records: { object: "score", words: "Look back at what was checked in this browser." },
-};
+function MotionSwitch() {
+    const [off, toggle] = useReducedMotionPref();
+    const system = useSystemReducedMotion();
+    const on = !off && !system;
+    return (
+        <div className="d2-motion">
+            <button type="button" role="switch" aria-checked={on} disabled={system} title={system ? "Your computer asks for less motion" : undefined} onClick={() => toggle()}>
+                Motion <span data-on={on}><i>On</i><i>Off</i></span>
+            </button>
+        </div>
+    );
+}
 
 export default function CommandCenter({ onNavigate }) {
-    const { recent, error, today, view, hot, next, target, chosen, setChosen, title, words } = useWatch();
+    const page = useRef(null);
+    const moving = !useMotionReduced();
+    const { recent, feed, error, today, view, hot, next, target, chosen, setChosen, title, words } = useWatch();
+    useScrollFeel(page, moving);
+    usePointerLight(page, moving);
+
+    const toCheck = () => {
+        window.scrollTo({ top: 0, behavior: moving ? "smooth" : "instant" });
+        page.current.querySelector(".quick textarea, .quick .ns-btn")?.focus({ preventScroll: true });
+    };
 
     return (
-        <>
-            <div className="open">
-                <div>
-                    <h1>Check it before you trust it</h1>
-                    <p>Paste a message, a link, an email or a command, or add a file. Sentinel looks for the signs of a scam or an attack, and shows the words and sources behind its answer.</p>
+        <div ref={page} className="d2" data-moving={moving}>
+            <section className="d2-hero">
+                <div className="d2-glow" aria-hidden="true" />
+                <LiveLock moving={moving} />
+                <h1>
+                    <span><i>Look under </i></span>
+                    <span><i>
+                        <svg viewBox="0 0 64 52" aria-hidden="true">
+                            <defs><linearGradient id="d2-pile" x1="0" y1="0" x2="1" y2=".6"><stop stopColor="#46535a" /><stop offset=".5" stopColor="#1d262a" /><stop offset="1" stopColor="#3a464c" /></linearGradient></defs>
+                            <path d="M32 24 62 38 32 52 2 38Z" fill="#0f3a44" />
+                            <path d="M32 12 62 26 32 40 2 26Z" fill="#a5ecf5" />
+                            <path d="M32 0 62 14 32 28 2 14Z" fill="url(#d2-pile)" />
+                        </svg>
+                        the surface{" "}
+                    </i></span>
+                    <span><i>before you click</i></span>
+                </h1>
+                <div className="d2-start">
+                    <p>Paste a message, a link, an email or a command. Sentinel shows what is hiding in it, and the evidence behind its answer.</p>
                     <QuickCheck onNavigate={onNavigate} />
                 </div>
-                <Stage onNavigate={onNavigate} />
-            </div>
-
-            <section className="kits">
-                <h2>A tool for every doubt</h2>
-                <ul>
-                    {NAV_GROUPS.filter((g) => KITS[g.id]).map((g) => (
-                        <li key={g.id} className="kit">
-                            <div className="kit-top"><Object3D name={KITS[g.id].object} sizes="210px" /></div>
-                            <h3>{g.label}</h3>
-                            <p>{KITS[g.id].words}</p>
-                            <ul>{g.pages.map((p) => <li key={p.path}><PageLink to={p.path} onNavigate={onNavigate} title={p.desc}>{p.label}<ArrowUpRight size={16} aria-hidden="true" /></PageLink></li>)}</ul>
-                        </li>
-                    ))}
-                </ul>
+                <div className="d2-foot">
+                    <Readouts recent={recent} hot={hot} view={view} error={error} onNavigate={onNavigate} />
+                    <MotionSwitch />
+                </div>
             </section>
 
-            <div className="watch">
-                <Globe places={view.places} target={target} />
+            <section className="d2-sources" aria-labelledby="d2-sources">
+                <h2 id="d2-sources" className="d2-slide">Every answer shows its sources</h2>
+                <Sources recent={recent} feed={feed} error={error} onNavigate={onNavigate} />
+            </section>
 
-                <section className="watch-now">
-                    <h2 className="watch-title">{title}</h2>
-                    <p role="status">{words}</p>
-                    <HotList hot={hot} today={today} onNavigate={onNavigate} />
-                </section>
+            <Folders onNavigate={onNavigate} moving={moving} />
 
-                <section className="watch-feed">
-                    <h2>Malware links just reported</h2>
-                    <FeedList view={view} error={error} chosen={chosen} onChoose={setChosen} onNavigate={onNavigate} />
-                </section>
-
-                <section className="watch-week">
-                    <div className="watch-week-head">
-                        <h2>The week’s critical and high flaws</h2>
-                        <span>{recent.cves.length > 0 && `Each mark is one of ${recent.cves.length}, placed by publish time and CVSS score`}</span>
-                    </div>
-                    {recent.cves.length > 0
-                        ? <WeekPlot cves={recent.cves} hot={hot} />
-                        : <p className="ns-quiet">{recent.status === "loading" ? "Waiting for the database." : "Nothing to plot. CVE Pulse can still search by name or number."}</p>}
-                </section>
-            </div>
-
-            <div className="ns-work watch-below">
-                <div className="watch-two">
-                    <section>
-                        <h2>Recent investigations</h2>
+            <section className="d2-live" aria-labelledby="d2-live">
+                <h2 id="d2-live" className="d2-slide">What is happening out there</h2>
+                <div className="d2-tiles">
+                    <section className="d2-tile d2-lean" data-tile="hot" data-alarm={hot.length > 0}>
+                        <h3>{title}</h3>
+                        <p role="status">{words}</p>
+                        <HotList hot={hot} today={today} onNavigate={onNavigate} />
+                    </section>
+                    <section className="d2-tile d2-lean" data-tile="feed">
+                        <div className="d2-globe"><Globe places={view.places} target={target} fit /></div>
+                        <div className="watch-feed">
+                            <h3>Malware links just reported</h3>
+                            <FeedList view={view} error={error} chosen={chosen} onChoose={setChosen} onNavigate={onNavigate} />
+                        </div>
+                    </section>
+                    <section className="d2-tile d2-lean watch-week" data-tile="week">
+                        <div className="watch-week-head">
+                            <h3>The week’s critical and high flaws</h3>
+                            <span>{recent.cves.length > 0 && `Each mark is one of ${recent.cves.length}, placed by publish time and CVSS score`}</span>
+                        </div>
+                        {recent.cves.length > 0
+                            ? <WeekPlot cves={recent.cves} hot={hot} />
+                            : <p className="ns-quiet">{recent.status === "loading" ? "Waiting for the database." : "Nothing to plot. CVE Pulse can still search by name or number."}</p>}
+                    </section>
+                    <section className="d2-tile d2-lean" data-tile={view.types.length > 0 ? "recent" : "week"}>
+                        <h3>Recent investigations</h3>
                         <RecentScans limit={5} onNavigate={onNavigate} />
                     </section>
                     {view.types.length > 0 && (
-                        <section>
-                            <h2>What the reports carry</h2>
+                        <section className="d2-tile d2-lean" data-tile="types">
+                            <h3>What the reports carry</h3>
                             <TypeBars view={view} />
                         </section>
                     )}
+                    {next.length > 0 && (
+                        <section className="d2-tile d2-lean" data-tile="week">
+                            <h3>Patch next</h3>
+                            <PatchNext next={next} feeds={recent.feeds} onNavigate={onNavigate} />
+                        </section>
+                    )}
                 </div>
+            </section>
 
-                {next.length > 0 && (
-                    <section>
-                        <h2>Patch next</h2>
-                        <PatchNext next={next} feeds={recent.feeds} onNavigate={onNavigate} />
-                    </section>
-                )}
-            </div>
-        </>
+            <section className="d2-end">
+                <div className="d2-rim" aria-hidden="true" />
+                <h2>Not sure about something?</h2>
+                <button type="button" className="ns-btn" onClick={toCheck}>Check it now</button>
+                <PageLink to="/workspace" onNavigate={onNavigate} className="ns-link">See all tools</PageLink>
+            </section>
+        </div>
     );
 }

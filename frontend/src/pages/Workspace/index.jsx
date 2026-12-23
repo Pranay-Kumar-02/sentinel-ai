@@ -19,7 +19,7 @@ export default function Workspace({ onNavigate }) {
                         <ul className="tool-cards">
                             {g.tools.map((t) => (
                                 <li key={t.path}><PageLink to={t.path} onNavigate={onNavigate}>
-                                    <div><Object3D name={t.path.slice(1)} sizes="170px" /></div>
+                                    <div><Object3D name={t.path.slice(1)} /></div>
                                     <b>{t.name}</b><span>{t.desc}</span><small>{t.source}</small>
                                 </PageLink></li>
                             ))}

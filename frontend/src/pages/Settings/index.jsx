@@ -1,12 +1,10 @@
-// Settings: theme, how results open, motion, the server, and the data kept in this browser.
+// Settings: how results open, motion, the server, and the data kept in this browser.
 
 import { useCallback, useEffect, useState } from "react";
 import VerdictHead from "../../components/Evidence/VerdictHead";
 import PageLink from "../../components/Shell/PageLink";
-import { ThemeGrid } from "../../components/Shell/ThemePicker";
-import { useAnalystMode, useGridVisible, useParticlesEnabled, useReducedMotionPref, useScanHistory } from "../../hooks/useLocalStorage";
+import { useAnalystMode, useReducedMotionPref, useScanHistory } from "../../hooks/useLocalStorage";
 import { useSystemReducedMotion } from "../../hooks/useMotionReduced";
-import { useSite } from "../../site";
 import { BASE_URL, api } from "../../utils/api";
 import "./settings.css";
 
@@ -20,12 +18,9 @@ function Switch({ label, desc, on, onChange, disabled }) {
 }
 
 export default function Settings({ onNavigate }) {
-    const [effects, setEffects] = useParticlesEnabled();
-    const [grid, setGrid] = useGridVisible();
     const [analyst, setAnalyst] = useAnalystMode();
     const [reduced, setReduced] = useReducedMotionPref();
     const system = useSystemReducedMotion();
-    const first = useSite() === 1;
     const { history, clearHistory } = useScanHistory();
     const [server, setServer] = useState("asking");
     const [sure, setSure] = useState(false);
@@ -39,22 +34,13 @@ export default function Settings({ onNavigate }) {
                 <p>Saved in this browser. Changes apply at once.</p>
             </VerdictHead>
             <div className="ns-work">
-                {first && (
-                    <section>
-                        <h2>Theme</h2>
-                        <ThemeGrid />
-                    </section>
-                )}
                 <div className="ns-two">
                     <section>
                         <h2>Reading and motion</h2>
                         <div className="set-rows">
                             <Switch label="Analyst mode" desc="Results open with their technical details already showing" on={analyst} onChange={setAnalyst} />
                             <Switch label="Reduce motion" desc={system ? "On, because your device asks for it" : "Nothing slides, fades or draws itself"} on={reduced || system} disabled={system} onChange={setReduced} />
-                            {first && <Switch label="Background effects" desc="Moving particles and a pointer trail. Uses more battery" on={effects} onChange={setEffects} />}
-                            {first && <Switch label="Hex grid" desc="An animated pattern behind the page" on={grid} onChange={setGrid} />}
                         </div>
-                        {!first && <p className="ns-quiet look-hint">Dashboard 2 has one fixed look. Themes and background effects are in the <PageLink to="/settings" site={1} onNavigate={onNavigate} className="ns-link">settings of Dashboard 1</PageLink>.</p>}
                     </section>
                     <div>
                         <section>

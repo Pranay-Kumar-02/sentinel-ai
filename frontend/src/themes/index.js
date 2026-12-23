@@ -1,12 +1,9 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // SENTINEL AI — THEME SYSTEM
-// Ten themes. refine.js gives all of them the same flat, readable token set.
+// Nine themes. refine.js gives all of them the same flat, readable token set.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { ember } from "./ember";
 import { cyber } from "./cyber";
-import { dusk } from "./dusk";
-import { readAddress } from "../site";
 import { nebula } from "./nebula";
 import { midnight } from "./midnight";
 import { matrix } from "./matrix";
@@ -18,11 +15,10 @@ import { phantom } from "./phantom";
 import { refineTheme } from "./refine";
 
 // ── Named exports (direct access) ────────────────────────────────────────────
-export { ember, cyber, nebula, midnight, matrix, emergency, arctic, aurora, enterprise, phantom };
+export { cyber, nebula, midnight, matrix, emergency, arctic, aurora, enterprise, phantom };
 
 // ── Theme Registry (ordered for UI picker) ───────────────────────────────────
 export const THEMES = [
-    ember,
     nebula,
     cyber,
     midnight,
@@ -34,14 +30,11 @@ export const THEMES = [
     phantom,
 ].map(refineTheme);
 
-// The fixed look of the second website. Nobody chooses it, so it is not in the list.
-export const DUSK = refineTheme(dusk);
-
 // ── Theme Map (keyed by id for O(1) lookup) ───────────────────────────────────
 export const THEME_MAP = Object.fromEntries(THEMES.map((t) => [t.id, t]));
 
 // ── Default theme ─────────────────────────────────────────────────────────────
-export const DEFAULT_THEME = THEME_MAP.ember;
+export const DEFAULT_THEME = THEME_MAP.cyber;
 
 // ── Resolve a theme by id, with safe fallback ─────────────────────────────────
 export function getTheme(id) {
@@ -50,14 +43,10 @@ export function getTheme(id) {
 
 // ── Persist & retrieve theme preference ───────────────────────────────────────
 const STORAGE_KEY = "sentinel_theme";
-// Earlier versions saved Cyber SOC, the old default, without anyone choosing it.
-const CHOSEN_KEY = "sentinel_theme_chosen";
 
 export function getSavedThemeId() {
     try {
-        const id = localStorage.getItem(STORAGE_KEY);
-        if (!THEME_MAP[id] || (id === "cyber" && !localStorage.getItem(CHOSEN_KEY))) return DEFAULT_THEME.id;
-        return id;
+        return localStorage.getItem(STORAGE_KEY) ?? DEFAULT_THEME.id;
     } catch {
         return DEFAULT_THEME.id;
     }
@@ -66,7 +55,6 @@ export function getSavedThemeId() {
 export function saveThemeId(id) {
     try {
         localStorage.setItem(STORAGE_KEY, id);
-        localStorage.setItem(CHOSEN_KEY, "1");
     } catch {
         // storage blocked — silent fail
     }
@@ -105,12 +93,6 @@ export function applyThemeToDom(theme) {
         "--lit-line": theme.litLine,
         "--on-lit": theme.onLit,
         "--on-lit-sub": theme.onLitSub,
-        "--lit-high": theme.litHigh,
-        "--lit-medium": theme.litMedium,
-        "--lit-ok": theme.litOk,
-        "--ns-strong": theme.strong,
-        "--ns-on-strong": theme.onStrong,
-        "--obj-tint": theme.objTint,
         "--globe-0": theme.globe[0],
         "--globe-1": theme.globe[1],
         "--globe-2": theme.globe[2],
@@ -225,9 +207,6 @@ export function applyThemeToDom(theme) {
     }
 
     root.dataset.theme = theme.id;
-    // Native controls, and the browser bar on phones, follow the theme.
-    root.style.colorScheme = theme.isLight ? "light" : "dark";
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme.bg);
 
     // Light theme toggle for Tailwind dark-mode utilities
     if (theme.isLight) {
@@ -250,7 +229,6 @@ export function setTheme(id) {
 // ── Init on app boot ──────────────────────────────────────────────────────────
 // Call once in main.jsx / App.jsx before first render.
 export function initTheme() {
-    const theme = readAddress(window.location.pathname).site === 2 ? DUSK : getTheme(getSavedThemeId());
-    applyThemeToDom(theme);
-    return theme;
+    const id = getSavedThemeId();
+    return setTheme(id);
 }

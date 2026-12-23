@@ -1,9 +1,5 @@
-.watch { position: relative; border-top: 1px solid var(--border); display: grid; grid-template-columns: min(450px, 34vw) minmax(0, 1fr) 290px; grid-template-rows: minmax(500px, 1fr) auto; min-height: 780px; padding: 0 var(--pad); }
 .watch-globe { position: absolute; inset: 0; }
 .watch-globe canvas { display: block; width: 100%; height: 100%; }
-.watch-now, .watch-feed { position: relative; padding-top: 36px; }
-.watch-title { font-size: clamp(30px, 3.1vw, 50px); line-height: 1.05; }
-.watch-now > p { max-width: 40ch; margin: 14px 0 18px; font-size: 16px; }
 .watch-feed { grid-column: 3; }
 .watch-feed p { margin: 4px 0 12px; color: var(--text-sub); font-size: 12.5px; }
 .watch-feed .ns-link { display: inline-block; margin-top: 12px; }
@@ -41,8 +37,6 @@
 .watch-week text { font: 400 12.5px var(--font-body); fill: var(--text-sub); }
 .watch-week text[data-name] { font-size: 13.5px; fill: var(--text); }
 
-.watch-below { padding-top: 44px; border-top: 1px solid var(--border); }
-.watch-two { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 80px; }
 .watch-bars { display: grid; gap: 11px; margin: 16px 0 0; }
 .watch-bars div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 14px; align-items: center; }
 .watch-bars dt { overflow-wrap: anywhere; }
@@ -54,18 +48,10 @@
 .watch-next a > :nth-child(2) { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 
 
-@media (max-width: 1199px) {
-  .watch { grid-template-columns: 35vw minmax(0, 1fr) 228px; }
-  .watch-two { gap: 48px; }
-}
 @media (max-width: 1000px) {
-  .watch { display: flex; flex-direction: column; min-height: 0; }
-  .watch-now, .watch-feed { padding-top: 26px; }
-  .watch-now > p { max-width: none; }
   .watch-week { order: 2; padding: 34px var(--pad) 10px; background: none; }
   .watch-globe { order: 3; position: relative; inset: auto; height: 330px; margin-top: 10px; }
   .watch-feed { order: 4; padding-bottom: 30px; }
   .watch-feed button { min-height: 44px; }
-  .watch-two { grid-template-columns: minmax(0, 1fr); gap: 44px; }
   .watch-next a { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 }

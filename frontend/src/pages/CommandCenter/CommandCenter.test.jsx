@@ -2,10 +2,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { ThemeProvider } from "../../context/ThemeContext";
-import { Site } from "../../site";
 import { LIVE_TOOLS } from "../Workspace/tools";
-import DashboardTwo from "./index";
+import CommandCenter from "./index";
 
 const flaw = (id, name) => ({ id, score: 9.8, published: new Date().toISOString(), description: `About ${id}`, priority: { tier: "act", reasons: [{ text: "Easy to attack" }], ...(name && { kev: { name, due_date: "2026-01-02" } }) } });
 vi.mock("../../hooks/useRecentCves", () => ({ useRecentCves: () => globalThis.recent }));
@@ -20,18 +18,18 @@ beforeEach(async () => {
     go.mockClear();
     host = document.body.appendChild(document.createElement("div"));
     root = createRoot(host);
-    await act(async () => root.render(<Site value={2}><ThemeProvider><DashboardTwo onNavigate={go} /></ThemeProvider></Site>));
+    await act(async () => root.render(<CommandCenter onNavigate={go} />));
     await act(async () => new Promise((r) => setTimeout(r, 10)));
 });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); });
 
 test("every tool is linked with its words, its sources and its own picture", () => {
     const cards = [...host.querySelectorAll(".d2-stack .d2-card")];
-    expect(cards.map((c) => c.getAttribute("href"))).toEqual(LIVE_TOOLS.map((t) => `/2${t.path}`));
+    expect(cards.map((c) => c.getAttribute("href"))).toEqual(LIVE_TOOLS.map((t) => t.path));
     LIVE_TOOLS.forEach((t, i) => {
         expect(cards[i].textContent).toContain(t.desc);
         expect(cards[i].textContent).toContain(t.source);
-        expect(cards[i].querySelector("img").getAttribute("src")).toMatch(/dusk\/\w+\.webp/);
+        expect(cards[i].querySelector("img").getAttribute("src")).toMatch(/objects\/\w+\.webp/);
     });
 });
 
@@ -46,8 +44,8 @@ test("each source says what it last answered and leads to the tool that asks it"
     expect(host.querySelectorAll(".d2-sources li")).toHaveLength(10);
     expect([row("NVD").dataset.on, row("NVD").textContent]).toEqual(["true", expect.stringContaining("answered")]);
     expect([row("URLhaus").dataset.on, row("URLhaus").textContent]).toEqual(["false", expect.stringContaining("no answer")]);
-    expect(row("crt.sh").querySelector("a").getAttribute("href")).toBe("/2/ctwatch");
-    const tools = LIVE_TOOLS.map((t) => `/2${t.path}`);
+    expect(row("crt.sh").querySelector("a").getAttribute("href")).toBe("/ctwatch");
+    const tools = LIVE_TOOLS.map((t) => t.path);
     host.querySelectorAll(".d2-sources a").forEach((a) => expect(tools).toContain(a.getAttribute("href")));
 });
 
@@ -77,9 +75,9 @@ test("an open card follows the pointer and the keyboard", async () => {
 test("the readouts link to their tools, and an unanswered source shows a dash, not zero", async () => {
     const read = () => [...host.querySelectorAll(".d2-now li")].map((l) => l.querySelector("b").textContent);
     expect(read()).toEqual(["1", "2", "–"]);
-    expect([...host.querySelectorAll(".d2-now a")].map((a) => a.getAttribute("href"))).toEqual(["/2/cve", "/2/cve", "/2/intelligence"]);
+    expect([...host.querySelectorAll(".d2-now a")].map((a) => a.getAttribute("href"))).toEqual(["/cve", "/cve", "/intelligence"]);
     globalThis.recent = { status: "ready", cves: [flaw("CVE-2026-2")], feeds: null };
-    await act(async () => root.render(<Site value={2}><ThemeProvider><DashboardTwo onNavigate={go} key="again" /></ThemeProvider></Site>));
+    await act(async () => root.render(<CommandCenter onNavigate={go} key="again" />));
     expect(read()[0]).toBe("–");
     expect(host.querySelector(".d2-now").textContent).toContain("CISA’s list did not answer");
 });

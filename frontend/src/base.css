@@ -1,5 +1,4 @@
-/* The browser defaults Sentinel starts from. Theme values come from themes/index.js,
-   which sets them on the page before anything is drawn. */
+/* The browser defaults Sentinel starts from. Colours come from colors.css. */
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 

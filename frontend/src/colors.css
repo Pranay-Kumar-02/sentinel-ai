@@ -1,0 +1,28 @@
+/* Sentinel's colours and fonts: black glass, graphite and one cold light. Red, amber and
+   green appear only where something is dangerous, urgent or fine. colors.test.js checks the contrast. */
+
+:root {
+  color-scheme: dark;
+
+  /* Page, panel, raised part, dividers, borders of controls */
+  --bg: #050607; --bg-card: #0b0e10; --bg-surface: #13191c; --border: #1f272b; --control: #6f7f87;
+  --text: #e9eff1; --text-sub: #a9b6bc; --text-muted: #8b9aa1;
+  --accent: #9be7f1; --accent-soft: rgba(155, 231, 241, 0.1); --on-accent: #07090a;
+  /* The main button and the current place */
+  --ns-strong: #e9eff1; --ns-on-strong: #07090a;
+
+  /* The sheet that holds evidence, and severity on it */
+  --lit: #0d1113; --lit-line: #29343a; --on-lit: #e9eff1; --on-lit-sub: #a9b6bc;
+  --lit-high: #ff6b76; --lit-medium: #f0b958; --lit-ok: #77cfa8;
+
+  /* Results */
+  --red: #ff6b76; --orange: #ff6b76; --amber: #f0b958; --green: #77cfa8; --blue: #a4c3e8;
+
+  /* The globe and the map */
+  --globe-0: #17343c; --globe-1: #0d1e24; --globe-2: #080f12; --globe-3: #050809;
+  --land-0: #c8f2f8; --land-1: #6a9aa4; --land-2: #34505a; --map: #3d5d67;
+
+  --font-display: "Archivo Variable", Arial, sans-serif;
+  --font-body: "Archivo Variable", Arial, sans-serif;
+  --font-mono: B612, Verdana, sans-serif;
+}

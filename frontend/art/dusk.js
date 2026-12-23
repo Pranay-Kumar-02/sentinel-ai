@@ -1,4 +1,4 @@
-// The second finish of the objects, used on Dashboard 2: brushed gunmetal and dark
+// The finish of the objects on the site: brushed gunmetal and dark
 // anodised metal like the lock of the opening scene, lit by cold light. Changes the
 // shared materials in place.
 

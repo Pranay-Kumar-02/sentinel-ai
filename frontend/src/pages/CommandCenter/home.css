@@ -1,4 +1,4 @@
-/* Dashboard 2, the home of the second website. Its colours and its bar are in src/site2.css. */
+/* The home page. The colours are in src/colors.css, the bar in src/folder.css. */
 
 @property --lean { syntax: "<number>"; inherits: false; initial-value: 0; }
 

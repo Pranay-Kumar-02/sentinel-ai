@@ -1,6 +1,6 @@
 // OSINT Recon: what public records say about a domain, link or IP address.
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import CheckRuns from "../../components/Evidence/CheckRuns";
 import RecentScans from "../../components/Evidence/RecentScans";
 import VerdictHead from "../../components/Evidence/VerdictHead";
@@ -15,7 +15,7 @@ import "./osint.css";
 
 const TRY = ["wikipedia.org", "paypa1-secure.net", "hdfc-alert.xyz", "amazon-prize.tk"];
 
-export default function OsintRecon({ onNavigate, onVerdict }) {
+export default function OsintRecon({ onNavigate }) {
     const { analyze, result, state, error, input, startedAt, cancelScan, reset } = useAnalysis(SCAN_TYPES.DOMAIN);
     const { engines } = useSyncExternalStore(subscribeSources, getSources);
     const [query, setQuery] = useState("");
@@ -29,7 +29,6 @@ export default function OsintRecon({ onNavigate, onVerdict }) {
 
     const head = state === "success" && result ? domainHeadline(result) : null;
     const verdict = head?.verdict;
-    useEffect(() => { if (verdict) onVerdict?.(verdict); }, [verdict, onVerdict]);
 
     if (head) {
         return (

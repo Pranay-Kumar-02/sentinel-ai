@@ -1,4 +1,4 @@
-// The opening scene of Dashboard 2: a machined lock on four draped sheets of dark
+// The opening scene of the home page: a machined lock on four draped sheets of dark
 // satin, under a cover that is pulled away. Plain WebGL 2, no library.
 //
 // The sheets were draped and shaded once (art/drape.mjs). The cover is real cloth,

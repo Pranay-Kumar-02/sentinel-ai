@@ -1,12 +1,12 @@
-// Drapes the sheets of Dashboard 2 and works out their soft shadows, once.
+// Drapes the sheets of the home page and works out their soft shadows, once.
 //   node art/drape.mjs          writes src/assets/drape.bin, a few minutes
 //   QUICK=1 node art/drape.mjs  the same with coarse shadows, for trying things out
 
 import { writeFileSync } from "node:fs";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { gzipSync } from "node:zlib";
-import { COVER, createCloth, createPile, FLOOR, GRID, GROUND, normals, pack, REACH, SIZES, SOLID } from "../src/pages/DashboardTwo/cloth.js";
-import { buildLock } from "../src/pages/DashboardTwo/lock.js";
+import { COVER, createCloth, createPile, FLOOR, GRID, GROUND, normals, pack, REACH, SIZES, SOLID } from "../src/pages/CommandCenter/cloth.js";
+import { buildLock } from "../src/pages/CommandCenter/lock.js";
 
 const quick = Boolean(process.env.QUICK), SKY = quick ? 24 : 80, KEY = quick ? 16 : 48;
 const random = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };

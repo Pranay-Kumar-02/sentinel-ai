@@ -6,7 +6,6 @@ import { useEffect, useRef } from "react";
 import LAND from "../../data/landDots.json";
 import { useMotionReduced } from "../../hooks/useMotionReduced";
 import { useSize } from "../../hooks/useSize";
-import { useTheme } from "../../hooks/useTheme";
 import { sunAt } from "../../utils/watch";
 
 const RAD = Math.PI / 180;
@@ -118,7 +117,6 @@ export default function Globe({ places, target, fit = false }) {
     const canvas = useRef(null);
     const view = useRef(null);
     const still = useMotionReduced();
-    const { colors } = useTheme();
     const [lon, lat] = target ?? [];
 
     useEffect(() => {
@@ -142,7 +140,7 @@ export default function Globe({ places, target, fit = false }) {
             if (k < 1) frame = requestAnimationFrame(step);
         });
         return () => cancelAnimationFrame(frame);
-    }, [width, height, places, lon, lat, still, colors, fit]);
+    }, [width, height, places, lon, lat, still, fit]);
 
     const words = places.length ? `Servers in the latest reports: ${places.map((p) => `${p.count} in ${p.name}`).join(", ")}.` : "No report locations to show.";
     return <div className="watch-globe" ref={box}><canvas ref={canvas} role="img" aria-label={`Globe. ${words}`} /></div>;

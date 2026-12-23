@@ -54,42 +54,19 @@ it("opens every page with one main heading and its own title, without errors", a
     await open("/");
 }, 20000);
 
-it("keeps the second website to itself: every link on every page stays in it", async () => {
-    localStorage.setItem("sentinel_theme", "nebula");
-    localStorage.setItem("sentinel_theme_chosen", "1");
-    for (const path of Object.keys(ROUTES)) {
-        await open(path === "/" ? "/2" : `/2${path}`);
-        expect(document.documentElement.dataset.theme, path).toBe("dusk");
-        await click("More");
-        const out = [...document.querySelectorAll("a[href^='/']")].filter((a) => !/^\/2(\/|$)/.test(a.getAttribute("href")));
-        expect(out.length, path).toBeGreaterThan(0);
-        for (const a of out) expect(`${a.textContent} ${a.getAttribute("aria-label") ?? ""}`, path).toContain("Dashboard 1");
-        act(() => root.unmount());
-        document.body.innerHTML = "";
-    }
-    expect(localStorage.getItem("sentinel_theme")).toBe("nebula");
-    expect(errors.mock.calls).toEqual([]);
-    await open("/email");
-    expect(document.documentElement.dataset.theme).toBe("nebula");
-    expect(document.querySelectorAll("a[href^='/2']")).toHaveLength(0);
-}, 30000);
-
-it("a tool opened from the second home stays in the second website, and so does going back", async () => {
-    await open("/dashboard-2");
-    expect(window.location.pathname).toBe("/2"); // its old address still works
-    const card = await until(() => document.querySelector(".d2-stack a[href='/2/email']"));
+it("opens a tool from the home page, and the older addresses still lead to the same pages", async () => {
+    await open("/");
+    const card = await until(() => document.querySelector(".d2-stack a[href='/email']"));
     await act(async () => card.click());
     await until(() => text().includes("Find out who really"));
-    expect([window.location.pathname, document.documentElement.dataset.theme]).toEqual(["/2/email", "dusk"]);
-    const press = (key, more) => act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key, ctrlKey: true, shiftKey: true, bubbles: true, ...more })));
-    await press("T");
-    expect(document.documentElement.dataset.theme).toBe("dusk");
-    act(() => root.unmount());
-    document.body.innerHTML = "";
-    await open("/2/nothing-here");
-    await click("All tools");
-    await until(() => text().includes("Threat Scanner"));
-    expect(window.location.pathname).toBe("/2/workspace");
+    expect(window.location.pathname).toBe("/email");
+    for (const [old, now] of [["/2", "/"], ["/dashboard-2", "/"], ["/2/email", "/email"], ["/2/learn#typosquatting", "/learn#typosquatting"]]) {
+        act(() => root.unmount());
+        document.body.innerHTML = "";
+        await open(old);
+        expect(window.location.pathname + window.location.hash).toBe(now);
+        expect(text(), old).not.toContain("There is no page here");
+    }
 });
 
 it("says so when an address does not exist, and leads back", async () => {
@@ -98,16 +75,6 @@ it("says so when an address does not exist, and leads back", async () => {
     await click("All tools");
     await until(() => text().includes("Threat Scanner"));
     expect(window.location.pathname).toBe("/workspace");
-});
-
-it("changes the theme once for each press of the shortcut", async () => {
-    await open("/about");
-    const press = () => act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "T", ctrlKey: true, shiftKey: true, bubbles: true })));
-    expect(document.documentElement.dataset.theme).toBe("ember");
-    await press();
-    expect(document.documentElement.dataset.theme).toBe("nebula");
-    await press();
-    expect(document.documentElement.dataset.theme).toBe("cyber");
 });
 
 it("Copilot: labels built-in answers, asks a server without chat only once, and links to the lesson", async () => {

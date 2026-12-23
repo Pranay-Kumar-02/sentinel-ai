@@ -1,3 +1,1 @@
-/* The renders are made in ember. Turning the hue recolours the accent and leaves
-   the grey metal alone, so one picture serves every theme. */
-.obj { display: block; width: 100%; height: auto; aspect-ratio: 1; filter: var(--obj-tint, none); user-select: none; }
+.obj { display: block; width: 100%; height: auto; aspect-ratio: 1; user-select: none; }

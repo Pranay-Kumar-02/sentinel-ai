@@ -1,23 +1,22 @@
-/* The second website. Black glass, graphite and one cold light; its colours are the
-   dusk palette in themes/refine.js. Red, amber and green appear only where something is
-   dangerous, urgent or fine. Its home page adds pages/DashboardTwo/dusk.css. */
+/* The frame: black glass with its corners cut out, and a tool page as one folder pulled out and
+   opened. The colours are in colors.css. The home page adds pages/CommandCenter/home.css. */
 
-:root[data-theme="dusk"] {
+:root {
   --ice: #9be7f1; --ice-line: rgba(155, 231, 241, 0.42); --line: rgba(200, 225, 235, 0.09);
   --grain: url("./assets/grain.png");
   --edge: 10px; --curve: 22px; --round-lit: 24px;
 }
-[data-theme="dusk"] body { font-size: 14.5px; }
+:root body { font-size: 14.5px; }
 
 /* As weak as the rules they replace, so a component can still set its own headings. */
-:where([data-theme="dusk"]) .ns-app :where(h1, h2, h3) { font-stretch: 100%; font-weight: 480; letter-spacing: -0.03em; }
-:where([data-theme="dusk"]) .ns-app :where([data-home="false"] .ns-work h2) { font-size: 25px; }
-[data-theme="dusk"] .ns-app .ns-lit .ns-btn { background: var(--ns-strong); color: var(--ns-on-strong); }
+:where(:root) .ns-app :where(h1, h2, h3) { font-stretch: 100%; font-weight: 480; letter-spacing: -0.03em; }
+:where(:root) .ns-app :where([data-home="false"] .ns-work h2) { font-size: 25px; }
+:root .ns-app .ns-lit .ns-btn { background: var(--ns-strong); color: var(--ns-on-strong); }
 
 /* ── The bar: two corners cut into the panel, and a pill ─── */
 
 @media (min-width: 1001px) {
-  [data-theme="dusk"] .ns-app {
+  :root .ns-app {
     .ns-main { padding-top: var(--edge); }
     .ns-bar { justify-content: space-between; gap: 0; padding: 0; background: none; border: 0; pointer-events: none; }
     .ns-bar > * { pointer-events: auto; }
@@ -36,7 +35,6 @@
     .ns-modes a:hover { background: rgba(200, 225, 235, 0.1); }
     .ns-modes a[aria-current] { background: linear-gradient(#253035, #161d20); box-shadow: inset 0 1px 0 rgba(200, 225, 235, 0.2); }
     .ns-modes a::after { display: none; }
-    .ns-homes { margin: 0; }
     .ns-ask { width: 192px; margin: 0; background: none; border-radius: 99px; }
     .ns-ask kbd { display: none; }
     .ns-actions { margin: 0; }
@@ -44,23 +42,23 @@
   }
 }
 @media (max-width: 1279px) and (min-width: 1001px) {
-  [data-theme="dusk"] .ns-app {
+  :root .ns-app {
     .ns-ask { width: 40px; padding: 0 10px; }
     .ns-ask span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
   }
 }
 
 /* Menus, search and the Copilot are cut from the same sheet. */
-[data-theme="dusk"] :is(.ns-pop, .cop, .palette) { background: linear-gradient(170deg, #151b1e, #0b0e10 70%); border-color: var(--lit-line); border-radius: 22px; box-shadow: inset 0 1px 0 rgba(200, 225, 235, 0.12), 0 40px 90px -30px #000; }
-[data-theme="dusk"] .ns-more { padding: 8px; }
-[data-theme="dusk"] .ns-more > * { border-radius: 14px; }
-[data-theme="dusk"] :is(.ns-more > :hover, .ns-more > [aria-current], .ns-alerts li > button:hover) { background: rgba(200, 225, 235, 0.07); }
-[data-theme="dusk"] .palette input { background: none; border-bottom: 1px solid var(--lit-line); }
-[data-theme="dusk"] .palette input:focus-visible { outline: 0; border-bottom-color: var(--ice); }
+:root :is(.ns-pop, .cop, .palette) { background: linear-gradient(170deg, #151b1e, #0b0e10 70%); border-color: var(--lit-line); border-radius: 22px; box-shadow: inset 0 1px 0 rgba(200, 225, 235, 0.12), 0 40px 90px -30px #000; }
+:root .ns-more { padding: 8px; }
+:root .ns-more > * { border-radius: 14px; }
+:root :is(.ns-more > :hover, .ns-more > [aria-current], .ns-alerts li > button:hover) { background: rgba(200, 225, 235, 0.07); }
+:root .palette input { background: none; border-bottom: 1px solid var(--lit-line); }
+:root .palette input:focus-visible { outline: 0; border-bottom-color: var(--ice); }
 
 /* ── A tool page: one folder, pulled out and opened ──────── */
 
-[data-theme="dusk"] .ns-app[data-home="false"] {
+:root .ns-app[data-home="false"] {
   --pad: clamp(32px, 4vw, 64px);
   --deep: #0f1416; --a: rgba(70, 150, 166, 0.2);
   &[data-mode="recon"] { --deep: #0c1519; --a: rgba(64, 140, 180, 0.2); }
@@ -129,7 +127,7 @@
 @media (min-width: 1001px) {
   /* What someone types into stands beside the object. What explains it runs along
      the full width below, as one row. */
-  [data-theme="dusk"] .ns-app[data-home="false"] .s2-head[data-object] + .ns-work:has(:is(.ns-pair, .ns-two, .cve-search) form, > :first-child :is(.about-list, .set-rows, .score-plain, .spot)) {
+  :root .ns-app[data-home="false"] .s2-head[data-object] + .ns-work:has(:is(.ns-pair, .ns-two, .cve-search) form, > :first-child :is(.about-list, .set-rows, .score-plain, .spot)) {
     > :nth-child(1 of .ns-pair, .ns-two), > section:first-child .ns-pair {
       display: block;
       > :first-child { width: min(860px, 57%); min-height: calc(37vw - 236px); }
@@ -148,7 +146,7 @@
     > section:first-child .ns-pair { > :first-child { min-height: 0; } > div + div { margin-top: 32px; } }
     > .cve-search { width: min(860px, 57%); min-height: calc(37vw - 200px); }
   }
-  [data-theme="dusk"] .ns-app[data-home="false"] {
+  :root .ns-app[data-home="false"] {
     .s2-head[data-object]:last-child { min-height: 37vw; }
     /* A long box gets shorter on a low window, so its button stays in view. */
     .scan-form textarea[rows="12"] { height: clamp(150px, calc(100vh - 646px), 420px); }
@@ -160,9 +158,9 @@
 /* ── Smaller screens ─────────────────────────────────────── */
 
 @media (max-width: 1000px) {
-  :root[data-theme="dusk"] { --edge: 8px; }
-  [data-theme="dusk"] .ns-app .ns-bar { background: var(--bg); border: 0; }
-  [data-theme="dusk"] .ns-app[data-home="false"] {
+  :root { --edge: 8px; }
+  :root .ns-app .ns-bar { background: var(--bg); border: 0; }
+  :root .ns-app[data-home="false"] {
     --pad: 16px;
     .ns-main { padding-top: calc(var(--bar) + 8px); }
     .ns-tools { padding: 0 18px; }

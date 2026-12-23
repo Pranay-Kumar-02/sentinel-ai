@@ -2,6 +2,27 @@
 
 22 December 2026. **Proposal, waiting for approval.** Working prototype: [design-concepts/index.html](design-concepts/index.html).
 
+## The site today (23 December 2026)
+
+One website with one fixed look: black glass, graphite and one cold light. It began as a second design at `/2`. The first design, its themes and its background effects were then removed on request, so where the sections below speak of themes, the pale sheet, the horizon or the globe page, they describe the earlier design.
+
+`src/colors.css` holds the colours, `src/folder.css` the frame and the tool pages, `src/pages/CommandCenter/home.css` the home page. `colors.test.js` checks the contrast. The addresses `/2`, `/2/...` and `/dashboard-2` still lead to the same pages.
+
+A tool page is an opened folder: the tools of a mode are its tabs, a steel object stands beside the form, and what explains the form runs below in one row. A verdict lights a lamp (shape and colour) and one of three slots in a steel bar. On small screens the object and the lamp stand above the headline. The objects are modelled in code (`frontend/art`) and shipped as WebP pictures; no 3D engine is sent to visitors.
+
+The home page:
+
+- **Frame.** The panel has its corners cut out for the logo and the tools. The menu floats as a pill.
+- **Lock under a cloth.** `lockScene.js` draws a machined lock on four sheets of dark satin in plain WebGL 2, without a library. The sheets were draped onto a stand and a floor by a cloth simulation once (`art/drape.mjs` writes `assets/drape.bin`). The cover is simulated live in a worker (`cloth.js`, `clothWorker.js`), so it never holds up the page. It is pulled away on opening; a click throws it back. Typing opens the lock. Fewer pixels on a slow machine; a stored picture (`assets/lock.webp`) without WebGL 2.
+- **Light.** `lockShaders.js`: the metal mirrors the draped cloth, the cloth mirrors the lit groove, one key light casts soft moving shadows, and bright parts glare before a film curve. Engraving, dial and wear are drawn in `lockMarks.js`.
+- **Sources.** Ten sources, each with its last answer and a link to the tool that asks it. Sources asked only during a check say so.
+- **Pointer light.** Cards and the source plate catch a light where the pointer is (`usePointerLight.js`). Only with a mouse and with motion on.
+- **Readouts.** Three live numbers at the foot of the panel, each with its source and tool. A source that did not answer shows a dash, never zero.
+- **Folders.** The 18 tools in four folders that pile up while scrolling. Tabs and keyboard focus bring a covered folder to the front. On screens under 1001 px wide or 740 px high they are plain lists.
+- **Colours.** Near-black, graphite and one ice-blue light. Red, amber and green only for danger, urgency and safety.
+- **First scroll.** An unseen copy of one folder is painted for 0.6 s while the page opens (`.d2-ahead`). Without it the first scroll stops for about a quarter of a second.
+- **Motion.** The Motion switch is the site's reduced-motion setting. Off means a still scene and no scroll effects. Drawing stops when the panel is out of sight.
+
 ## The idea
 
 An analyst on night watch. The room is dark, **the evidence is lit**, and every finding is tied by a line to the exact place it came from.
@@ -17,16 +38,6 @@ Three things make it Sentinel:
 ## What changed after the research
 
 The first draft had glow, cyan and a planet edge as scenery. Dribbble showed those are the category's clichés. The horizon is now a scale, glow appears once per page and only as the verdict's colour, and the main accent is the pale sheet, not cyan.
-
-## Ember and the 3D objects (23 December 2026)
-
-Ember is the theme people see first: a black room, dark metal, one warm light. Cyber SOC, Black Nebula and the other seven themes stay and can be chosen in the bar.
-
-- **Objects.** Each tool has its own 3D object, modelled in code (`frontend/art`) and shipped as WebP pictures of 7 to 40 KB. No 3D engine is sent to visitors. A hue filter gives the accent the colour of the theme.
-- **Where they stand.** The home page opens with the shield and six tools, each a link. Tool pages show their object until there is a verdict; then the verdict scale takes its place.
-- **Danger is not the brand colour.** In Ember, danger is crimson and the accent is orange. Every verdict also has its own shape and word.
-- **Evidence surface.** In Ember it is dark glass, not a pale sheet. Severity colours for it are set per theme and tested for contrast.
-- **Motion.** The scene leans a few pixels towards the mouse. Nothing moves by itself after the page has opened, and reduced motion turns the lean off.
 
 ## Colour
 
@@ -123,24 +134,3 @@ The marker movement is specified but not in the prototype. Results are readable 
 - Checked in Chrome: no sideways overflow from 320 to 1920 px, no axe violations on seven screens at 390 and 1440 px in either theme, no animation at rest.
 - Not checked: other browsers, real phones, screen readers, or people using it.
 - QR, Command, Vulnerabilities, Records and other tools are named in the menu but not designed yet.
-
-## Dashboard 2
-
-A second website at `/2`, to compare with the first. Every tool has its own address there (`/2/email`), and menus, search, Copilot and shortcuts stay inside it. The only ways across are the 1/2 switch on the two homes, "Dashboard 1" or "Dashboard 2" in the More menu and in search, and the link in Settings. The old address `/dashboard-2` leads to `/2`.
-
-The two share the tools, the scoring, the server and the checks saved in this browser. They do not share the look: `src/site.js` holds the addresses, `src/themes/dusk.js` the colours, `src/site2.css` the layout. The second has one fixed look, so it has no theme menu and leaves the theme saved for the first alone.
-
-A tool page is an opened folder: the tools of a mode are its tabs, a steel object stands beside the form, and what explains the form runs below in one row. A verdict lights a lamp (shape and colour) and one of three slots in a steel bar. On small screens the object and the lamp stand above the headline.
-
-The home page uses the same live data as the Command Center (`useWatch`, `Lists`):
-
-- **Frame.** The panel has its corners cut out for the logo and the tools. The menu floats as a pill.
-- **Lock under a cloth.** `lockScene.js` draws a machined lock on four sheets of dark satin in plain WebGL 2, without a library. The sheets were draped onto a stand and a floor by a cloth simulation once (`art/drape.mjs` writes `assets/drape.bin`). The cover is simulated live in a worker (`cloth.js`, `clothWorker.js`), so it never holds up the page. It is pulled away on opening; a click throws it back. Typing opens the lock. Fewer pixels on a slow machine; a stored picture (`assets/lock.webp`) without WebGL 2.
-- **Light.** `lockShaders.js`: the metal mirrors the draped cloth, the cloth mirrors the lit groove, one key light casts soft moving shadows, and bright parts glare before a film curve. Engraving, dial and wear are drawn in `lockMarks.js`.
-- **Sources.** Ten sources, each with its last answer and a link to the tool that asks it. Sources asked only during a check say so.
-- **Pointer light.** Cards and the source plate catch a light where the pointer is (`usePointerLight.js`). Only with a mouse and with motion on.
-- **Readouts.** Three live numbers at the foot of the panel, each with its source and tool. A source that did not answer shows a dash, never zero.
-- **Folders.** The 18 tools in four folders that pile up while scrolling. Tabs and keyboard focus bring a covered folder to the front. On screens under 1001 px wide or 740 px high they are plain lists.
-- **Colours.** Near-black, graphite and one ice-blue light in every theme. Red, amber and green only for danger, urgency and safety.
-- **First scroll.** An unseen copy of one folder is painted for 0.6 s while the page opens (`.d2-ahead`). Without it the first scroll stops for about a quarter of a second.
-- **Motion.** The Motion switch is the site's reduced-motion setting. Off means a still scene and no scroll effects. Drawing stops when the panel is out of sight.

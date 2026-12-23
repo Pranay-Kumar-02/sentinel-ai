@@ -4,7 +4,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import LAND from "../../data/landDots.json";
 import { useSize } from "../../hooks/useSize";
-import { useTheme } from "../../hooks/useTheme";
 
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const TOP = 76; // latitudes shown: enough for every inhabited place
@@ -44,7 +43,6 @@ function layout(places, w, h, keepOut) {
 export default function FlatMap({ places, chosen, onChoose, children }) {
     const [ref, { width: w, height: h }] = useSize();
     const canvas = useRef(null);
-    const { colors } = useTheme();
     const wide = w >= 960;
     const marks = useMemo(() => (w && h ? layout(places, w, h, wide ? { left: 0, top: 0, w: w * 0.36, h: h * 0.62, id: "" } : null) : []), [places, w, h, wide]);
 
@@ -65,7 +63,7 @@ export default function FlatMap({ places, chosen, onChoose, children }) {
             const [x, y] = at(LAND[i] / 10, lat);
             g.fillRect(x, y, size, size);
         }
-    }, [w, h, colors]);
+    }, [w, h]);
 
     const on = marks.find((m) => m.name === chosen);
     return (

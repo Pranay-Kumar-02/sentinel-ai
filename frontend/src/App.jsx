@@ -14,6 +14,7 @@ import TopBar, { ToolRow } from "./components/Shell/TopBar";
 import { useIsMobile } from "./hooks/useIsMobile";
 import { useSentinelShortcuts } from "./hooks/useKeyboard";
 import { applyReducedMotion, useMotionReduced } from "./hooks/useMotionReduced";
+import { motion, scrollPage } from "./motion/scroll";
 import { ROUTES, titleOf } from "./routes";
 
 const AICopilot = lazy(() => import("./components/AICopilot/AICopilot"));
@@ -51,6 +52,13 @@ export default function App() {
     const compact = useIsMobile(1001);
     const reduced = useMotionReduced();
     useLayoutEffect(() => applyReducedMotion(reduced), [reduced]);
+    // The smooth scroll arrives after the page and leaves when motion is turned off.
+    useEffect(() => {
+        if (reduced) return undefined;
+        let stop, gone = false;
+        import("./motion/clock").then((m) => { if (!gone) stop = m.startScroll(); }, () => {});
+        return () => { gone = true; stop?.(); };
+    }, [reduced]);
 
     const [copilot, setCopilot] = useState(false);
     const [palette, setPalette] = useState(false);
@@ -65,9 +73,11 @@ export default function App() {
         if (window.location.pathname + window.location.hash !== url) window.history.pushState({ path: to }, "", url);
         setPath(to);
         window.dispatchEvent(new PopStateEvent("popstate")); // an open page with its own addresses reads the new one
-        window.scrollTo({ top: 0, behavior: "instant" });
+        scrollPage(0, { instant: true });
     }, []);
     const shown = useRef(path);
+    const seam = useRef(null);
+    useLayoutEffect(() => { if (shown.current !== path) motion.moves?.openSeam(seam.current); }, [path]);
     useEffect(() => {
         document.title = titleOf(path);
         // A link inside the old page is gone now, so the keyboard continues at the new page.
@@ -106,7 +116,7 @@ export default function App() {
             <TopBar activePath={path} compact={compact} onNavigate={navigate} onOpenSearch={() => setPalette(true)} onToggleCopilot={() => setCopilot((v) => !v)} />
             <main id="main" tabIndex={-1} className="ns-main">
                 {path !== "/" && <ToolRow activePath={path} onNavigate={navigate} />}
-                {/* The key restarts the page fade. */}
+                {/* The key gives each page a fresh start. */}
                 <div key={path} className="ns-page">
                     <PageObject value={objectOf(path)}><PageError path={path} onNavigate={navigate}>
                         <Suspense fallback={<p role="status" className="ns-page-wait">Opening the page</p>}>
@@ -115,6 +125,7 @@ export default function App() {
                     </PageError></PageObject>
                 </div>
             </main>
+            <div ref={seam} className="ns-seam" aria-hidden="true"><i /><i /><b /></div>
             {compact ? <PhoneTabs activePath={path} onNavigate={navigate} /> : <SourceStrip />}
 
             <Suspense fallback={null}>

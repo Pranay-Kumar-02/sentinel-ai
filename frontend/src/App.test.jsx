@@ -56,7 +56,7 @@ it("opens every page with one main heading and its own title, without errors", a
 
 it("opens a tool from the home page, and the older addresses still lead to the same pages", async () => {
     await open("/");
-    const card = await until(() => document.querySelector(".d2-stack a[href='/email']"));
+    const card = await until(() => document.querySelector(".d3-chapter a[href='/email']"));
     await act(async () => card.click());
     await until(() => text().includes("Find out who really"));
     expect(window.location.pathname).toBe("/email");

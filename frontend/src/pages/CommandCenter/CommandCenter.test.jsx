@@ -24,7 +24,7 @@ beforeEach(async () => {
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); });
 
 test("every tool is linked with its words, its sources and its own picture", () => {
-    const cards = [...host.querySelectorAll(".d2-stack .d2-card")];
+    const cards = [...host.querySelectorAll(".d3-chapter .d3-row")];
     expect(cards.map((c) => c.getAttribute("href"))).toEqual(LIVE_TOOLS.map((t) => t.path));
     LIVE_TOOLS.forEach((t, i) => {
         expect(cards[i].textContent).toContain(t.desc);
@@ -49,9 +49,20 @@ test("each source says what it last answered and leads to the tool that asks it"
     host.querySelectorAll(".d2-sources a").forEach((a) => expect(tools).toContain(a.getAttribute("href")));
 });
 
-test("without WebGL 2 the stored picture stands in for the scene", () => {
+test("without WebGL 2 the whole story is told in still pictures", () => {
+    expect(host.querySelector(".d2").dataset.live).toBe("false");
+    expect(host.querySelector(".d3-world")).toBeNull();
     expect(host.querySelector(".d2-scene").dataset.state).toBe("failed");
-    expect(host.querySelector(".d2-scene img")).not.toBeNull();
+    expect(host.querySelector(".d2-scene img").getAttribute("src")).toMatch(/taken\/hero\.webp/);
+    const stills = [...host.querySelectorAll(".d3-chapter > .d3-still")].map((i) => i.getAttribute("src").match(/taken\/(\w+)/)[1]);
+    expect(stills).toEqual([...host.querySelectorAll(".d3-chapter")].map((c) => c.id));
+    expect(host.querySelector(".watch-globe canvas").getAttribute("aria-label")).toContain("Globe.");
+});
+
+test("every link of the rail leads to a part of the page", () => {
+    const stops = [...host.querySelectorAll(".d3-rail a")].map((a) => a.getAttribute("href"));
+    expect(stops.length).toBeGreaterThan(6);
+    stops.forEach((s) => expect(host.querySelector(s)).not.toBeNull());
 });
 
 test("the motion switch turns motion off for the whole site and back on", async () => {
@@ -66,7 +77,7 @@ test("the motion switch turns motion off for the whole site and back on", async 
 });
 
 test("an open card follows the pointer and the keyboard", async () => {
-    const items = [...host.querySelectorAll(".d2-stack .d2-folder:first-child .d2-cards li")];
+    const items = [...host.querySelectorAll(".d3-chapter:first-of-type .d3-rows li")];
     expect(items.map((i) => i.dataset.open).indexOf("true")).toBe(0);
     await act(async () => items[2].querySelector("a").focus());
     expect(items.map((i) => i.dataset.open)).toEqual(["false", "false", "true", "false", "false", "false"]);
@@ -80,11 +91,4 @@ test("the readouts link to their tools, and an unanswered source shows a dash, n
     await act(async () => root.render(<CommandCenter onNavigate={go} key="again" />));
     expect(read()[0]).toBe("–");
     expect(host.querySelector(".d2-now").textContent).toContain("CISA’s list did not answer");
-});
-
-test("the copy that warms up the graphics chip cannot be reached and goes away", async () => {
-    const copy = host.querySelector(".d2-ahead");
-    expect([copy.inert, copy.getAttribute("aria-hidden")]).toEqual([true, "true"]);
-    await act(async () => { await new Promise((r) => setTimeout(r, 700)); });
-    expect(host.querySelector(".d2-ahead")).toBeNull();
 });

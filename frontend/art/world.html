@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>World test</title>
+<style>html,body{margin:0;background:#050607;height:100%;overflow:hidden}canvas{width:100vw;height:100vh;display:block}</style>
+<canvas></canvas>
+<script type="module">
+// A bench for the home page's 3D: /art/world.html on the dev server. window.show({ ...rig }) draws one still.
+import "@fontsource-variable/archivo/standard.css";
+import { pictures } from "../src/pages/CommandCenter/world/story.js";
+import { createWorld, START } from "../src/pages/CommandCenter/world/stage.js";
+const t = performance.now();
+const world = await createWorld(document.querySelector("canvas"), { onFail: (w) => { window.failed = w; } });
+world.size(innerWidth, innerHeight);
+window.world = world; window.START = START;
+window.show = (rig = {}, place = {}) => { world.put({ x: 1, y: 0, zoom: 1, ...place }); world.still({ ...START, ...rig }); };
+// The stills of the home page: the settled picture of each part, in the middle of the frame.
+window.still = (name) => { const { set, then = {} } = pictures(false)[name], half = {}; const k = name === "end" ? 1 : 0.5; for (const [key, v] of Object.entries(then)) half[key] = set[key] + (v - set[key]) * k; window.show({ ...set, ...half, sx: 0, sy: 0, far: (half.far ?? set.far) * (name === "hero" ? 1.0 : 1.12) }); };
+window.show();
+window.ready = performance.now() - t;
+</script>

@@ -7,10 +7,9 @@ export function usePointerLight(ref, on) {
     useEffect(() => {
         const el = ref.current;
         if (!on || !el || !window.matchMedia?.("(hover: hover) and (pointer: fine)").matches) return undefined;
-        let frame = 0, spot = null, lit = null;
+        let lit = null;
         const off = () => { if (lit) for (const k of ["--mx", "--my", "--tx", "--ty"]) lit.style.removeProperty(k); lit = null; };
-        const paint = () => {
-            frame = 0;
+        const move = (spot) => {
             const now = spot.target.closest?.(".d2-lit") ?? null;
             if (now !== lit) off();
             lit = now;
@@ -21,10 +20,8 @@ export function usePointerLight(ref, on) {
             lit.style.setProperty("--tx", ((x / box.width) * 2 - 1).toFixed(3));
             lit.style.setProperty("--ty", ((y / box.height) * 2 - 1).toFixed(3));
         };
-        const move = (e) => { spot = e; frame ||= requestAnimationFrame(paint); };
-        const leave = () => { cancelAnimationFrame(frame); frame = 0; off(); };
         el.addEventListener("pointermove", move, { passive: true });
-        el.addEventListener("pointerleave", leave);
-        return () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerleave", leave); leave(); };
+        el.addEventListener("pointerleave", off);
+        return () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerleave", off); off(); };
     }, [ref, on]);
 }

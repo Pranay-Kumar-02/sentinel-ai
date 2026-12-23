@@ -3,7 +3,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { ThemeProvider } from "../../context/ThemeContext";
 import { loadWatchlist, saveWatchlist } from "../../utils/ctWatch";
 import BreachMonitor from "../Workspace/BreachMonitor";
 import CTWatch from "../Workspace/CTWatch";
@@ -16,7 +15,7 @@ window.scrollTo = vi.fn();
 let root;
 const go = vi.fn();
 const text = () => document.body.textContent;
-const mount = (Page) => { root = createRoot(document.body.appendChild(document.createElement("div"))); act(() => root.render(<ThemeProvider><Page onNavigate={go} /></ThemeProvider>)); };
+const mount = (Page) => { root = createRoot(document.body.appendChild(document.createElement("div"))); act(() => root.render(<Page onNavigate={go} />)); };
 const answer = (body, status = 200) => { globalThis.fetch = vi.fn(async () => new Response(JSON.stringify(body), { status })); };
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 20)); });
 const ask = async (value) => {

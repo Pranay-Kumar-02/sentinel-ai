@@ -2,7 +2,7 @@
 // SENTINEL AI — useThreatFeed hook (v2 — REAL DATA)
 // Polls the backend's /threat-feed/live endpoint (real URLhaus data) instead
 // of generating simulated threats client-side. Same public interface as the
-// old version, so LiveFeed.jsx and any other consumer need ZERO changes.
+// old version, so its consumers need ZERO changes.
 //
 // Usage:
 //   const { feed, isLive, pause, resume, clearFeed } = useThreatFeed()

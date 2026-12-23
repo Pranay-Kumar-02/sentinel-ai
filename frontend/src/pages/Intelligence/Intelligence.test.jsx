@@ -5,7 +5,6 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("../../utils/api", () => ({ default: { threatFeedLive: vi.fn() }, APIError: class APIError extends Error {}, BASE_URL: "" }));
 vi.mock("../../hooks/useSize", () => ({ useSize: () => [{ current: null }, { width: 1200, height: 600 }] }));
-vi.mock("../../hooks/useTheme", () => ({ useTheme: () => ({ colors: {} }) }));
 import api from "../../utils/api";
 import { resetSharedThreatFeed } from "../../hooks/useThreatFeed";
 import Intelligence from "./index";

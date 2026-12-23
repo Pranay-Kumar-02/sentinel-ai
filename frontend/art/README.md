@@ -11,11 +11,10 @@ returns a data URL. The names are in `objectNames`. Save the file as
 metal under cold soft boxes. Do not edit files while a render runs; the dev server
 reloads the page and the picture is lost.
 
-This folder is not part of the site: nothing in `src` imports it, so three.js is
-never sent to visitors.
+This folder is not part of the site: nothing in `src` imports it.
 
 ## Still pictures of the home page
 
-`lock.html` shows the opening scene alone (`?go` pulls the cover away); its settled picture is `src/assets/lock.webp`. `node art/drape.mjs` drapes the sheets again and writes `src/assets/drape.bin`; run it after changing the lock, the stand or a sheet. `QUICK=1` uses fewer shadow rays, for trying things out.
+`world.html` shows the scene of the home page with any set of values; the pictures in `src/assets/taken` come from it. `node art/drape.mjs` drapes the sheets again and writes `src/assets/drape.bin`; run it after changing the lock, the stand or a sheet. `QUICK=1` uses fewer shadow rays, for trying things out.
 
-`horizon.html` draws the edge of the earth at the end of the home page (`src/assets/horizon.webp`, laid on the colour of its panel) and the fine grain (`src/assets/grain.png`).
+`horizon.html` draws the fine grain (`src/assets/grain.png`), and the edge of the earth that an earlier home page ended with.

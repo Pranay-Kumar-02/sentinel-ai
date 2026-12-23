@@ -3,9 +3,16 @@
 
 import { lazy } from "react";
 import { NAV_FOOTER, NAV_GROUPS } from "./components/Sidebar/navigation";
+import { isMotionReduced } from "./hooks/useMotionReduced";
+
+/** The home page with its 3D engine, which would otherwise be asked for only once the page stands. */
+function home() {
+    if (!isMotionReduced() && "WebGL2RenderingContext" in window) import("./pages/CommandCenter/world/stage").catch(() => {});
+    return import("./pages/CommandCenter");
+}
 
 const LOAD = {
-    "/": () => import("./pages/CommandCenter"),
+    "/": home,
     "/scanner": () => import("./pages/ThreatScanner"),
     "/forensics": () => import("./pages/ForensicsLab"),
     "/email": () => import("./pages/EmailAnalyzer"),

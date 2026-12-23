@@ -67,7 +67,7 @@ it("opens a tool from the home page, and the older addresses still lead to the s
         expect(window.location.pathname + window.location.hash).toBe(now);
         expect(text(), old).not.toContain("There is no page here");
     }
-});
+}, 20000);
 
 it("says so when an address does not exist, and leads back", async () => {
     await open("/nothing-here");

@@ -54,6 +54,8 @@ export function createPost(samples) {
 
     return {
         main, look,
+        /** Every pass with the target it draws into, to be prepared ahead. */
+        passes: () => [[down, glare[0]], [up, glare[0]], [film, null]].map(([p, to]) => [p.material, to]),
         size(w, h) { main.setSize(w, h); look.uSize.value.set(w, h); glare.forEach((g, k) => g.setSize(Math.max(1, w >> (k + 1)), Math.max(1, h >> (k + 1)))); },
         render(renderer) {
             const go = (p, from, to) => { p.material.uniforms.uFrom.value = from.texture; renderer.setRenderTarget(to); p.render(renderer); };

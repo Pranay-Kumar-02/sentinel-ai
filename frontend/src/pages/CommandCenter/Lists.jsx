@@ -3,7 +3,7 @@
 import PageLink from "../../components/Shell/PageLink";
 import { feedsLine, tierStyle } from "../../utils/cvePriority";
 import { handOff } from "../../utils/handoff";
-import { shortDay } from "../../utils/watch";
+import { minutesText, shortDay } from "../../utils/watch";
 import "./watch.css";
 
 function CveLink({ id, onNavigate, children }) {
@@ -36,7 +36,7 @@ export function FeedList({ view, error, chosen, onChoose, onNavigate }) {
         <>
             {view.count > 0 ? (
                 <>
-                    <p>{view.count}{view.minutes ? ` in ${view.minutes} minutes` : ""}, from URLhaus. A mark shows where a server is, not who runs it. The lit side of the globe is in daylight now.</p>
+                    <p>{view.count}{view.minutes ? ` in ${minutesText(view.minutes)}` : ""}, from URLhaus. A mark shows where a server is, not who runs it. The lit side of the globe is in daylight now.</p>
                     {view.hosts.slice(0, 6).map((h) => (
                         <button key={h.id} type="button" aria-pressed={h.id === chosen} disabled={!h.at} onClick={() => onChoose(h.id)}>
                             <span>{h.time}</span><span>{h.host}</span><span>{h.count > 1 ? `${h.count}×` : h.country ?? "No place"}</span>

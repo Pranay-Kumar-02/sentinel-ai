@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { gsap } from "../../motion/clock";
+import { sceneFiles } from "./world/files";
 
 const HOME = [10, 16];
 const interactive = "a, button, input, textarea, form, label, h1, p";
@@ -42,6 +43,7 @@ export default function World({ page, places, target, onState }) {
         undo.push(() => canvas.remove());
 
         (async () => {
+            sceneFiles();
             const [{ createWorld }, { tellStory }] = await Promise.all([import("./world/stage"), import("./world/story")]);
             if (stop.signal.aborted) return;
             const world = await createWorld(canvas, { signal: stop.signal, onFail: fail });

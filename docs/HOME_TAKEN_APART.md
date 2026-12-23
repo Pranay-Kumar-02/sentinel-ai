@@ -53,12 +53,25 @@ Nothing is copied: no code, model, picture, text or layout from these sites.
 
 | Library | Why | Sent (gzip) | Without it |
 |---|---|---|---|
-| three (MIT) | Real materials, shadows and light from a photographed room | 164 KB, home page only, after the page is readable | The earlier hand-written WebGL: smaller, but every surface had to be coded |
+| three (MIT) | Real materials, shadows and light from a photographed room | 164 KB, home page only, together with the page | The earlier hand-written WebGL: smaller, but every surface had to be coded |
 | gsap with ScrollTrigger and SplitText (free standard licence, not MIT) | One timeline tied to the scroll, split headings | 54 KB together with the next two | CSS scroll timelines: not in every browser, cannot drive a 3D scene |
 | lenis (MIT) | Smooth wheel scroll | in the above | Browser scrolling, which is what reduced motion gets |
 | @gsap/react | Cleans animations up when a page closes | in the above | Doing it by hand |
 
 The scene also loads about 930 KB of files (light, floor, cloth), home page only. With reduced motion the 54 KB are still sent.
+
+### First visit
+
+Building the shaders takes longer than the download, so it runs beside it: `stage.js` starts it with empty textures and fills them in when the files arrive. A stand-in shape needs the same attributes as the real one, or three.js builds the shader twice (`standIn` in `materials.js`). `studioLight` uses internals of three.js 0.185; check it after an update.
+
+Measured with an empty cache in Chrome on one laptop, three visits each, until the scene is live:
+
+| Line | Before | After |
+|---|---|---|
+| 8 Mbit/s | 8.3 to 8.5 s | 4.2 to 4.7 s |
+| 50 Mbit/s (fewer visits) | 6.9 s | 3.9 to 4.2 s |
+
+On the slow line the headline comes about 0.2 s later, because the engine now travels with the page.
 
 ## Measured on 23 December 2026
 

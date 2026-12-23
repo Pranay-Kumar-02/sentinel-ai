@@ -3,23 +3,19 @@
 // calls frame(seconds since the last one). What to show is in `rig`; story.js moves it.
 
 import {
-    Color, DataTexture, DirectionalLight, EquirectangularReflectionMapping, Group, ImageBitmapLoader, LinearFilter, PCFShadowMap, PerspectiveCamera, PMREMGenerator, PointLight, RGBAFormat, Scene, SRGBColorSpace, Texture, Vector3, WebGLRenderer,
+    Color, DataTexture, DirectionalLight, EquirectangularReflectionMapping, Group, LinearFilter, Mesh, PCFShadowMap, PerspectiveCamera, PMREMGenerator, PointLight, RGBAFormat, Scene, SRGBColorSpace, Texture, Vector3, WebGLRenderer,
 } from "three";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
-import drape from "../../../assets/drape.bin?url";
-import studio from "../../../assets/polyhaven/studio.hdr.bin?url";
-import floorColor from "../../../assets/polyhaven/floor-color.webp";
-import floorNormal from "../../../assets/polyhaven/floor-normal.webp";
-import floorRough from "../../../assets/polyhaven/floor-rough.webp";
 import { createCloths } from "./cloths";
 import { createEarth } from "./earth";
+import { sceneFiles } from "./files";
 import { createGround, MIRRORED } from "./ground";
 import { APART, AXIS, buildLock } from "./layers";
 import { brushed, engraving, scale, traces } from "./marks";
-import { createMaterials, ICE } from "./materials";
+import { createMaterials, ICE, standIn } from "./materials";
 import { createPost } from "./post";
 
-const VIEW = 25, MOST = 1.75e6, EARTH = -17, EARTH_SIZE = 2;
+const VIEW = 25, MOST = 1.75e6, EARTH = -17, EARTH_SIZE = 2, SKY = 1024;
 const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 const follow = (s, to, stiff, damp, dt) => { s.v += ((to - s.x) * stiff - s.v * damp) * dt; s.x += s.v * dt; };
 const spring = (x = 0) => ({ x, v: 0 });
@@ -31,27 +27,63 @@ export const START = {
     earth: 0, rush: 0, bend: 0, dark: 0, room: 1,
 };
 
-async function light() {
-    const file = await (await fetch(studio)).blob();
+async function light(blob) {
+    const file = await blob;
     const { data, width, height, type } = new HDRLoader().parse(await new Response(file.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
     const t = new DataTexture(data, width, height, RGBAFormat, type, EquirectangularReflectionMapping);
     t.minFilter = t.magFilter = LinearFilter; t.flipY = true; t.needsUpdate = true;
     return t;
 }
-async function picture(url, sharp, color) {
-    const t = new Texture(await new ImageBitmapLoader().setOptions({ imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" }).loadAsync(url));
-    t.flipY = false; t.anisotropy = sharp; t.needsUpdate = true;
+/** An empty texture that can already be put on a material. fill() gives it, and its copies, the picture. */
+function picture(blob, sharp, color) {
+    const t = new Texture();
+    t.flipY = false; t.anisotropy = sharp;
     if (color) t.colorSpace = SRGBColorSpace;
+    const image = blob.then((b) => createImageBitmap(b, { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" }));
+    image.catch(() => {});
+    t.userData.fill = async (...copies) => { t.image = await image; for (const c of [t, ...copies]) c.needsUpdate = true; };
     return t;
 }
 const breath = () => new Promise((r) => { setTimeout(r); });
+const flat = new PerspectiveCamera();
+
+/**
+ * Turns the studio picture into light for every roughness. Building that shader takes about a
+ * second, so it is begun at once and in the background; the picture is filled in when it arrives.
+ */
+function studioLight(renderer) {
+    const pmrem = new PMREMGenerator(renderer);
+    let target = null, built;
+    // These are internals of three.js 0.185. Without them the light still works, only later.
+    if (pmrem._setSize && pmrem._allocateTargets) {
+        pmrem._setSize(SKY / 4);
+        target = pmrem._allocateTargets();
+        if (pmrem._ggxMaterial) built = prepare(renderer, [pmrem._ggxMaterial], target);
+    }
+    return {
+        early: target?.texture ?? null, built,
+        fill(sky) { target = pmrem.fromEquirectangular(sky, target); sky.dispose(); pmrem.dispose(); return target.texture; },
+        dispose() { target?.dispose(); pmrem.dispose(); },
+    };
+}
+/** Builds shaders beside the page, for the target they will draw into. */
+function prepare(renderer, materials, target, scene = null) {
+    const box = new Group();
+    box.add(...materials.map((m) => new Mesh(standIn("position"), m)));
+    renderer.setRenderTarget(target);
+    const done = renderer.compileAsync(box, flat, scene);
+    renderer.setRenderTarget(null);
+    return done;
+}
 
 export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
     let gone = false, failed = false;
     const renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance" });
-    const undo = [() => renderer.dispose()];
+    const undo = [() => renderer.dispose()], shaders = [];
     const fail = (why) => { if (failed || gone) return; failed = true; onFail(why); };
-    const dispose = () => { if (gone) return; gone = true; undo.reverse().forEach((f) => f()); renderer.forceContextLoss(); };
+    const clear = () => { undo.reverse().forEach((f) => f()); renderer.forceContextLoss(); };
+    // three.js asks every shader in the making whether it is ready, so none may go before that.
+    const dispose = () => { if (gone) return; gone = true; if (shaders.length) Promise.allSettled(shaders).then(clear); else clear(); };
     signal?.addEventListener("abort", dispose, { once: true });
     const stop = () => { if (gone) throw new DOMException("Closed", "AbortError"); };
     canvas.addEventListener("webglcontextlost", () => fail("The graphics context was lost."));
@@ -63,18 +95,19 @@ export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
     renderer.setClearColor(0x000000, 0);
 
     const sharp = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    const [sky, floorC, floorN, floorR, sheets] = await Promise.all([
-        light(), picture(floorColor, sharp, true), picture(floorNormal, sharp), picture(floorRough, sharp), fetch(drape).then((r) => r.arrayBuffer()),
-        document.fonts?.load("600 40px 'Archivo Variable'", "S0").catch(() => {}),
-    ]);
+    // While the files travel, everything that does not need them is made.
+    const files = sceneFiles(), floorC = picture(files.color, sharp, true), floorN = picture(files.normal, sharp), floorR = picture(files.rough, sharp), wear = floorR.clone();
+    const sky = light(files.studio);
+    sky.catch(() => {});
+    await document.fonts?.load("600 40px 'Archivo Variable'", "S0").catch(() => {});
     stop();
 
     // ── Light ──
-    const scene = new Scene(), pmrem = new PMREMGenerator(renderer), room = pmrem.fromEquirectangular(sky);
-    scene.environment = room.texture;
+    const scene = new Scene(), room = studioLight(renderer);
+    scene.environment = room.early;
+    shaders.push(room.built);
     scene.environmentRotation.set(0, 2.15, 0);
     scene.environmentIntensity = 0.62;
-    sky.dispose(); pmrem.dispose();
     undo.push(() => room.dispose());
     const key = new DirectionalLight(0xf3f8ff, 2.6), rim = new DirectionalLight(0x7fdcff, 1.5);
     key.position.set(-2.98, 4.8, 2.02).multiplyScalar(1.2);
@@ -90,34 +123,43 @@ export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
     await breath(); stop();
 
     // ── Things ──
+    const ground = createGround({ color: floorC, normal: floorN, rough: floorR });
+    const cloths = createCloths(files.drape, fail);
+    const earth = createEarth(), far = new Group();
+    far.position.set(0, AXIS - 0.72, EARTH); far.scale.setScalar(EARTH_SIZE); far.add(earth.all);
+    const post = createPost(Math.min(4, renderer.capabilities.maxSamples));
+    undo.push(() => ground.dispose(), () => cloths.dispose(), () => earth.dispose(), () => post.dispose());
+    const camera = new PerspectiveCamera(VIEW, 1, 0.02, 60);
+    scene.add(camera);
+    // Every shader is built in the background, with the picture it will draw into: those of
+    // the surroundings while the lock is made, then the lock's own.
+    const build = (...things) => {
+        scene.add(...things);
+        renderer.setRenderTarget(post.main);
+        for (const thing of things) shaders.push(renderer.compileAsync(thing, camera, scene));
+        renderer.setRenderTarget(null);
+    };
+    build(cloths.group, ground.mesh, far);
+    for (const [material, to] of post.passes()) shaders.push(prepare(renderer, [material], to));
+    await breath(); stop();
+
     const paths = traces(sharp), run = { value: 0 };
     paths.userData.run = run;
     const name = engraving(sharp), dialMap = scale(sharp), brush = brushed(sharp);
-    const materials = createMaterials({ wear: floorR.clone(), name, dial: dialMap, paths, brush });
-    undo.push(() => { materials.dispose(); for (const t of [floorC, floorN, floorR, name.deep, name.paint, dialMap, brush, paths]) t.dispose(); });
+    const materials = createMaterials({ wear, name, dial: dialMap, paths, brush });
+    undo.push(() => { materials.dispose(); for (const t of [floorC, floorN, floorR, wear, name.deep, name.paint, dialMap, brush, paths]) t.dispose(); });
     const make = buildLock(materials);
     let built;
     for (;;) { const { value, done } = make.next(); if (done) { built = value; break; } await breath(); stop(); }
     const { all: lock, layers, iris, arm } = built;
     lock.traverse((o) => o.layers.enable(MIRRORED));
     undo.push(() => lock.traverse((o) => o.geometry?.dispose()));
-
-    const ground = createGround({ color: floorC, normal: floorN, rough: floorR });
-    const cloths = createCloths(sheets, fail);
-    const earth = createEarth(), far = new Group();
-    far.position.set(0, AXIS - 0.72, EARTH); far.scale.setScalar(EARTH_SIZE); far.add(earth.all);
-    scene.add(lock, cloths.group, ground.mesh, far);
-    const post = createPost(Math.min(4, renderer.capabilities.maxSamples));
-    undo.push(() => ground.dispose(), () => cloths.dispose(), () => earth.dispose(), () => post.dispose());
-    await cloths.ready; stop();
-
-    const camera = new PerspectiveCamera(VIEW, 1, 0.02, 60);
-    scene.add(camera);
-    // Every shader is built in the background, with the picture it will draw into.
-    far.visible = true;
-    renderer.setRenderTarget(post.main);
-    await renderer.compileAsync(scene, camera); stop();
-    renderer.setRenderTarget(null);
+    build(lock);
+    const [studio] = await Promise.all([sky, cloths.ready, floorC.userData.fill(), floorN.userData.fill(), floorR.userData.fill(wear), ...shaders]);
+    shaders.length = 0;
+    stop();
+    scene.environment = room.fill(studio);
+    await breath(); stop();
 
     // ── Movement ──
     const rig = { ...START }, place = { x: 1, y: 0, zoom: 1 };

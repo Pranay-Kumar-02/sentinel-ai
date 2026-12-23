@@ -5,6 +5,7 @@ import { copyToClipboard } from "../../utils/helpers";
 import { exportFilename, formatExportData } from "../../utils/formatters";
 import { normalizeVerdict } from "../../utils/riskCalculator";
 import { reportView } from "../../utils/reportView";
+import "./scanner.css";
 
 export default function ExportPanel({ result, scanType = "scan" }) {
     const [copiedState, setCopiedState] = useState(null); // 'json' | 'summary' | null

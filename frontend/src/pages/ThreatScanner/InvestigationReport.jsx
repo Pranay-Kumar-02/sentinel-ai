@@ -3,7 +3,9 @@
 
 import CheckRuns from "../../components/Evidence/CheckRuns";
 import EvidencePair from "../../components/Evidence/EvidencePair";
+import Steps from "../../components/Lookup/Steps";
 import { analysisMode } from "../../utils/analysisMode";
+import { plainFlag } from "../../utils/domainReport";
 import { formatDomainAge, formatSafeBrowsing, formatVirusTotalResult } from "../../utils/formatters";
 import { reportView } from "../../utils/reportView";
 import { calculateRiskScore } from "../../utils/riskCalculator";
@@ -17,24 +19,6 @@ import IOCDisplay from "./IOCDisplay";
 import MitreMatrix from "./MitreMatrix";
 
 const count = (n, one) => `${n.toLocaleString("en-US")} ${one}${n === 1 ? "" : "s"}`;
-/** Server flags start with a coloured emoji; the words are enough. */
-const words = (flag) => String(flag).replace(/^[^\p{L}\p{N}]+/u, "");
-
-function Steps({ items }) {
-    return (
-        <section>
-            <h2>What to do now</h2>
-            <ul className="ns-steps">
-                {items.map((x) => (
-                    <li key={x}>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" /></svg>
-                        <span>{x}</span>
-                    </li>
-                ))}
-            </ul>
-        </section>
-    );
-}
 
 function LinkCheck({ check }) {
     const geo = check.ip_geolocation ?? {};
@@ -57,7 +41,7 @@ function LinkCheck({ check }) {
         <div className="scan-link">
             <h3>{check.domain ?? check.url_analyzed}</h3>
             <dl>{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-            {flags.length > 0 && <p className="ns-quiet">Counted toward the risk: {flags.map(words).join("; ")}.</p>}
+            {flags.length > 0 && <p className="ns-quiet">Counted toward the risk: {flags.map(plainFlag).join("; ")}.</p>}
         </div>
     );
 }

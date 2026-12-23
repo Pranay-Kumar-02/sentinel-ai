@@ -1,137 +1,125 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// SENTINEL AI — DomainReport
-// Comprehensive domain investigation report. Reuses OSINT sub-cards
-// plus a risk summary header specific to the standalone OSINT page.
-// ─────────────────────────────────────────────────────────────────────────────
+// The answer for one domain or address: how old it is, what it runs on, what
+// was checked, and every finding.
 
-import { motion } from "framer-motion";
-import { useTheme } from "../../hooks/useTheme";
-import OSINTResults from "../../components/OSINT/OSINTResults";
-import FindingsPanel from "../../components/OSINT/FindingsPanel";
-import ConfidenceRing from "../../components/VerdictDisplay/ConfidenceRing";
-import { Badge, RiskFlag } from "../../components/Common/Badge";
-import { scoreToColor } from "../../utils/riskCalculator";
-import { extractDomain } from "../../utils/helpers";
+import CheckRuns from "../../components/Evidence/CheckRuns";
+import { FindingList } from "../../components/Evidence/EvidencePair";
+import Steps from "../../components/Lookup/Steps";
+import { plainFlag, registrationLife, runsOn, sourceChecks } from "../../utils/domainReport";
+import { formatRegistrar, formatSafeBrowsing } from "../../utils/formatters";
+import { isIpAddress } from "../../utils/helpers";
+import { nextSteps } from "../../utils/scanReport";
+import { formatRetrieved } from "../../utils/time";
+import ExportPanel from "../ThreatScanner/ExportPanel";
+import RegistrationLife from "./RegistrationLife";
 
-export default function DomainReport({ result, query }) {
-    const { colors } = useTheme();
+const sentence = (s) => s[0].toUpperCase() + s.slice(1);
 
-    if (!result) return null;
+function Facts({ rows }) {
+    return <dl className="look-facts">{rows.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
+}
 
-    const riskScore = result.risk_score ?? 0;
-    const domain = extractDomain(query ?? "");
-    const riskFlags = result.risk_flags ?? [];
-    const riskColor = scoreToColor(riskScore);
+function RunsOn({ name, on }) {
+    const branch = (k, v) => v && <div><dt>{k}</dt><dd>{v}</dd></div>;
+    return (
+        <section>
+            <h2>What it runs on</h2>
+            {!on.ip && on.servers.length === 0 ? <p className="ns-quiet dom-none">No address or name server came back for it.</p> : (
+                <div className="dom-map">
+                    <p className="dom-name">{name}</p>
+                    <dl>
+                        {branch("Address", on.ip !== name && on.ip)}
+                        {branch("Hosted by", on.host)}
+                        {branch("Location of the address", on.place)}
+                        {branch("Name servers", on.servers.length > 0 && on.servers.map((s) => <span key={s}>{s}</span>))}
+                    </dl>
+                </div>
+            )}
+        </section>
+    );
+}
+
+function VirusTotal({ vt }) {
+    if (!vt || vt.error) return null;
+    return (
+        <section>
+            <h2>VirusTotal</h2>
+            {vt.verdict === "PENDING"
+                ? <p className="ns-quiet dom-none">{vt.note ?? "The scan has not finished. This is not a clean result."}</p>
+                : <Facts rows={[["Flagged as malicious", `${vt.malicious ?? 0} of ${vt.total_engines} engines`], ["Suspicious", String(vt.suspicious ?? 0)], ["Harmless", String(vt.harmless ?? 0)], ["No opinion", String(vt.undetected ?? 0)], ["VirusTotal rating", sentence(String(vt.verdict ?? "not given").toLowerCase())]]} />}
+        </section>
+    );
+}
+
+export default function DomainReport({ result }) {
+    const name = result.domain ?? result.url_analyzed;
+    const life = registrationLife(result);
+    const on = runsOn(result);
+    const whois = result.whois ?? {};
+    const findings = result.findings ?? [];
+    const steps = nextSteps(result);
+    const typo = result.typosquatting ?? {};
+    const sb = result.safe_browsing ?? {};
+    const flags = (result.risk_flags ?? []).filter((f) => !/unavailable checks/i.test(f)).map(plainFlag);
+    const more = [
+        ["Address checked", result.url_analyzed !== name && result.url_analyzed],
+        ["Registrar", whois.registrar && formatRegistrar(whois.registrar)],
+        ["Registered in", whois.country !== "Unknown" && whois.country],
+        ["Registry locks", Array.isArray(whois.status) && whois.status.map((s) => sentence(String(s))).join(", ")],
+        ["Kind of network", on.kind.join(", ")],
+        ["Organisation", on.org],
+        ["Network", on.network],
+        ["Approximate position", on.near],
+        ["Time zone", on.timezone],
+        ["Safe Browsing", !sb.error && sb.is_dangerous !== undefined && formatSafeBrowsing(sb)],
+        ["Look-alike check", typo.is_typosquatting ? `${typo.technique} (${typo.matched_brand})` : typo.is_typosquatting === false && "No match with a known brand. This alone does not show it is safe."],
+    ].filter(([, v]) => v);
 
     return (
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            {/* Header summary */}
-            <motion.div
-                initial={{ opacity: 0, scale: 0.96, filter: "blur(8px)" }}
-                animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
-                transition={{ type: "spring", stiffness: 220, damping: 20 }}
-                style={{
-                    background: colors.bgCard,
-                    border: `1px solid ${colors.border}`,
-                    borderRadius: 10,
-                    padding: "24px 28px",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 24,
-                    flexWrap: "wrap",
-                }}
-            >
-                <div style={{ flex: 1, minWidth: 240 }}>
-                    <div style={{
-                        fontFamily: "var(--font-accent)",
-                        fontSize: "0.78rem",
-                        color: colors.textMuted,
-                        marginBottom: 6,
-                    }}>
-                        Investigation Target
-                    </div>
-                    <div style={{
-                        fontFamily: "var(--font-display)",
-                        fontSize: "1.4rem",
-                        fontWeight: 600,
-                        color: colors.text,
-                        wordBreak: "break-all",
-                        marginBottom: 12,
-                    }}>
-                        {domain || query}
-                    </div>
-
-                    {riskFlags.length > 0 && (
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                            {riskFlags.map((flag, i) => (
-                                <RiskFlag key={i} flag={flag} />
-                            ))}
-                        </div>
-                    )}
-
-                    {result.checks_unavailable?.length > 0 && (
-                        <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                            <span style={{ fontSize: "0.78rem", color: colors.textMuted, fontFamily: "var(--font-mono)" }}>
-                                Unavailable Signals:
-                            </span>
-                            {result.checks_unavailable.map((flag, i) => (
-                                <Badge key={i} variant="muted" size="xs">⚪ {flag}</Badge>
-                            ))}
-                        </div>
-                    )}
-                </div>
-
-                {/* Confidence ring */}
-                {result.confidence !== undefined && (
-                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
-                        <ConfidenceRing confidence={result.confidence} size={92} thickness={8} />
-                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>
-                            Source Coverage
-                        </span>
-                    </div>
+        <div className="ns-work">
+            {life
+                ? <RegistrationLife life={life} registrar={formatRegistrar(whois.registrar)} />
+                : (
+                    <section className="look-partial">
+                        <h2>{isIpAddress(name) ? "An address has no registration date" : "Its age is unknown"}</h2>
+                        <p>{isIpAddress(name) ? "Only domain names are registered for a period. The network that holds this address is below." : "No registration record came back. Some endings do not publish one, and an unregistered name has none."}</p>
+                    </section>
                 )}
 
-                {/* Risk score gauge */}
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
-                    <div style={{ position: "relative" }}>
-                        <svg width={100} height={100} style={{ transform: "rotate(-90deg)" }}>
-                            <circle cx={50} cy={50} r={42} fill="none" stroke={colors.bgSurface} strokeWidth={8} />
-                            <motion.circle
-                                cx={50} cy={50} r={42} fill="none"
-                                stroke={riskColor}
-                                strokeWidth={8}
-                                strokeLinecap="round"
-                                strokeDasharray={2 * Math.PI * 42}
-                                initial={{ strokeDashoffset: 2 * Math.PI * 42 }}
-                                animate={{ strokeDashoffset: 2 * Math.PI * 42 * (1 - riskScore / 100) }}
-                                transition={{ duration: 1.4, ease: [0.34, 1.56, 0.64, 1], delay: 0.3 }}
-                                style={{ filter: `drop-shadow()` }}
-                            />
-                        </svg>
-                        <div style={{
-                            position: "absolute", inset: 0,
-                            display: "flex", flexDirection: "column",
-                            alignItems: "center", justifyContent: "center",
-                        }}>
-                            <span style={{ fontFamily: "var(--font-accent)", fontSize: "1.3rem", fontWeight: 600, color: riskColor }}>
-                                {riskScore}
-                            </span>
-                            <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>
-                                /100
-                            </span>
-                        </div>
-                    </div>
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>
-                        Risk Score
-                    </span>
+            <div className="ns-two">
+                <RunsOn name={name} on={on} />
+                <div>
+                    <CheckRuns title="What was checked" rows={sourceChecks(result)} />
+                    <p className="ns-quiet look-hint">{result.cached ? "Saved answer from " : "Checked "}{formatRetrieved(result.retrieved_at)}.</p>
                 </div>
-            </motion.div>
+            </div>
 
-            {/* Evidence: findings with separate severity and confidence */}
-            <FindingsPanel findings={result.findings} sources={result.sources} cached={result.cached} />
+            <div className="ns-two">
+                <section>
+                    <h2>{findings.length ? "Warning signs" : "No warning signs from the checks that ran"}</h2>
+                    {findings.length > 0
+                        ? <div className="dom-find"><FindingList findings={findings} /></div>
+                        : <p className="ns-quiet dom-none">{result.checks_unavailable?.length ? `These could not run: ${result.checks_unavailable.join(", ")}. This is not proof that it is safe.` : "This is not proof that it is safe."}</p>}
+                </section>
+                <div className="dom-side">
+                    <section>
+                        <h2>Risk score: {result.risk_score ?? 0} of 100</h2>
+                        <p className="ns-quiet dom-none">{flags.length ? `Counted: ${flags.join("; ")}.` : "Nothing added to the score."}</p>
+                        {on.kind.includes("Hosting company") && flags.some((f) => /hosting/i.test(f)) && <p className="ns-quiet">Most websites run at a hosting company, so that part means little by itself.</p>}
+                    </section>
+                    {steps.length > 0 && <Steps items={steps} />}
+                </div>
+            </div>
 
-            {/* Full OSINT panel */}
-            <OSINTResults osint={result} domain={domain} />
+            <VirusTotal vt={result.virustotal} />
+
+            {more.length > 0 && (
+                <section>
+                    <h2>More from the records</h2>
+                    <Facts rows={more} />
+                </section>
+            )}
+
+            <ExportPanel result={result} scanType="domain" />
         </div>
     );
 }

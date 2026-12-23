@@ -8,7 +8,7 @@ import "./evidence.css";
 const WIDE = { SAFE: 0.56, SUSPICIOUS: 0.74, DANGEROUS: 0.91 };
 const PHONE = { SAFE: 0.14, SUSPICIOUS: 0.5, DANGEROUS: 0.84 };
 
-function Horizon({ verdict, width: w, height: h }) {
+function Horizon({ verdict, scale, width: w, height: h }) {
     const phone = w < 1000;
     const stops = phone ? PHONE : WIDE;
     const cx = phone ? w / 2 : w * 0.74;
@@ -25,7 +25,7 @@ function Horizon({ verdict, width: w, height: h }) {
     const at = v?.stop ? stops[v.stop] * w : null;
     const span = w * (phone ? 0.13 : 0.08);
     return (
-        <svg className="ns-horizon" width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={at === null ? "Verdict scale: safe, suspicious, dangerous. No verdict yet." : `Verdict scale: ${v.word}`}>
+        <svg className="ns-horizon" width={w} height={h} viewBox={`0 0 ${w} ${h}`} role={scale ? "img" : undefined} aria-hidden={scale ? undefined : true} aria-label={!scale ? undefined : at === null ? "Verdict scale: safe, suspicious, dangerous. No verdict yet." : `Verdict scale: ${v.word}`}>
             {at !== null && (
                 <g key={verdict} className="ns-horizon-glow">
                     <radialGradient id="ns-sky" gradientUnits="userSpaceOnUse" cx={at} cy={y(at)} r={phone ? 200 : 460}>
@@ -39,7 +39,7 @@ function Horizon({ verdict, width: w, height: h }) {
             <path d={`${arc(0, w)}V${h}H0Z`} fill="var(--bg-card)" />
             <path d={arc(0, w)} fill="none" stroke="var(--control)" />
             {at !== null && <path d={arc(Math.max(0, at - span), Math.min(w, at + span))} fill="none" stroke={v.tone} strokeWidth="5" strokeLinecap="round" />}
-            {Object.entries(stops).map(([name, f]) => {
+            {scale && Object.entries(stops).map(([name, f]) => {
                 const on = v?.stop === name;
                 return (
                     <g key={name}>
@@ -57,11 +57,11 @@ function Horizon({ verdict, width: w, height: h }) {
     );
 }
 
-export default function VerdictHead({ verdict = null, title, children }) {
+export default function VerdictHead({ verdict = null, scale = true, title, children }) {
     const [ref, { width, height }] = useSize();
     return (
         <section className="ns-head" ref={ref}>
-            {width > 0 && <Horizon verdict={verdict} width={width} height={height} />}
+            {width > 0 && <Horizon verdict={verdict} scale={scale} width={width} height={height} />}
             <div className="ns-head-words" aria-live="polite">
                 <h1>{title}</h1>
                 {children}

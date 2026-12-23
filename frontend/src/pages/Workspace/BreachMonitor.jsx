@@ -1,561 +1,161 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// SENTINEL AI — Breach Monitor (Page)
-// Real breach data from HaveIBeenPwned API.
-// Exact breach names, dates, exposed data types. No approximations.
-// ─────────────────────────────────────────────────────────────────────────────
+// Breach Monitor: which known breaches list an email address, when they
+// happened and what leaked in each.
 
-import Glyph from "../../components/Common/Glyph";
-import { useState, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { useTheme } from "../../hooks/useTheme";
-import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
-import { BASE_URL } from "../../utils/api";
-import { htmlToText, truncate } from "../../utils/text";
+import { useState } from "react";
+import VerdictHead from "../../components/Evidence/VerdictHead";
+import LookupForm from "../../components/Lookup/LookupForm";
+import Steps from "../../components/Lookup/Steps";
+import Waiting from "../../components/Lookup/Waiting";
+import { useLookup } from "../../hooks/useLookup";
+import { breachMarks, breachTime, breachYears, groupBreaches, hasPasswords, isSecret, leakedTypes, levelOf } from "../../utils/breaches";
+import { dayText } from "../../utils/domainReport";
+import { htmlToText } from "../../utils/text";
+import "./recon.css";
 
-const BACKEND = BASE_URL;
+const FIRST = 10;
+const plural = (n, one, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
-// ── Data type icons ───────────────────────────────────────────────────────────
-const DATA_TYPE_ICONS = {
-    "Email addresses": { icon: "📧", color: "amber" },
-    "Passwords": { icon: "🔑", color: "red" },
-    "Usernames": { icon: "👤", color: "blue" },
-    "Phone numbers": { icon: "📞", color: "purple" },
-    "Physical addresses": { icon: "📍", color: "orange" },
-    "IP addresses": { icon: "🌐", color: "teal" },
-    "Names": { icon: "🪪", color: "blue" },
-    "Dates of birth": { icon: "🎂", color: "pink" },
-    "Credit cards": { icon: "💳", color: "red" },
-    "Social media profiles": { icon: "📱", color: "purple" },
-    "Geographic locations": { icon: "🗺️", color: "green" },
-    "Government issued IDs": { icon: "🪪", color: "red" },
-    "Financial data": { icon: "💰", color: "red" },
-    "Health & fitness": { icon: "🏃", color: "green" },
-    "Security questions": { icon: "❓", color: "amber" },
-    "Auth tokens": { icon: "🔐", color: "red" },
-};
-
-function getDataTypeConfig(type) {
-    return DATA_TYPE_ICONS[type] ?? { icon: "📄", color: "muted" };
+function steps(breaches) {
+    const leaked = breaches.some(hasPasswords);
+    return [
+        leaked ? "Change the password on each site listed with a leaked password, and anywhere you used the same one." : "No password is listed in these breaches. Change any you use on more than one site anyway.",
+        "Turn on two-step sign-in, first for your email account.",
+        "Use a password manager, so that every site gets its own password.",
+        "Expect messages that quote your real details. Go to the site yourself instead of using a link.",
+        "Watch the accounts linked to this address for sign-ins or payments you did not make.",
+    ];
 }
 
-// ── Severity based on breach data types ──────────────────────────────────────
-function getBreachSeverity(dataClasses = []) {
-    if (dataClasses.some(d => ["Passwords", "Credit cards", "Financial data", "Government issued IDs", "Auth tokens"].includes(d))) {
-        return { level: "CRITICAL", color: "red", label: "Critical" };
-    }
-    if (dataClasses.some(d => ["Phone numbers", "Physical addresses", "Dates of birth"].includes(d))) {
-        return { level: "HIGH", color: "orange", label: "High" };
-    }
-    if (dataClasses.some(d => ["Email addresses", "Usernames", "Names"].includes(d))) {
-        return { level: "MEDIUM", color: "amber", label: "Medium" };
-    }
-    return { level: "LOW", color: "blue", label: "Low" };
-}
-
-// ── Breach Card ───────────────────────────────────────────────────────────────
-function BreachCard({ breach, index, colors }) {
-    const [expanded, setExpanded] = useState(false);
-    const severity = getBreachSeverity(breach.DataClasses ?? []);
-    const color = colors[severity.color] ?? colors.accent;
-    const softColor = colors[severity.color + "Soft"] ?? colors.accentSoft;
-    const date = breach.BreachDate ? new Date(breach.BreachDate).toLocaleDateString("en-IN", { year: "numeric", month: "long", day: "numeric" }) : "Unknown";
-    const pwnCount = breach.PwnCount ? breach.PwnCount.toLocaleString() : "Unknown";
-
+function Years({ years, undated }) {
+    const most = Math.max(...years.map((y) => y.items.length));
+    const every = Math.max(1, Math.ceil(years.length / 7));
+    const secrets = years.reduce((n, y) => n + y.items.filter((b) => levelOf(b) === "secrets").length, 0);
     return (
-        <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.06, type: "spring", stiffness: 260, damping: 22 }}
-            onClick={() => setExpanded(e => !e)}
-            style={{
-                background: colors.bgCard,
-                border: `1px solid ${expanded ? color + "40" : colors.border}`,
-                borderRadius: 10,
-                overflow: "hidden",
-                cursor: "pointer",
-                transition: "border-color 0.2s ease",
-                boxShadow: "none",
-            }}
-        >
-            {/* Top severity bar */}
-            <div style={{
-                height: 3,
-                background: `linear-gradient(90deg, ${color}, ${color}60)`,
-            }} />
-
-            <div style={{ padding: "16px 18px" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                    {/* Logo placeholder */}
-                    <div style={{
-                        width: 40, height: 40, borderRadius: 10,
-                        background: softColor,
-                        border: `1px solid ${color}30`,
-                        display: "flex", alignItems: "center", justifyContent: "center",
-                        fontSize: "1.2rem", flexShrink: 0,
-                    }}>
-                        {breach.LogoPath
-                            ? <img src={breach.LogoPath} alt={breach.Name} style={{ width: 28, height: 28, borderRadius: 6, objectFit: "contain" }} onError={e => e.target.style.display = "none"} />
-                            : "🔓"
-                        }
+        <section className="ns-lit leak-sheet">
+            <div className="ns-cap"><h2>When they happened, one square for each breach</h2><span>{undated > 0 && `${undated} without a date`}</span></div>
+            <div className="leak-years" style={{ "--n": years.length, "--most": most }} role="img" aria-label={years.filter((y) => y.items.length).map((y) => `${y.year}: ${y.items.length}`).join(", ")}>
+                {years.map((y, i) => (
+                    <div key={y.year}>
+                        <div className="leak-stack">{y.items.map((b) => <i key={b.Name} data-level={levelOf(b)} title={`${b.Title}, ${b.BreachDate}`} />)}</div>
+                        <span data-shown={i % every === 0}>{y.year}</span>
                     </div>
-
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 3 }}>
-                            <span style={{
-                                fontFamily: "var(--font-display)", fontSize: "0.92rem",
-                                fontWeight: 700, color: colors.text,
-                            }}>
-                                {breach.Title ?? breach.Name}
-                            </span>
-                            <span style={{
-                                fontFamily: "var(--font-accent)", fontSize: "0.78rem",
-                                fontWeight: 700, color,
-                                background: softColor,
-                                border: `1px solid ${color}30`,
-                                padding: "1px 7px", borderRadius: 4,
-                            }}>
-                                {severity.label}
-                            </span>
-                            {breach.IsSensitive && (
-                                <span style={{
-                                    fontFamily: "var(--font-accent)", fontSize: "0.78rem",
-                                    color: colors.red,
-                                    background: colors.redSoft,
-                                    border: `1px solid ${colors.red}30`,
-                                    padding: "1px 7px", borderRadius: 4,
-                                }}>
-                                    SENSITIVE
-                                </span>
-                            )}
-                        </div>
-                        <div style={{
-                            display: "flex", gap: 14, alignItems: "center",
-                            fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted,
-                        }}>
-                            <span>📅 {date}</span>
-                            <span>👥 {pwnCount} accounts</span>
-                            <span>{breach.DataClasses?.length ?? 0} data types</span>
-                        </div>
-                    </div>
-
-                    <motion.div
-                        animate={{ rotate: expanded ? 180 : 0 }}
-                        transition={{ duration: 0.2 }}
-                        style={{ color: colors.textMuted, fontSize: "0.75rem", flexShrink: 0 }}
-                    >
-                        ▼
-                    </motion.div>
-                </div>
-
-                {/* Expanded details */}
-                <AnimatePresence>
-                    {expanded && (
-                        <motion.div
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: "auto", opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                            style={{ overflow: "hidden" }}
-                        >
-                            <div style={{ paddingTop: 14, marginTop: 14, borderTop: `1px solid ${colors.border}` }}>
-                                {/* Description */}
-                                {breach.Description && (
-                                    <p style={{
-                                        fontFamily: "var(--font-body)", fontSize: "0.8rem",
-                                        color: colors.textSub, lineHeight: 1.6,
-                                        margin: "0 0 14px",
-                                    }}>
-                                        {truncate(htmlToText(breach.Description), 300)}
-                                    </p>
-                                )}
-
-                                {/* Exposed data types */}
-                                <div style={{ marginBottom: 4, fontFamily: "var(--font-accent)", fontSize: "0.78rem", color: colors.textMuted, }}>
-                                    Exposed Data
-                                </div>
-                                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                                    {(breach.DataClasses ?? []).map((type) => {
-                                        const cfg = getDataTypeConfig(type);
-                                        const tc = colors[cfg.color] ?? colors.accent;
-                                        const ts = colors[cfg.color + "Soft"] ?? colors.accentSoft;
-                                        return (
-                                            <span key={type} style={{
-                                                display: "inline-flex", alignItems: "center", gap: 4,
-                                                padding: "3px 9px",
-                                                background: ts, border: `1px solid ${tc}25`,
-                                                borderRadius: 5,
-                                                fontFamily: "var(--font-body)", fontSize: "0.78rem",
-                                                color: tc,
-                                            }}>
-                                                <span style={{ fontSize: "0.75rem" }}><Glyph e={cfg.icon} /></span>
-                                                {type}
-                                            </span>
-                                        );
-                                    })}
-                                </div>
-
-                                {/* Action */}
-                                <div style={{
-                                    marginTop: 12, padding: "10px 12px",
-                                    background: colors.redSoft,
-                                    border: `1px solid ${colors.red}20`,
-                                    borderRadius: 8,
-                                    fontFamily: "var(--font-body)", fontSize: "0.76rem",
-                                    color: colors.red, lineHeight: 1.5,
-                                }}>
-                                    <Glyph e="⚠️" /> <strong>Action required:</strong> If you used the same password elsewhere, change it immediately. Enable 2FA on all accounts using this email.
-                                </div>
-                            </div>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
+                ))}
             </div>
-        </motion.div>
+            <p className="leak-key"><span><i data-level="secrets" /> Passwords, payment or ID details leaked ({secrets})</span><span><i /> Other details</span></p>
+        </section>
     );
 }
 
-// ── Main Page ─────────────────────────────────────────────────────────────────
-export default function BreachMonitor() {
-    const { colors, gradients } = useTheme();
-    const { setCursor, resetCursor } = useCursor();
-
-    const [email, setEmail] = useState("");
-    const [loading, setLoading] = useState(false);
-    const [result, setResult] = useState(null);  // null | { breaches: [], pastebreaches: [] }
-    const [error, setError] = useState(null);
-    const [checked, setChecked] = useState(false);
-    const inputRef = useRef(null);
-
-    async function handleCheck() {
-        const em = email.trim().toLowerCase();
-        if (!em || loading) return;
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) {
-            setError("Please enter a valid email address.");
-            return;
-        }
-
-        setLoading(true);
-        setError(null);
-        setResult(null);
-        setChecked(false);
-
-        try {
-            const res = await fetch(`${BACKEND}/breach/check?email=${encodeURIComponent(em)}`);
-            if (!res.ok) {
-                if (res.status === 404) {
-                    setResult({ breaches: [], pastes: [] });
-                    setChecked(true);
-                    return;
-                }
-                throw new Error(`Error ${res.status}: ${res.statusText}`);
-            }
-            const data = await res.json();
-            setResult(data);
-            setChecked(true);
-        } catch (err) {
-            setError(err.message ?? "Failed to check. Make sure your backend is running.");
-        } finally {
-            setLoading(false);
-        }
-    }
-
-    function handleKeyDown(e) {
-        if (e.key === "Enter") handleCheck();
-    }
-
-    const breaches = result?.breaches ?? [];
-    const criticalCount = breaches.filter(b => getBreachSeverity(b.DataClasses).level === "CRITICAL").length;
-    const totalAccounts = breaches.reduce((sum, b) => sum + (b.PwnCount ?? 0), 0);
-
+function Breach({ b }) {
+    const t = breachTime(b);
+    const marks = breachMarks(b);
+    const text = htmlToText(b.Description);
     return (
-        <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            style={{ padding: "28px var(--pad) 60px", maxWidth: 1120, minHeight: "100vh" }}
-        >
-            {/* Header */}
-            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} style={{ marginBottom: 40, textAlign: "left" }}>
-                <h1 style={{
-                    fontFamily: "var(--font-display)",
-                    
-                    color: colors.text, margin: "0 0 10px",
-                }}>
-                    Breach Monitor
-                </h1>
-                <p style={{
-                    fontFamily: "var(--font-body)", fontSize: "0.95rem",
-                    color: colors.textSub, maxWidth: 480, margin: 0,
-                    lineHeight: 1.6,
-                }}>
-                    Check any email against <strong style={{ color: colors.text }}>13+ billion leaked credentials</strong> from real data breaches. Powered by HaveIBeenPwned.
-                </p>
-            </motion.div>
+        <li>
+            <div>
+                <h4>{b.Title ?? b.Name}</h4>
+                <p>{t === null ? "Date unknown" : dayText(t)}. {b.PwnCount ? `${plural(b.PwnCount, "account")}.` : "Size unknown."}</p>
+                {marks.length > 0 && <p className="leak-marks">{marks.join(", ")}</p>}
+            </div>
+            <div>
+                <p className="leak-types">{(b.DataClasses ?? []).map((d, i) => <span key={d}>{i > 0 && ", "}{isSecret(d) ? <b>{d}</b> : d}</span>)}</p>
+                {text && <details><summary>What happened</summary><p>{text}</p>{b.Domain && <p>Site: {b.Domain}</p>}</details>}
+            </div>
+        </li>
+    );
+}
 
-            {/* Search */}
-            <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.1 }}
-                style={{ marginBottom: 32 }}
-            >
-                <div style={{ display: "flex", gap: 10 }}>
-                    <div style={{ flex: 1, position: "relative" }}>
-                        <span style={{
-                            position: "absolute", left: 16, top: "50%",
-                            transform: "translateY(-50%)",
-                            fontSize: "1rem", pointerEvents: "none",
-                        }}>
-                            <Glyph e="📧" />
-                        </span>
-                        <input
-                            ref={inputRef}
-                            type="email"
-                            value={email}
-                            onChange={e => { setEmail(e.target.value); setError(null); }}
-                            onKeyDown={handleKeyDown}
-                            placeholder="Enter email address to check..."
-                            style={{
-                                width: "100%",
-                                padding: "16px 16px 16px 46px",
-                                background: colors.bgInput,
-                                color: colors.text,
-                                border: `1px solid ${error ? colors.red + "50" : colors.border}`,
-                                borderRadius: 10,
-                                fontFamily: "var(--font-mono)", fontSize: "0.92rem",
-                                outline: "none",
-                                transition: "border-color 0.2s ease",
-                            }}
-                            onFocus={e => { e.target.style.borderColor = colors.borderHover; e.target.style.boxShadow = `0 0 0 3px ${colors.accentSoft}`; }}
-                            onBlur={e => { e.target.style.borderColor = error ? colors.red + "50" : colors.border; e.target.style.boxShadow = "none"; }}
-                        />
-                    </div>
+function Group({ group }) {
+    const [all, setAll] = useState(false);
+    const shown = all ? group.items : group.items.slice(0, FIRST);
+    return (
+        <section className="leak-group" data-level={group.level}>
+            <h3>{group.title} <span>{plural(group.items.length, "breach", "breaches")}. {group.note}.</span></h3>
+            <ul>{shown.map((b) => <Breach key={b.Name} b={b} />)}</ul>
+            {shown.length < group.items.length && <button type="button" className="ns-btn" data-quiet="" onClick={() => setAll(true)}>Show all {group.items.length}</button>}
+        </section>
+    );
+}
 
-                    <motion.button
-                        onClick={handleCheck}
-                        onMouseEnter={() => setCursor(CURSOR_STATES.INTERACTIVE, "CHECK")}
-                        onMouseLeave={resetCursor}
-                        whileHover={email.trim() && !loading ? { scale: 1.03, y: -1 } : {}}
-                        whileTap={email.trim() && !loading ? { scale: 0.97 } : {}}
-                        disabled={!email.trim() || loading}
-                        style={{
-                            padding: "0 28px",
-                            background: email.trim() && !loading ? gradients.danger ?? `linear-gradient(135deg, #ff0033, #ff4444)` : colors.bgSurface,
-                            border: "none", borderRadius: 10,
-                            color: email.trim() && !loading ? "#fff" : colors.textMuted,
-                            fontFamily: "var(--font-accent)", fontSize: "0.8rem", fontWeight: 700,
-                                                       cursor: email.trim() && !loading ? "pointer" : "not-allowed",
-                            boxShadow: email.trim() && !loading ? `0 8px 24px ${colors.redGlow}` : "none",
-                            whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: 8,
-                            transition: "all 0.2s ease",
-                        }}
-                    >
-                        {loading ? (
-                            <>
-                                <motion.div
-                                    animate={{ rotate: 360 }}
-                                    transition={{ duration: 0.8, ease: "linear", repeat: Infinity }}
-                                    style={{
-                                        width: 16, height: 16, borderRadius: "50%",
-                                        border: "2px solid rgba(255,255,255,0.3)",
-                                        borderTopColor: "#fff",
-                                    }}
-                                />
-                                Checking...
-                            </>
-                        ) : "Check Now"}
-                    </motion.button>
+function Result({ breaches }) {
+    const { years, undated } = breachYears(breaches);
+    const types = leakedTypes(breaches);
+    const doubtful = breaches.filter((b) => b.IsVerified === false || b.IsFabricated || b.IsSpamList).length;
+    return (
+        <div className="ns-work">
+            {years.length > 0 && <Years years={years} undated={undated} />}
+            <div className="ns-two">
+                <Steps items={steps(breaches)} />
+                <section>
+                    <h2>What these breaches contain</h2>
+                    <ol className="leak-kinds">{types.slice(0, 8).map(([type, n]) => <li key={type}><span>{type}</span><i style={{ width: `${(n / breaches.length) * 100}%` }} data-secret={isSecret(type)} /><span>{n}</span></li>)}</ol>
+                    <p className="ns-quiet look-hint">{types.length > 8 ? `And ${types.length - 8} more kinds. ` : ""}This is what each breach holds overall. It may not hold all of it about this address.</p>
+                </section>
+            </div>
+            <section>
+                <h2>Every breach</h2>
+                {doubtful > 0 && <p className="ns-quiet look-hint">{plural(doubtful, "record is", "records are")} marked by the source as unverified, a spam list or likely made up. Give those less weight.</p>}
+                {groupBreaches(breaches).map((g) => <Group key={g.level} group={g} />)}
+            </section>
+        </div>
+    );
+}
+
+const PRIVACY = "The address goes to Sentinel’s server, which asks XposedOrNot. Breach details come from Have I Been Pwned, which is not sent the address. Sentinel does not save it, but it can appear in the server’s request log.";
+
+export default function BreachMonitor() {
+    const { data, error, loading, startedAt, run, reset } = useLookup();
+    const [email, setEmail] = useState("");
+    const [bad, setBad] = useState(null);
+
+    function check(value) {
+        if (!isEmail(value)) { setBad("That is not a full email address, such as name@example.com"); return; }
+        setBad(null);
+        window.scrollTo({ top: 0, behavior: "instant" });
+        run(`/breach/check?email=${encodeURIComponent(value)}`);
+    }
+
+    if (data) {
+        const breaches = data.breaches ?? [];
+        const secrets = breaches.filter((b) => levelOf(b) === "secrets").length;
+        const first = Math.min(...breaches.map((b) => breachTime(b) ?? Infinity));
+        return (
+            <>
+                <VerdictHead scale={false} title={breaches.length === 0 ? "Not listed in any known breach" : `Listed in ${plural(breaches.length, "known breach", "known breaches")}`}>
+                    <p className="leak-who">{data.email ?? email}</p>
+                    <p>{breaches.length === 0
+                        ? "XposedOrNot has no record of this address. Breaches that nobody has reported cannot be found."
+                        : `${secrets === 0 ? "None of them" : secrets === breaches.length ? "All of them" : `${secrets} of them`} included passwords, payment or ID details.${Number.isFinite(first) ? ` The oldest is from ${new Date(first).getUTCFullYear()}.` : ""}`}</p>
+                    <div className="look-again"><button type="button" className="ns-btn" data-quiet="" onClick={() => { reset(); setEmail(""); }}>Check another address</button></div>
+                </VerdictHead>
+                {breaches.length > 0 ? <Result breaches={breaches} /> : <div className="ns-work"><Steps title="Keep it that way" items={["Use a different password on every site. A password manager makes that easy.", "Turn on two-step sign-in, first for your email account.", "Check again from time to time. Breaches often come out months later."]} /></div>}
+            </>
+        );
+    }
+    if (loading) {
+        return (
+            <>
+                <VerdictHead scale={false} title="Looking for this address in known breaches" />
+                <div className="ns-work"><Waiting since={startedAt} onCancel={reset}>Details are fetched for each breach found.</Waiting></div>
+            </>
+        );
+    }
+    return (
+        <>
+            <VerdictHead scale={false} title="Find out if your email address leaked">
+                <p>See which breaches list it, when they happened and what was taken.</p>
+            </VerdictHead>
+            <div className="ns-work">
+                <div className="ns-two">
+                    <LookupForm label="Email address" type="email" value={email} onChange={(v) => { setEmail(v); setBad(null); }} onSubmit={check} placeholder="name@example.com" button="Check breaches" error={bad ?? error} />
+                    <section>
+                        <h2>Where the address goes</h2>
+                        <p className="ns-quiet look-hint">{PRIVACY}</p>
+                        <p className="ns-quiet look-hint">Check only addresses that are yours or that you are allowed to check.</p>
+                    </section>
                 </div>
-
-                {error && (
-                    <motion.div
-                        initial={{ opacity: 0, y: -4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        style={{
-                            marginTop: 8, padding: "8px 14px",
-                            background: colors.redSoft, border: `1px solid ${colors.red}30`,
-                            borderRadius: 8, fontFamily: "var(--font-mono)", fontSize: "0.75rem",
-                            color: colors.red,
-                        }}
-                    >
-                        ⚠ {error}
-                    </motion.div>
-                )}
-
-                <div style={{
-                    marginTop: 10, textAlign: "center",
-                    fontFamily: "var(--font-mono)", fontSize: "0.78rem",
-                    color: colors.textDim,
-                }}>
-                    <Glyph e="🔒" /> Your email is never stored or logged. Checked securely via HaveIBeenPwned.
-                </div>
-            </motion.div>
-
-            {/* Results */}
-            <AnimatePresence mode="wait">
-                {checked && (
-                    <motion.div
-                        key="results"
-                        initial={{ opacity: 0, y: 16 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.4 }}
-                    >
-                        {breaches.length === 0 ? (
-                            /* Clean result */
-                            <motion.div
-                                initial={{ scale: 0.95 }}
-                                animate={{ scale: 1 }}
-                                transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                                style={{
-                                    textAlign: "center", padding: "48px 32px",
-                                    background: colors.bgCard,
-                                    border: `1px solid ${colors.green}30`,
-                                    borderRadius: 10,
-                                    boxShadow: "none",
-                                }}
-                            >
-                                <motion.div
-                                    initial={{ scale: 0 }}
-                                    animate={{ scale: 1 }}
-                                    transition={{ type: "spring", stiffness: 300, damping: 15, delay: 0.1 }}
-                                    style={{ fontSize: "3.5rem", marginBottom: 16 }}
-                                >
-                                    <Glyph e="✅" />
-                                </motion.div>
-                                <h2 style={{ fontFamily: "var(--font-display)", fontSize: "1.4rem", fontWeight: 600, color: colors.green, margin: "0 0 10px" }}>
-                                    No Breaches Found
-                                </h2>
-                                <p style={{ fontFamily: "var(--font-body)", fontSize: "0.88rem", color: colors.textSub, margin: "0 0 20px", lineHeight: 1.6 }}>
-                                    <strong style={{ color: colors.text }}>{email}</strong> was not found in the breaches this service knows about. Newer or private leaks may not be listed.
-                                </p>
-                                <div style={{
-                                    display: "inline-flex", alignItems: "center", gap: 6,
-                                    padding: "8px 16px",
-                                    background: colors.greenSoft, border: `1px solid ${colors.green}30`,
-                                    borderRadius: 4, fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.green,
-                                }}>
-                                    <Glyph e="💡" /> Check again periodically — new breaches are discovered regularly
-                                </div>
-                            </motion.div>
-                        ) : (
-                            /* Breach results */
-                            <div>
-                                {/* Summary bar */}
-                                <motion.div
-                                    initial={{ opacity: 0, scale: 0.96 }}
-                                    animate={{ opacity: 1, scale: 1 }}
-                                    style={{
-                                        display: "grid",
-                                        gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
-                                        gap: 12, marginBottom: 24,
-                                        padding: "20px",
-                                        background: colors.bgCard,
-                                        border: `1px solid ${colors.red}30`,
-                                        borderRadius: 10,
-                                        boxShadow: "none",
-                                    }}
-                                >
-                                    {[
-                                        { label: "Breaches Found", value: breaches.length, color: colors.red, icon: "🔓" },
-                                        { label: "Critical Severity", value: criticalCount, color: colors.red, icon: "⚠️" },
-                                        {
-                                            label: "Oldest Breach",
-                                            value: (() => {
-                                                const validYears = breaches
-                                                    .map(b => b.BreachDate ? new Date(b.BreachDate).getFullYear() : NaN)
-                                                    .filter(y => !isNaN(y) && y > 1990 && y < 2100);
-                                                return validYears.length > 0 ? Math.min(...validYears) : "—";
-                                            })(),
-                                            color: colors.amber,
-                                            icon: "📅"
-                                        },
-                                    ].map((s, i) => (
-                                        <motion.div
-                                            key={s.label}
-                                            initial={{ opacity: 0, y: 8 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            transition={{ delay: i * 0.08 }}
-                                            style={{ textAlign: "center" }}
-                                        >
-                                            <div style={{ fontSize: "1.2rem", marginBottom: 4 }}><Glyph e={s.icon} /></div>
-                                            <div style={{ fontFamily: "var(--font-accent)", fontSize: "1.4rem", fontWeight: 600, color: s.color }}>
-                                                {s.value}
-                                            </div>
-                                            <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted, }}>
-                                                {s.label}
-                                            </div>
-                                        </motion.div>
-                                    ))}
-                                </motion.div>
-
-                                {/* Warning */}
-                                <div style={{
-                                    padding: "12px 16px", marginBottom: 20,
-                                    background: colors.redSoft, border: `1px solid ${colors.red}25`,
-                                    borderRadius: 10,
-                                    fontFamily: "var(--font-body)", fontSize: "0.82rem",
-                                    color: colors.red, lineHeight: 1.5,
-                                }}>
-                                    <Glyph e="🚨" /> <strong>{email}</strong> was found in <strong>{breaches.length} data breach{breaches.length > 1 ? "es" : ""}</strong>. Review each breach below and take action immediately.
-                                </div>
-
-                                {/* Breach cards */}
-                                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                                    {breaches
-                                        .sort((a, b) => {
-                                            const order = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
-                                            return order[getBreachSeverity(a.DataClasses).level] - order[getBreachSeverity(b.DataClasses).level];
-                                        })
-                                        .map((breach, i) => (
-                                            <BreachCard key={breach.Name} breach={breach} index={i} colors={colors} />
-                                        ))
-                                    }
-                                </div>
-
-                                {/* Recommendations */}
-                                <motion.div
-                                    initial={{ opacity: 0, y: 12 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    transition={{ delay: 0.4 }}
-                                    style={{
-                                        marginTop: 24, padding: "20px",
-                                        background: colors.bgCard,
-                                        border: `1px solid ${colors.border}`,
-                                        borderRadius: 10,
-                                    }}
-                                >
-                                    <h3 style={{ fontFamily: "var(--font-display)", fontSize: "0.95rem", fontWeight: 700, color: colors.text, margin: "0 0 14px" }}>
-                                        <Glyph e="🛡️" /> Recommended Actions
-                                    </h3>
-                                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                                        {[
-                                            { num: "01", text: "Change passwords for all accounts using this email, especially if you reuse passwords." },
-                                            { num: "02", text: "Enable two-factor authentication (2FA) on every important account." },
-                                            { num: "03", text: "Use a password manager to generate unique passwords for every site." },
-                                            { num: "04", text: "Monitor your accounts for suspicious login activity over the next 30 days." },
-                                            { num: "05", text: "Consider using a different email alias for less important services." },
-                                        ].map(({ num, text }) => (
-                                            <div key={num} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-                                                <span style={{
-                                                    fontFamily: "var(--font-accent)", fontSize: "0.78rem",
-                                                    color: colors.accent, background: colors.accentSoft,
-                                                    padding: "2px 7px", borderRadius: 4, fontWeight: 700,
-                                                    flexShrink: 0, marginTop: 1,
-                                                }}>
-                                                    {num}
-                                                </span>
-                                                <span style={{ fontFamily: "var(--font-body)", fontSize: "0.82rem", color: colors.textSub, lineHeight: 1.5 }}>
-                                                    {text}
-                                                </span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </motion.div>
-                            </div>
-                        )}
-                    </motion.div>
-                )}
-            </AnimatePresence>
-        </motion.div>
+            </div>
+        </>
     );
 }

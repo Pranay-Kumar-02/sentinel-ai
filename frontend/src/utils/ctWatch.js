@@ -51,3 +51,21 @@ export function saveWatchlist(list, storage = globalThis.localStorage) {
         /* storage full or blocked: the watchlist is a convenience */
     }
 }
+
+/**
+ * Where each site's certificates sit between the oldest and newest date in the
+ * list, as percentages, so the page can draw them on one shared line.
+ */
+export function certificateSpans(items) {
+    const t = (iso) => Date.parse(iso ?? "");
+    const dated = items.filter((i) => Number.isFinite(t(i.first_seen)) && Number.isFinite(t(i.last_seen)));
+    if (dated.length === 0) return { spans: new Map(), from: null, to: null };
+    const first = dated.reduce((a, b) => (t(b.first_seen) < t(a.first_seen) ? b : a)).first_seen;
+    const last = dated.reduce((a, b) => (t(b.last_seen) > t(a.last_seen) ? b : a)).last_seen;
+    const all = Math.max(1, t(last) - t(first));
+    const spans = new Map(dated.map((i) => {
+        const width = Math.max(1.5, ((t(i.last_seen) - t(i.first_seen)) / all) * 100);
+        return [i.site, { left: Math.min(100 - width, ((t(i.first_seen) - t(first)) / all) * 100), width }];
+    }));
+    return { spans, from: first, to: last };
+}

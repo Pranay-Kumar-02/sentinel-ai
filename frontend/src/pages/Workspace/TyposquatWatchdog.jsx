@@ -1,445 +1,144 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// SENTINEL AI — Typosquat Watchdog (Page)
-// 100% free. No API key. Pure algorithmic + DNS.
-// Generates look-alike permutations, checks which are registered via DNS.
-// ─────────────────────────────────────────────────────────────────────────────
+// Look-alike Domains: names close to yours that are in use, with the letters
+// that differ marked.
 
-import Glyph from "../../components/Common/Glyph";
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { useTheme } from "../../hooks/useTheme";
+import CheckRuns from "../../components/Evidence/CheckRuns";
+import VerdictHead from "../../components/Evidence/VerdictHead";
+import LookupForm from "../../components/Lookup/LookupForm";
+import Steps from "../../components/Lookup/Steps";
+import Waiting from "../../components/Lookup/Waiting";
+import PageLink from "../../components/Shell/PageLink";
+import { useLookup } from "../../hooks/useLookup";
+import { handOff } from "../../utils/handoff";
+import { copyToClipboard } from "../../utils/helpers";
+import { groupLookalikes } from "../../utils/lookalikes";
 import { markCheckUsed } from "../../utils/scoreEngine";
-import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
-import { BASE_URL } from "../../utils/api";
+import "./recon.css";
 
-const BACKEND = BASE_URL;
+const SERVER_LIMIT = 300; // routers/typosquat.py tries at most this many names
+const LIVE_LIMIT = 20; // and opens at most this many of them
+const RATING = { CRITICAL: "critical (more than 10)", HIGH: "high (6 to 10)", MEDIUM: "medium (1 to 5)", SAFE: "clean (none)" };
+const STEPS = [
+    "Register the closest names yourself, so nobody else can use them.",
+    "Set up DMARC on your domain, so forged mail in your name fails the check.",
+    "Report clearly harmful domains to their registrar.",
+    "Tell your users which address is really yours, and not to trust close copies.",
+    "Set an alert for your brand name, such as Google Alerts, to hear about imitations.",
+];
 
-const RISK_CONFIG = {
-    CRITICAL: { color: "red", icon: "🚨", label: "Critical Risk", desc: "10+ lookalike domains registered — active impersonation risk" },
-    HIGH: { color: "orange", icon: "⚠️", label: "High Risk", desc: "Multiple lookalike domains registered" },
-    MEDIUM: { color: "amber", icon: "⚡", label: "Medium Risk", desc: "Some lookalike domains found" },
-    SAFE: { color: "green", icon: "✅", label: "Clean", desc: "No lookalike domains found" },
-};
-
-function DomainRow({ item, index, colors }) {
-    const isLive = item.live === true;
-    const color = isLive ? colors.red : colors.amber;
-    const soft = isLive ? colors.redSoft : colors.amberSoft;
-
+function Name({ item, onOpen }) {
     return (
-        <motion.div
-            initial={{ opacity: 0, x: -12 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: index * 0.03, duration: 0.25 }}
-            style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-                padding: "10px 16px",
-                background: index % 2 === 0 ? "transparent" : `${colors.bgSurface}50`,
-                borderBottom: `1px solid ${colors.border}`,
-            }}
-        >
-            {/* Risk dot */}
-            <div style={{
-                width: 8, height: 8, borderRadius: "50%",
-                background: color, boxShadow: "none",
-                flexShrink: 0,
-            }} />
-
-            {/* Domain */}
-            <span style={{
-                fontFamily: "var(--font-mono)", fontSize: "0.82rem",
-                color: colors.text, flex: 1,
-            }}>
-                {item.domain}
-            </span>
-
-            {/* Status */}
-            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                <span style={{
-                    fontFamily: "var(--font-accent)", fontSize: "0.78rem",
-                    fontWeight: 700,                    color, background: soft,
-                    border: `1px solid ${color}30`,
-                    padding: "2px 8px", borderRadius: 4,
-                }}>
-                    {item.live === true ? "LIVE SITE" : item.live === false ? "REGISTERED" : "REGISTERED"}
-                </span>
-                <span style={{
-                    fontFamily: "var(--font-accent)", fontSize: "0.78rem",
-                    fontWeight: 700, color: color,
-                    background: soft, border: `1px solid ${color}30`,
-                    padding: "2px 8px", borderRadius: 4,
-                }}>
-                    {item.risk}
-                </span>
-            </div>
-        </motion.div>
+        <li data-live={item.live === true}>
+            <button type="button" onClick={() => onOpen(item.domain)} aria-label={`Look up ${item.domain}`}>
+                {item.parts.map((p, i) => (p.changed ? <mark key={i} data-gap={!p.text}>{p.text}</mark> : p.text))}
+            </button>
+            {item.live === true && <span>Opens a website{item.status_code ? ` (${item.status_code})` : ""}</span>}
+            {item.live === false && <span>No website opened</span>}
+        </li>
     );
 }
 
-export default function TyposquatWatchdog() {
-    const { colors, gradients } = useTheme();
-    const { setCursor, resetCursor } = useCursor();
-
-    const [domain, setDomain] = useState("");
-    const [loading, setLoading] = useState(false);
-    const [result, setResult] = useState(null);
-    const [error, setError] = useState(null);
-    const [checkLive, setCheckLive] = useState(false);
-
-    async function handleCheck() {
-        const d = domain.trim().toLowerCase();
-        if (!d || loading) return;
-
-        setLoading(true);
-        setError(null);
-        setResult(null);
-
-        try {
-            const res = await fetch(
-                `${BACKEND}/typosquat/check?domain=${encodeURIComponent(d)}&check_live=${checkLive}`
-            );
-            if (!res.ok) {
-                const err = await res.json();
-                throw new Error(err.detail ?? "Check failed");
-            }
-            const data = await res.json();
-            setResult(data);
-            markCheckUsed("typosquat");
-        } catch (err) {
-            setError(err.message ?? "Failed to check. Make sure backend is running.");
-        } finally {
-            setLoading(false);
-        }
+function Result({ data, tested, onOpen, onNavigate }) {
+    const [copied, setCopied] = useState(false);
+    const groups = groupLookalikes(data);
+    const open = data.registered.filter((r) => r.live === true).length;
+    const tried = data.registered.filter((r) => r.live !== null).length;
+    async function copy() {
+        await copyToClipboard(data.registered.map((r) => r.domain).join("\n"));
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
     }
-
-    function handleKeyDown(e) {
-        if (e.key === "Enter") handleCheck();
-    }
-
-    const riskCfg = result ? RISK_CONFIG[result.risk_level] ?? RISK_CONFIG.SAFE : null;
-    const rColor = riskCfg ? colors[riskCfg.color] ?? colors.accent : colors.accent;
-
     return (
-        <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            style={{ padding: "28px var(--pad) 60px", maxWidth: 1120, minHeight: "100vh" }}
-        >
-            {/* Header */}
-            <motion.div
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                style={{ marginBottom: 40, textAlign: "left" }}
-            >
-                <h1 style={{
-                    fontFamily: "var(--font-display)",
-                    
-                    color: colors.text, margin: "0 0 10px",
-                }}>
-                    Typosquat Watchdog
-                </h1>
-                <p style={{
-                    fontFamily: "var(--font-body)", fontSize: "0.95rem",
-                    color: colors.textSub, maxWidth: 520, margin: 0, lineHeight: 1.6,
-                }}>
-                    Enter your domain — we generate <strong style={{ color: colors.text }}>common misspellings and variations</strong> and check which ones are registered via DNS.
-                </p>
-            </motion.div>
-
-            {/* Input */}
-            <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.1 }}
-                style={{ marginBottom: 32 }}
-            >
-                <div style={{ display: "flex", gap: 10, marginBottom: 10 }}>
-                    <div style={{ flex: 1, position: "relative" }}>
-                        <span style={{
-                            position: "absolute", left: 16, top: "50%",
-                            transform: "translateY(-50%)", fontSize: "1rem", pointerEvents: "none",
-                        }}><Glyph e="🌐" /></span>
-                        <input
-                            type="text"
-                            value={domain}
-                            onChange={e => { setDomain(e.target.value); setError(null); }}
-                            onKeyDown={handleKeyDown}
-                            placeholder="Enter domain (e.g. sentinel.ai, google.com)"
-                            style={{
-                                width: "100%", padding: "16px 16px 16px 46px",
-                                background: colors.bgInput, color: colors.text,
-                                border: `1px solid ${error ? colors.red + "50" : colors.border}`,
-                                borderRadius: 10, fontFamily: "var(--font-mono)", fontSize: "0.92rem",
-                                outline: "none", transition: "border-color 0.2s ease",
-                            }}
-                            onFocus={e => { e.target.style.borderColor = colors.borderHover; e.target.style.boxShadow = `0 0 0 3px ${colors.accentSoft}`; }}
-                            onBlur={e => { e.target.style.borderColor = colors.border; e.target.style.boxShadow = "none"; }}
-                        />
+        <div className="ns-work">
+            {data.registered_count > 0 && (
+                <section className="ns-lit twin-sheet">
+                    <div className="ns-cap"><h2>What was changed, marked in each name</h2><span>Choose a name to look it up</span></div>
+                    <div className="twin-groups">
+                        {groups.map((g) => (
+                            <section key={g.kind} data-many={g.items.length > 6}>
+                                <h3>{g.title} <span>{g.items.length}</span></h3>
+                                <ul>{g.items.map((x) => <Name key={x.domain} item={x} onOpen={onOpen} />)}</ul>
+                            </section>
+                        ))}
                     </div>
-
-                    <motion.button
-                        onClick={handleCheck}
-                        onMouseEnter={() => setCursor(CURSOR_STATES.INTERACTIVE, "SCAN")}
-                        onMouseLeave={resetCursor}
-                        whileHover={domain.trim() && !loading ? { scale: 1.03, y: -1 } : {}}
-                        whileTap={domain.trim() && !loading ? { scale: 0.97 } : {}}
-                        disabled={!domain.trim() || loading}
-                        style={{
-                            padding: "0 28px",
-                            background: domain.trim() && !loading ? "var(--gradient-primary)" : colors.bgSurface,
-                            border: "none", borderRadius: 10,
-                            color: domain.trim() && !loading ? colors.onAccent : colors.textMuted,
-                            fontFamily: "var(--font-accent)", fontSize: "0.8rem", fontWeight: 700,
-                                                       cursor: domain.trim() && !loading ? "pointer" : "not-allowed",
-                            boxShadow: domain.trim() && !loading ? `0 8px 24px ${colors.accentGlow}` : "none",
-                            whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: 8,
-                            transition: "all 0.2s ease",
-                        }}
-                    >
-                        {loading ? (
-                            <>
-                                <motion.div
-                                    animate={{ rotate: 360 }}
-                                    transition={{ duration: 0.8, ease: "linear", repeat: Infinity }}
-                                    style={{
-                                        width: 16, height: 16, borderRadius: "50%",
-                                        border: "2px solid rgba(255,255,255,0.3)",
-                                        borderTopColor: "#fff",
-                                    }}
-                                />
-                                Scanning...
-                            </>
-                        ) : "Scan Domain"}
-                    </motion.button>
-                </div>
-
-                {/* Check live toggle */}
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <motion.button
-                        role="switch"
-                        aria-checked={checkLive}
-                        aria-label="Also check if registered domains serve live websites"
-                        onClick={() => setCheckLive(v => !v)}
-                        whileTap={{ scale: 0.95 }}
-                        style={{
-                            width: 36, height: 20, borderRadius: 4,
-                            background: checkLive ? colors.accent : colors.bgSurface,
-                            border: `1px solid ${checkLive ? colors.accent : colors.border}`,
-                            cursor: "pointer", position: "relative", transition: "all 0.2s ease",
-                        }}
-                    >
-                        <motion.div
-                            animate={{ x: checkLive ? 17 : 2 }}
-                            transition={{ type: "spring", stiffness: 500, damping: 30 }}
-                            style={{
-                                position: "absolute", top: 2, width: 14, height: 14,
-                                borderRadius: "50%", background: "#fff",
-                                boxShadow: "0 2px 4px rgba(0,0,0,0.3)",
-                            }}
-                        />
-                    </motion.button>
-                    <span style={{ fontFamily: "var(--font-body)", fontSize: "0.78rem", color: colors.textSub }}>
-                        Also check if registered domains serve live websites <span style={{ color: colors.textMuted }}>(slower)</span>
-                    </span>
-                </div>
-
-                {error && (
-                    <motion.div
-                        initial={{ opacity: 0, y: -4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        style={{
-                            marginTop: 10, padding: "8px 14px",
-                            background: colors.redSoft, border: `1px solid ${colors.red}30`,
-                            borderRadius: 8, fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: colors.red,
-                        }}
-                    >
-                        ⚠ {error}
-                    </motion.div>
-                )}
-            </motion.div>
-
-            {/* Loading state */}
-            {loading && (
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    style={{
-                        textAlign: "center", padding: "48px",
-                        background: colors.bgCard, border: `1px solid ${colors.border}`,
-                        borderRadius: 10,
-                    }}
-                >
-                    <motion.div
-                        animate={{ rotate: 360 }}
-                        transition={{ duration: 1.5, ease: "linear", repeat: Infinity }}
-                        style={{
-                            width: 48, height: 48, borderRadius: "50%",
-                            border: `3px solid ${colors.border}`,
-                            borderTopColor: colors.accent,
-                            margin: "0 auto 16px",
-                        }}
-                    />
-                    <div style={{ fontFamily: "var(--font-display)", fontSize: "1rem", fontWeight: 700, color: colors.text, marginBottom: 8 }}>
-                        Scanning Domain Permutations
-                    </div>
-                    <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: colors.textMuted }}>
-                        Generating variations and resolving DNS for each one...
-                    </div>
-                </motion.div>
+                </section>
             )}
-
-            {/* Results */}
-            <AnimatePresence mode="wait">
-                {result && !loading && (
-                    <motion.div
-                        key="results"
-                        initial={{ opacity: 0, y: 16 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0 }}
-                    >
-                        {/* Summary card */}
-                        <motion.div
-                            initial={{ scale: 0.96, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            style={{
-                                padding: "24px",
-                                background: colors.bgCard,
-                                border: `1px solid ${rColor}30`,
-                                borderRadius: 10,
-                                marginBottom: 20,
-                                boxShadow: "none",
-                            }}
-                        >
-                            <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-                                <div style={{ fontSize: "2.5rem" }}><Glyph e={riskCfg?.icon} /></div>
-                                <div style={{ flex: 1 }}>
-                                    <div style={{
-                                        fontFamily: "var(--font-display)", fontSize: "1.2rem",
-                                        fontWeight: 600, color: rColor, marginBottom: 4,
-                                    }}>
-                                        {riskCfg?.label}
-                                    </div>
-                                    <div style={{ fontFamily: "var(--font-body)", fontSize: "0.82rem", color: colors.textSub }}>
-                                        {riskCfg?.desc}
-                                    </div>
-                                </div>
-
-                                {/* Stats */}
-                                <div style={{ display: "flex", gap: 24 }}>
-                                    {[
-                                        { label: "Permutations Checked", value: result.total_permutations },
-                                        { label: "Registered Domains", value: result.registered_count, color: result.registered_count > 0 ? rColor : colors.green },
-                                    ].map(s => (
-                                        <div key={s.label} style={{ textAlign: "center" }}>
-                                            <div style={{
-                                                fontFamily: "var(--font-accent)", fontSize: "1.8rem",
-                                                fontWeight: 600, color: s.color ?? colors.accent,
-                                            }}>
-                                                {s.value}
-                                            </div>
-                                            <div style={{
-                                                fontFamily: "var(--font-mono)", fontSize: "0.78rem",
-                                                color: colors.textMuted,                                            }}>
-                                                {s.label}
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        </motion.div>
-
-                        {/* Registered domains list */}
-                        {result.registered_count > 0 ? (
-                            <div style={{
-                                background: colors.bgCard, border: `1px solid ${colors.border}`,
-                                borderRadius: 10, overflow: "hidden",
-                            }}>
-                                {/* Header */}
-                                <div style={{
-                                    padding: "14px 18px", borderBottom: `1px solid ${colors.border}`,
-                                    display: "flex", alignItems: "center", gap: 10,
-                                    background: colors.bgSurface,
-                                }}>
-                                    <span style={{ fontFamily: "var(--font-display)", fontSize: "0.88rem", fontWeight: 700, color: colors.text }}>
-                                        Registered Lookalike Domains
-                                    </span>
-                                    <span style={{
-                                        marginLeft: "auto",
-                                        fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted,
-                                    }}>
-                                        Sorted by risk level
-                                    </span>
-                                </div>
-
-                                {/* Domain rows */}
-                                <div style={{ maxHeight: 480, overflowY: "auto", scrollbarWidth: "none" }}>
-                                    {result.registered.map((item, i) => (
-                                        <DomainRow key={item.domain} item={item} index={i} colors={colors} />
-                                    ))}
-                                </div>
-                            </div>
-                        ) : (
-                            <div style={{
-                                textAlign: "center", padding: "40px",
-                                background: colors.bgCard, border: `1px solid ${colors.green}30`,
-                                borderRadius: 10, boxShadow: "none",
-                            }}>
-                                <div style={{ fontSize: "2.5rem", marginBottom: 12 }}><Glyph e="🛡️" /></div>
-                                <div style={{ fontFamily: "var(--font-display)", fontSize: "1.1rem", fontWeight: 700, color: colors.green, marginBottom: 8 }}>
-                                    No Lookalike Domains Found
-                                </div>
-                                <div style={{ fontFamily: "var(--font-body)", fontSize: "0.85rem", color: colors.textSub }}>
-                                    We checked <strong style={{ color: colors.text }}>{result.total_permutations}</strong> permutations of <strong style={{ color: colors.text }}>{result.original_domain}</strong> — none are registered.
-                                </div>
-                            </div>
-                        )}
-
-                        {/* What to do */}
-                        {result.registered_count > 0 && (
-                            <motion.div
-                                initial={{ opacity: 0, y: 12 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.3 }}
-                                style={{
-                                    marginTop: 16, padding: "20px",
-                                    background: colors.bgCard,
-                                    border: `1px solid ${colors.border}`,
-                                    borderRadius: 10,
-                                }}
-                            >
-                                <h3 style={{ fontFamily: "var(--font-display)", fontSize: "0.95rem", fontWeight: 700, color: colors.text, margin: "0 0 14px" }}>
-                                    <Glyph e="🛡️" /> Recommended Actions
-                                </h3>
-                                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                                    {[
-                                        { num: "01", text: "Register the most similar lookalike domains yourself to prevent attackers from using them." },
-                                        { num: "02", text: "Set up Google Alerts for your brand name to monitor for impersonation mentions." },
-                                        { num: "03", text: "File abuse reports for clearly malicious domains via ICANN or the registrar." },
-                                        { num: "04", text: "Implement DMARC on your domain so spoofed emails fail authentication checks." },
-                                        { num: "05", text: "Warn your users not to trust emails from similar-looking domains." },
-                                    ].map(({ num, text }) => (
-                                        <div key={num} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-                                            <span style={{
-                                                fontFamily: "var(--font-accent)", fontSize: "0.78rem",
-                                                color: colors.accent, background: colors.accentSoft,
-                                                padding: "2px 7px", borderRadius: 4, fontWeight: 700,
-                                                flexShrink: 0, marginTop: 1,
-                                            }}>
-                                                {num}
-                                            </span>
-                                            <span style={{ fontFamily: "var(--font-body)", fontSize: "0.82rem", color: colors.textSub, lineHeight: 1.5 }}>
-                                                {text}
-                                            </span>
-                                        </div>
-                                    ))}
-                                </div>
-                            </motion.div>
-                        )}
-                    </motion.div>
+            <div className="ns-two">
+                {data.registered_count > 0 ? <Steps items={STEPS} /> : (
+                    <section><h2>Nothing to act on</h2><p className="ns-quiet look-hint">Check again from time to time. New names are registered every day.</p></section>
                 )}
-            </AnimatePresence>
-        </motion.div>
+                <CheckRuns title="How this was checked" rows={[
+                    { name: "Close names tried", ran: true, words: String(data.total_permutations) },
+                    { name: "Answered in DNS", ran: true, words: String(data.registered_count) },
+                    { name: "Opened to see if there is a website", ran: tested && tried > 0, words: tested ? `${open} of ${tried} did` : "Not asked for" },
+                    { name: "Who owns each name", ran: false, words: "Not checked here" },
+                ]} />
+            </div>
+            <section>
+                <h2>Read this before you act</h2>
+                <ul className="look-notes">
+                    <li>Some of these may be yours or belong to unrelated businesses. This check does not look at owners. <PageLink to="/ctwatch" onNavigate={onNavigate} className="ns-link">Certificate Watch</PageLink> does.</li>
+                    <li>A name counts as in use when DNS returns an address for it. A registered name without an address is missed.</li>
+                    <li>The server rates the count alone: {RATING[data.risk_level] ?? data.risk_level}.</li>
+                    {data.total_permutations >= SERVER_LIMIT && <li>The server stops at {SERVER_LIMIT} names. Yours has more close names than that, so some were not tried.</li>}
+                    {tested && data.registered_count > LIVE_LIMIT && <li>Only the first {LIVE_LIMIT} names were opened. The others show no website result.</li>}
+                </ul>
+                {data.registered_count > 0 && <div className="look-again"><button type="button" className="ns-btn" data-quiet="" onClick={copy}>{copied ? "Copied" : "Copy all names"}</button></div>}
+            </section>
+        </div>
+    );
+}
+
+export default function TyposquatWatchdog({ onNavigate }) {
+    const { data, error, loading, startedAt, run, reset } = useLookup();
+    const [domain, setDomain] = useState("");
+    const [live, setLive] = useState(false);
+
+    async function check(value) {
+        window.scrollTo({ top: 0, behavior: "instant" });
+        if (await run(`/typosquat/check?domain=${encodeURIComponent(value.toLowerCase())}&check_live=${live}`)) markCheckUsed("typosquat");
+    }
+    const open = (name) => { handOff("/osint", name); onNavigate?.("/osint"); };
+
+    if (data) {
+        const n = data.registered_count;
+        return (
+            <>
+                <VerdictHead scale={false} title={n === 0 ? `No close copies of ${data.original_domain} found` : `${n} ${n === 1 ? "name" : "names"} close to ${data.original_domain} ${n === 1 ? "is" : "are"} in use`}>
+                    <p>{data.total_permutations} close names were tried. {n > 0 ? "In use does not mean harmful: some may be your own." : "None of them returned an address."}</p>
+                    <div className="look-again"><button type="button" className="ns-btn" data-quiet="" onClick={() => { reset(); setDomain(""); }}>Check another domain</button></div>
+                </VerdictHead>
+                <Result data={data} tested={live} onOpen={open} onNavigate={onNavigate} />
+            </>
+        );
+    }
+    if (loading) {
+        return (
+            <>
+                <VerdictHead scale={false} title={`Trying names close to ${domain}`} />
+                <div className="ns-work"><Waiting since={startedAt} onCancel={reset}>Up to {SERVER_LIMIT} names are looked up in DNS{live ? ", then opened one by one" : ""}.</Waiting></div>
+            </>
+        );
+    }
+    return (
+        <>
+            <VerdictHead scale={false} title="Find names that pass for yours">
+                <p>Scammers register names one letter away from the real one. See which of those are in use.</p>
+            </VerdictHead>
+            <div className="ns-work">
+                <div className="ns-two">
+                    <LookupForm label="Your domain" value={domain} onChange={setDomain} onSubmit={check} placeholder="example.com" button="Find look-alikes" error={error}>
+                        <label className="look-option"><input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} />Also see if they open a website (slower)</label>
+                    </LookupForm>
+                    <section>
+                        <h2>What is tried</h2>
+                        <ul className="twin-kinds">
+                            {[["Letters replaced, swapped, doubled or missing", "examp1e.com"], ["A hyphen or a word added", "example-login.com"], ["Another ending", "example.co"]].map(([what, eg]) => <li key={what}><span>{what}</span><span>{eg}</span></li>)}
+                        </ul>
+                        <p className="ns-quiet look-hint">No key or account is needed. With the option on, Sentinel’s server opens each site’s first page; nothing is opened on your device.</p>
+                    </section>
+                </div>
+            </div>
+        </>
     );
 }

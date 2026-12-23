@@ -11,14 +11,14 @@ const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : "");
 const tone = (severity) => (["critical", "high"].includes(severity) ? "high" : severity === "medium" ? "medium" : "low");
 const httpsOnly = (url) => (typeof url === "string" && url.startsWith("https://") ? url : null);
 
-function Finding({ f }) {
+function Finding({ f, Title = "h2" }) {
     const [analyst] = useAnalystMode();
     const link = httpsOnly(f.source_url);
     return (
         <li data-tone={tone(f.severity)} data-n={f.n}>
             <span className="ns-n">{f.n}</span>
             <div>
-                <h2>{f.title}</h2>
+                <Title>{f.title}</Title>
                 <p>{f.explanation}</p>
                 {f.recommendation && <p className="ns-do">{f.recommendation}</p>}
                 <p className="ns-meta"><b>{cap(f.severity)}</b>, {f.confidence} confidence</p>
@@ -36,6 +36,12 @@ function Finding({ f }) {
             </div>
         </li>
     );
+}
+
+/** The findings alone, most severe first, for pages without a checked text. */
+export function FindingList({ findings }) {
+    const { findings: list } = traceEvidence("", findings);
+    return <ol className="ns-find">{list.map((f) => <Finding key={f.id ?? f.n} f={f} Title="h3" />)}</ol>;
 }
 
 /** Lines from the end of each marked phrase to its finding, measured on screen. */

@@ -1,7 +1,7 @@
 // The bar across the top: five modes, one field that takes anything, and alerts.
 // The tools of the current mode sit in ToolRow, below it.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MessageSquareText, MoreHorizontal, Search } from "lucide-react";
 import { useDismiss } from "../../hooks/useDismiss";
 import { NAV_FOOTER, NAV_GROUPS, modeOf } from "../Sidebar/navigation";
@@ -77,9 +77,16 @@ export default function TopBar({ activePath, compact, onNavigate, onOpenSearch, 
 /** The tools of the current mode. Modes with one page have no row. */
 export function ToolRow({ activePath, onNavigate }) {
     const mode = modeOf(activePath);
+    const row = useRef(null);
+    // On a phone the row scrolls sideways: keep the current tool in sight.
+    useEffect(() => {
+        const el = row.current;
+        const tab = el?.querySelector("[aria-current]");
+        if (tab) el.scrollLeft = tab.offsetLeft - (el.clientWidth - tab.offsetWidth) / 2;
+    }, [activePath]);
     if (!mode || mode.pages.length < 2) return null;
     return (
-        <nav className="ns-tools" aria-label={`${mode.label} tools`}>
+        <nav ref={row} className="ns-tools" aria-label={`${mode.label} tools`}>
             {mode.pages.map((p) => (
                 <PageLink key={p.path} to={p.path} onNavigate={onNavigate} title={p.label} aria-current={p.path === activePath ? "page" : undefined}>{p.tab}</PageLink>
             ))}

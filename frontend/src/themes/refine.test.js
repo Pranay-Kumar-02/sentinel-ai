@@ -18,7 +18,8 @@ describe.each(THEMES.map((t) => [t.name, t]))("%s", (_name, t) => {
     it("keeps evidence readable on the lit surface", () => {
         expect(contrast(t.onLit, t.lit)).toBeGreaterThanOrEqual(7);
         expect(contrast(t.onLitSub, t.lit)).toBeGreaterThanOrEqual(4.5);
-        for (const mark of ["#b3261e", "#8a5300"]) expect(contrast(mark, t.lit)).toBeGreaterThanOrEqual(4.5);
+        for (const mark of [t.litHigh, t.litMedium, t.litOk]) expect(contrast(mark, t.lit)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(t.onStrong, t.strong)).toBeGreaterThanOrEqual(4.5);
     });
 
     it("keeps every result colour readable", () => {

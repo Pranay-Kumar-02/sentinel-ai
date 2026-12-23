@@ -1,243 +1,117 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// SENTINEL AI — Workflow Audit
-// Check GitHub Actions workflows for script injection, unsafe use of fork
-// code, unpinned actions and excess permissions. Public repositories are read
-// from GitHub by the browser; the text goes to POST /workflow/audit
-// (core/wfaudit.py), which parses it and never runs it.
-// ─────────────────────────────────────────────────────────────────────────────
+// Workflow Audit: script injection, unsafe use of fork code, unpinned actions
+// and excess permissions in GitHub Actions. Public repositories are read from
+// GitHub by the browser; the text is parsed by the server and never run.
 
-import { useRef, useState } from "react";
-import { motion } from "framer-motion";
-import { useTheme } from "../../hooks/useTheme";
-import { useAnalystMode } from "../../hooks/useLocalStorage";
-import { BASE_URL } from "../../utils/api";
-import {
-    EXAMPLE_WORKFLOW, MAX_FILES, MAX_FILE_BYTES, MAX_TOTAL_BYTES, VERDICT_META, isWorkflowFile, loadRepoWorkflows,
-    locationLabel, parseRepo,
-} from "../../utils/workflowAudit";
+import { useMemo, useState } from "react";
+import EvidencePair from "../../components/Evidence/EvidencePair";
+import VerdictHead from "../../components/Evidence/VerdictHead";
+import SourceForm from "../../components/Lookup/SourceForm";
+import Waiting from "../../components/Lookup/Waiting";
+import { ask, postJson, useTask } from "../../hooks/useLookup";
+import { EXAMPLE_WORKFLOW, MAX_FILES, MAX_FILE_BYTES, MAX_TOTAL_BYTES, VERDICT_META, isWorkflowFile, loadRepoWorkflows, locationLabel, parseRepo } from "../../utils/workflowAudit";
+import CodeSheet from "./CodeSheet";
+import "./tools.css";
 
-const SEVERITY_TONE = { high: "red", medium: "amber", low: "muted" };
-const SHOWN_LOCATIONS = 5;
+const TABS = [{ id: "repo", label: "Public repository" }, { id: "text", label: "Paste or upload" }];
+const LOOKS_FOR = [
+    ["Script injection", "Titles, comments or branch names that end up inside a script"],
+    ["Fork code with your secrets", "Workflows that run a stranger’s code with access to your tokens"],
+    ["Actions that can change", "Other people’s actions that are not fixed to one exact version"],
+    ["Too many permissions", "Tokens that can do more than the job needs"],
+];
+const files = (n) => `${n} ${n === 1 ? "workflow" : "workflows"}`;
+
+function Result({ data }) {
+    const findings = useMemo(() => data.findings.map((f) => ({
+        ...f, count: f.evidence.count,
+        places: f.evidence.locations.map((l, i) => ({ key: `${l.file}${l.line}${i}`, at: locationLabel(l), code: l.code })),
+    })), [data]);
+    const notes = [
+        ...(data.skipped > 0 ? [`${data.skipped} ${data.skipped === 1 ? "file was" : "files were"} skipped because of the size and count limits.`] : []),
+        ...data.errors.map((e) => `${e.file} was not checked: ${e.error}`),
+        ...data.files.filter((f) => f.triggers?.length).map((f) => `${f.file} runs on ${f.triggers.join(", ")}`),
+        ...data.files.flatMap((f) => f.notes.map((n) => `${f.file}: ${n}`)),
+    ];
+    return (
+        <div className="ns-work">
+            {findings.length > 0 && <EvidencePair body={<CodeSheet files={data.sent} findings={data.findings} />} label="The lines to look at" note={data.label} findings={findings} />}
+            <section>
+                <h2>How this was checked</h2>
+                <ul className="tool-notes">{notes.map((n) => <li key={n}>{n}</li>)}<li>{data.limitations}</li></ul>
+            </section>
+        </div>
+    );
+}
 
 export default function WorkflowAudit() {
-    const { colors } = useTheme();
-    const [analyst] = useAnalystMode();
-    const fileRef = useRef(null);
+    const { data, error, loading, startedAt, run, reset } = useTask();
+    const [tab, setTab] = useState("repo");
     const [repo, setRepo] = useState("");
     const [content, setContent] = useState("");
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState(null);
-    const [result, setResult] = useState(null);
 
-    function reject(message) {
-        setResult(null);
-        setError(message);
+    /** `load` returns {label, files, skipped}; every way of adding files goes through here. */
+    function audit(load) {
+        window.scrollTo({ top: 0, behavior: "instant" });
+        run(async (signal) => {
+            const { label, files: sent, skipped = 0 } = await load();
+            return { ...await ask("/workflow/audit", { ...postJson({ files: sent }), signal }), label, skipped, sent };
+        });
+    }
+    function checkRepo(value) {
+        const name = parseRepo(value);
+        if (!name) reset("Enter a repository as owner/name or a github.com link");
+        else audit(async () => ({ label: name, ...(await loadRepoWorkflows(name)) }));
+    }
+    function pick(list) {
+        const chosen = list.filter((f) => isWorkflowFile(f.name));
+        if (!chosen.length) reset("Choose .yml or .yaml files from .github/workflows");
+        else if (chosen.length > MAX_FILES || chosen.some((f) => f.size > MAX_FILE_BYTES) || chosen.reduce((n, f) => n + f.size, 0) > MAX_TOTAL_BYTES) reset(`Choose up to ${MAX_FILES} files, 512 KB each and 1 MB in total`);
+        else audit(async () => ({ label: chosen.length === 1 ? chosen[0].name : `${chosen.length} files`, files: await Promise.all(chosen.map(async (f) => ({ name: f.name, content: await f.text() }))) }));
     }
 
-    // `load` returns {label, files, skipped}; every way of adding files goes through here.
-    async function run(load) {
-        if (loading) return;
-        setLoading(true);
-        setError(null);
-        setResult(null);
-        try {
-            const { label, files, skipped = 0 } = await load();
-            const res = await fetch(`${BASE_URL}/workflow/audit`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ files }),
-            });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) {
-                const detail = Array.isArray(data.detail) ? data.detail[0]?.msg : data.detail;
-                throw new Error(detail ?? `Request failed (HTTP ${res.status})`);
-            }
-            setResult({ ...data, label, skipped });
-        } catch (err) {
-            setError(err.message || "Request failed. Is the backend running?");
-        } finally {
-            setLoading(false);
-        }
+    if (data) {
+        const { high, medium, low } = data.counts;
+        return (
+            <>
+                <VerdictHead scale={false} title={VERDICT_META[data.verdict]?.label ?? "No result"}>
+                    <p>{files(data.files.length)} checked in {data.label}. {high + medium + low > 0 && `Problems: ${[[high, "serious"], [medium, "medium"], [low, "minor"]].filter(([n]) => n).map(([n, w]) => `${n} ${w}`).join(", ")}.`}</p>
+                    <div className="look-again"><button type="button" className="ns-btn" data-quiet="" onClick={() => reset()}>Check another workflow</button></div>
+                </VerdictHead>
+                <Result data={data} />
+            </>
+        );
     }
-
-    function checkRepo(e) {
-        e.preventDefault();
-        const name = parseRepo(repo);
-        if (!name) {
-            reject("Enter a repository as owner/name or a github.com link.");
-            return;
-        }
-        run(async () => ({ label: name, ...(await loadRepoWorkflows(name)) }));
+    if (loading) {
+        return (
+            <>
+                <VerdictHead scale={false} title="Reading the workflows" />
+                <div className="ns-work"><Waiting since={startedAt} onCancel={() => reset()}>A repository is first read from GitHub.</Waiting></div>
+            </>
+        );
     }
-
-    function checkText(e) {
-        e.preventDefault();
-        if (content.trim()) run(async () => ({ label: "Pasted workflow", files: [{ name: "workflow.yml", content }] }));
-    }
-
-    function pickFiles(e) {
-        const files = [...(e.target.files ?? [])].filter((f) => isWorkflowFile(f.name));
-        e.target.value = "";
-        if (!files.length) {
-            reject("Choose .yml or .yaml files from .github/workflows.");
-            return;
-        }
-        if (files.length > MAX_FILES || files.some((f) => f.size > MAX_FILE_BYTES)
-            || files.reduce((n, f) => n + f.size, 0) > MAX_TOTAL_BYTES) {
-            reject(`Choose up to ${MAX_FILES} files, 512 KB each and 1 MB in total.`);
-            return;
-        }
-        run(async () => ({
-            label: files.length === 1 ? files[0].name : `${files.length} files`,
-            files: await Promise.all(files.map(async (f) => ({ name: f.name, content: await f.text() }))),
-        }));
-    }
-
-    const card = { background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 10, padding: "18px 20px" };
-    const mono = { fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted };
-    const body = { fontFamily: "var(--font-body)", fontSize: "0.85rem", color: colors.text, lineHeight: 1.55 };
-    const tone = (t) => ({ red: colors.red, amber: colors.amber, muted: colors.textMuted }[t]);
-    const h2 = { margin: "0 0 10px", fontFamily: "var(--font-display)", fontSize: "1rem", color: colors.text };
-    const field = {
-        boxSizing: "border-box", background: colors.bgSurface, color: colors.text, border: `1px solid ${colors.border}`,
-        borderRadius: 8, padding: "10px 12px", fontFamily: "var(--font-mono)", fontSize: "0.8rem",
-    };
-    const primary = (off) => ({
-        padding: "9px 18px", borderRadius: 8, border: `1px solid ${colors.accent}`, background: colors.accentSoft,
-        color: colors.accent, fontFamily: "var(--font-body)", fontWeight: 600, cursor: off ? "not-allowed" : "pointer", opacity: off ? 0.6 : 1,
-    });
-
-    const meta = result ? VERDICT_META[result.verdict] : null;
-
+    const text = tab === "text";
     return (
-        <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            style={{ padding: "28px var(--pad) 60px", maxWidth: 1120, minHeight: "100vh" }}
-        >
-            <header style={{ marginBottom: 28, textAlign: "left" }}>
-                <h1 style={{ fontFamily: "var(--font-display)", color: colors.text, margin: "0 0 10px" }}>
-                    Workflow Audit
-                </h1>
-                <p style={{ fontFamily: "var(--font-body)", fontSize: "0.95rem", color: colors.textSub, maxWidth: 600, margin: 0, lineHeight: 1.6 }}>
-                    Can a stranger run code in your GitHub Actions, or steal your secrets? Check your workflows for the
-                    mistakes attackers look for, ranked by who can exploit them.
-                </p>
-            </header>
-
-            <div style={{ ...card, marginBottom: 20 }}>
-                <form onSubmit={checkRepo}>
-                    <label htmlFor="wf-repo" style={{ ...mono, display: "block", marginBottom: 6 }}>Public GitHub repository</label>
-                    <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                        <input id="wf-repo" value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="owner/name"
-                            autoComplete="off" spellCheck={false} style={{ ...field, flex: "1 1 240px", minWidth: 0 }} />
-                        <button type="submit" disabled={loading || !repo.trim()} style={primary(loading || !repo.trim())}>
-                            Check repository
-                        </button>
-                    </div>
-                </form>
-
-                <form onSubmit={checkText} style={{ marginTop: 18 }}>
-                    <label htmlFor="wf-text" style={{ ...mono, display: "block", marginBottom: 6 }}>Or paste a workflow file</label>
-                    <textarea id="wf-text" value={content} onChange={(e) => setContent(e.target.value)} rows={8} spellCheck={false}
-                        placeholder={"on: push\njobs:\n  build: ..."} style={{ ...field, width: "100%", resize: "vertical", lineHeight: 1.5 }} />
-                    <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginTop: 10 }}>
-                        <button type="submit" disabled={loading || !content.trim()} style={primary(loading || !content.trim())}>
-                            Check workflow
-                        </button>
-                        <button type="button" disabled={loading} onClick={() => fileRef.current?.click()} style={{
-                            padding: "9px 14px", borderRadius: 8, border: `1px solid ${colors.border}`, background: "transparent",
-                            color: colors.text, fontFamily: "var(--font-body)", cursor: "pointer",
-                        }}>
-                            Upload files
-                        </button>
-                        <input ref={fileRef} type="file" multiple accept=".yml,.yaml" aria-label="Workflow files" onChange={pickFiles} style={{ display: "none" }} />
-                        <button type="button" onClick={() => { setContent(EXAMPLE_WORKFLOW); setResult(null); setError(null); }}
-                            style={{ background: "none", border: "none", color: colors.textSub, cursor: "pointer", fontFamily: "var(--font-body)", fontSize: "0.8rem", textDecoration: "underline" }}>
-                            Load an example
-                        </button>
-                    </div>
-                </form>
-                <p style={{ ...mono, margin: "12px 0 0" }}>
-                    Your browser reads public repositories directly from GitHub. The workflow text is sent to Sentinel&apos;s
-                    server to be checked; it is never run or stored.
-                </p>
+        <>
+            <VerdictHead scale={false} title="Can a stranger run code in your GitHub Actions?">
+                <p>Check your workflows for the mistakes attackers look for, ranked by who can use them.</p>
+            </VerdictHead>
+            <div className="ns-work">
+                <div className="ns-two">
+                    <SourceForm
+                        key={tab} tabs={TABS} tab={tab} onTab={(t) => { setTab(t); if (error) reset(); }} error={error} mode={text ? "text" : "line"}
+                        label={text ? "Workflow file" : "Repository on GitHub"} value={text ? content : repo} onChange={text ? setContent : setRepo}
+                        onSubmit={text ? () => audit(async () => ({ label: "the text you pasted", files: [{ name: "workflow.yml", content }] })) : checkRepo}
+                        placeholder={text ? "on: push\njobs:\n  build: ..." : "owner/name"} button={text ? "Check workflow" : "Check repository"}
+                        onFiles={text ? pick : undefined} picks={text ? [{ label: "Choose files", accept: ".yml,.yaml", multiple: true }] : []}
+                        sample={text ? { label: "Load an example", onClick: () => setContent(EXAMPLE_WORKFLOW) } : undefined}
+                        hint="Your browser reads public repositories straight from GitHub. The workflow text goes to Sentinel’s server to be checked. It is never run or stored."
+                    />
+                    <section>
+                        <h2>What it looks for</h2>
+                        <ul className="tool-list">{LOOKS_FOR.map(([name, words]) => <li key={name}><b>{name}</b><span>{words}</span></li>)}</ul>
+                    </section>
+                </div>
             </div>
-
-            {loading && <p role="status" style={{ ...mono, textAlign: "center" }}>Checking workflows…</p>}
-            {error && <p role="alert" style={{ ...body, color: colors.red }}>{error}</p>}
-
-            {result && meta && (
-                <section aria-label="Result" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                    <div role="status" style={{ ...card, borderColor: `${tone(meta.tone)}80` }}>
-                        <div style={{ fontFamily: "var(--font-display)", fontSize: "1.35rem", fontWeight: 600, color: tone(meta.tone) }}>
-                            {meta.label}
-                        </div>
-                        <p style={{ ...body, margin: "6px 0 0", overflowWrap: "anywhere" }}>
-                            {result.label}: {result.files.length} workflow{result.files.length === 1 ? "" : "s"} checked.{" "}
-                            {result.counts.high} high, {result.counts.medium} medium, {result.counts.low} low.
-                        </p>
-                        {result.skipped > 0 && (
-                            <p style={{ ...mono, color: colors.amber, margin: "8px 0 0" }}>
-                                {result.skipped} file{result.skipped === 1 ? " was" : "s were"} skipped because of the size and count limits.
-                            </p>
-                        )}
-                        {result.errors.map((e) => (
-                            <p key={e.file} style={{ ...mono, color: colors.amber, margin: "8px 0 0" }}>{e.file} was not checked: {e.error}</p>
-                        ))}
-                        {result.files.flatMap((f) => f.notes.map((n) => (
-                            <p key={f.file + n} style={{ ...mono, color: colors.amber, margin: "8px 0 0" }}>{f.file}: {n}</p>
-                        )))}
-                    </div>
-
-                    {result.findings.length > 0 && (
-                        <div style={card}>
-                            <h2 style={h2}>What to fix, most serious first</h2>
-                            <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
-                                {result.findings.map((f) => {
-                                    const { locations, count } = f.evidence;
-                                    return (
-                                        <li key={f.id} style={{ padding: "10px 12px", background: colors.bgSurface, border: `1px solid ${colors.border}`, borderRadius: 8 }}>
-                                            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                                                <span style={{
-                                                    fontFamily: "var(--font-accent)", fontSize: "0.78rem", fontWeight: 700,                                                    color: tone(SEVERITY_TONE[f.severity]),
-                                                    border: `1px solid ${tone(SEVERITY_TONE[f.severity])}55`, borderRadius: 4, padding: "2px 8px",
-                                                }}>{f.severity}</span>
-                                                <span style={{ ...body, fontWeight: 700 }}>{f.title}</span>
-                                                {count > 1 && <span style={mono}>{count} places</span>}
-                                            </div>
-                                            <p style={{ ...body, margin: "6px 0 0", fontSize: "0.8rem", color: colors.textSub }}>{f.explanation}</p>
-                                            <p style={{ ...body, margin: "6px 0 0", fontSize: "0.8rem" }}><strong>Fix:</strong> {f.recommendation}</p>
-                                            <ul style={{ ...mono, listStyle: "none", margin: "8px 0 0", padding: 0 }}>
-                                                {locations.slice(0, SHOWN_LOCATIONS).map((l, i) => (
-                                                    <li key={i} style={{ marginTop: 3, wordBreak: "break-word" }}>
-                                                        {locationLabel(l)}: <code style={{ color: colors.text }}>{l.code}</code>
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                            {count > SHOWN_LOCATIONS && (
-                                                <details style={{ marginTop: 4 }} open={analyst}>
-                                                    <summary style={{ ...mono, cursor: "pointer" }}>Show more places</summary>
-                                                    <ul style={{ ...mono, listStyle: "none", margin: 0, padding: 0 }}>
-                                                        {locations.slice(SHOWN_LOCATIONS).map((l, i) => (
-                                                            <li key={i} style={{ marginTop: 3, wordBreak: "break-word" }}>{locationLabel(l)}: <code>{l.code}</code></li>
-                                                        ))}
-                                                        {count > locations.length && <li>and {count - locations.length} more</li>}
-                                                    </ul>
-                                                </details>
-                                            )}
-                                            <div style={{ ...mono, marginTop: 6 }}>Confidence {f.confidence}: {f.confidence_reason}</div>
-                                            {f.false_positive_notes && <div style={{ ...mono, marginTop: 4 }}>Note: {f.false_positive_notes}</div>}
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        </div>
-                    )}
-
-                    <p style={{ ...mono, margin: 0 }}>{result.limitations}</p>
-                </section>
-            )}
-        </motion.div>
+        </>
     );
 }

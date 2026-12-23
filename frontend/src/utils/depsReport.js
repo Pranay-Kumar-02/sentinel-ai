@@ -34,3 +34,23 @@ export function safeHttpsUrl(url) {
 
 /** Read a picked file as text, refusing anything over the API's limit. */
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
+
+/** One row for each package: what is installed, what to move to, and its flaws most urgent first. */
+export function upgradePlan(result) {
+    const order = ["act", "attend", "track_closely", "track"];
+    return result.actions.map((a) => {
+        const label = packageLabel(a.package);
+        const tiers = result.items.filter((v) => packageLabel(v.package) === label).map((v) => v.priority.tier);
+        return { key: label, name: a.package.name, version: a.package.version, ecosystem: a.package.ecosystem, tier: a.tier, tiers: tiers.sort((x, y) => order.indexOf(x) - order.indexOf(y)), advice: upgradeAdvice(a) };
+    });
+}
+
+/** The plan as plain text, for a ticket or a pull request. */
+export function planText(plan) {
+    return plan.map((p) => `- ${p.name} ${p.version}${p.ecosystem ? ` (${p.ecosystem})` : ""}: ${p.tiers.length} known flaw${p.tiers.length === 1 ? "" : "s"}. ${p.advice.replaceAll(" · ", ". ")}.`).join("\n");
+}
+
+/** A finding in the shape the shared flaw list reads. */
+export function asFlaw(v) {
+    return { ...v, key: `${packageLabel(v.package)}|${v.id}`, id: v.cve ?? v.id, advisory: v.id, where: packageLabel(v.package), description: v.summary, score: v.cvss.score, severity: v.cvss.severity };
+}

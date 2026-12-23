@@ -4,10 +4,10 @@
 import { useEffect, useRef, useState } from "react";
 import { MessageSquareText, MoreHorizontal, Search } from "lucide-react";
 import { useDismiss } from "../../hooks/useDismiss";
-import { NAV_FOOTER, NAV_GROUPS, modeOf } from "../Sidebar/navigation";
-import ThemeSwitcher from "../TopBar/ThemeSwitcher";
+import { HOMES, NAV_FOOTER, NAV_GROUPS, modeOf } from "../Sidebar/navigation";
 import Alerts from "./Alerts";
 import PageLink from "./PageLink";
+import { ThemeMenu } from "./ThemePicker";
 import "./shell.css";
 
 export default function TopBar({ activePath, compact, onNavigate, onOpenSearch, onToggleCopilot }) {
@@ -34,6 +34,14 @@ export default function TopBar({ activePath, compact, onNavigate, onOpenSearch, 
                 </nav>
             )}
 
+            <div className="ns-bar-end">
+            {!compact && HOMES.includes(activePath) && (
+                <nav className="ns-homes" aria-label="Dashboards">
+                    {HOMES.map((path, i) => (
+                        <PageLink key={path} to={path} onNavigate={onNavigate} aria-label={`Dashboard ${i + 1}`} title={`Dashboard ${i + 1}`} aria-current={path === activePath ? "page" : undefined}>{i + 1}</PageLink>
+                    ))}
+                </nav>
+            )}
             <button type="button" className="ns-ask" onClick={onOpenSearch}>
                 <Search size={17} aria-hidden="true" />
                 <span>Investigate anything</span>
@@ -43,10 +51,10 @@ export default function TopBar({ activePath, compact, onNavigate, onOpenSearch, 
             <div className="ns-actions">
                 {!compact && (
                     <>
-                        <button type="button" className="ns-icon" onClick={onToggleCopilot} aria-label="AI Copilot" title="AI Copilot (Ctrl+Shift+A)">
+                        <button type="button" className="ns-icon" onClick={onToggleCopilot} aria-label="Copilot" title="Copilot (Ctrl+Shift+A)">
                             <MessageSquareText size={19} strokeWidth={1.75} aria-hidden="true" />
                         </button>
-                        <ThemeSwitcher compact isMobile />
+                        <ThemeMenu />
                     </>
                 )}
                 <Alerts onNavigate={onNavigate} />
@@ -63,12 +71,13 @@ export default function TopBar({ activePath, compact, onNavigate, onOpenSearch, 
                             ))}
                             {compact && (
                                 <button type="button" onClick={() => { setMoreOpen(false); onToggleCopilot(); }}>
-                                    <MessageSquareText size={17} strokeWidth={1.75} aria-hidden="true" />AI Copilot
+                                    <MessageSquareText size={17} strokeWidth={1.75} aria-hidden="true" />Copilot
                                 </button>
                             )}
                         </nav>
                     )}
                 </div>
+            </div>
             </div>
         </header>
     );

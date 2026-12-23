@@ -1,0 +1,31 @@
+.score-sheet .ns-cap h2 { font: inherit; letter-spacing: 0; color: inherit; }
+.score-steps li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) 52px; gap: 22px; align-items: center; padding: 13px 36px; }
+.score-steps li + li { border-top: 1px solid var(--lit-line); }
+.score-steps b { display: block; font-size: 15.5px; }
+.score-steps span { color: var(--on-lit-sub); }
+.score-steps li > :last-child { text-align: right; font-size: 17px; font-variant-numeric: tabular-nums; }
+.score-bar { position: relative; height: 26px; }
+.score-bar i { position: absolute; top: 5px; bottom: 5px; min-width: 2px; background: var(--on-lit-sub); }
+.score-bar i[data-tone="down"] { background: var(--lit-high); }
+.score-bar i[data-tone="up"] { background: var(--lit-ok); }
+.score-bar::before { content: ""; position: absolute; left: var(--hundred); top: -13px; bottom: -13px; border-left: 1px dashed var(--on-lit-sub); }
+.score-steps [data-end] { background: color-mix(in srgb, var(--on-lit) 6%, transparent); }
+.score-steps [data-end] span { color: var(--on-lit); }
+.score-steps [data-end] > :last-child { font-size: 24px; font-weight: 700; }
+.score-steps [data-end] .score-bar i { background: var(--on-lit); }
+.score-do li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px; padding: 13px 0; border-top: 1px solid var(--border); }
+.score-do { margin-top: 12px; }
+.score-do li > div > span { display: block; color: var(--text-sub); }
+.score-plain { margin: 14px 0 0; }
+.score-plain div { padding: 11px 0; border-top: 1px solid var(--border); }
+.score-plain dt { color: var(--text); font-weight: 700; }
+.score-plain.ns-facts { gap: 0; }
+.score-plain.ns-facts dt { color: var(--text-sub); font-weight: 400; }
+.score-plain.ns-facts dd { color: var(--text); font-variant-numeric: tabular-nums; }
+.score-plain dd { margin: 0; color: var(--text-sub); }
+@media (max-width: 1000px) {
+  .score-steps li { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; padding: 13px 20px; }
+  .score-bar { grid-column: 1 / -1; grid-row: 2; height: 18px; }
+  .score-bar i { top: 2px; bottom: 2px; }
+  .score-bar::before { top: 0; bottom: 0; }
+}

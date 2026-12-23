@@ -1,0 +1,6 @@
+.pw-form input { font-family: var(--font-body); }
+.pw-answer { padding: 0 36px 28px; }
+.pw-answer h2 { display: flex; align-items: center; gap: 12px; color: inherit; font-size: 20px; }
+.pw-answer p { max-width: 60ch; margin: 6px 0 0; color: var(--on-lit-sub); }
+.pw-show { margin-right: auto; min-height: 42px; }
+@media (max-width: 1000px) { .pw-answer { padding: 0 20px 22px; } }

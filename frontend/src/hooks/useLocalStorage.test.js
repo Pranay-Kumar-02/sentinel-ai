@@ -2,7 +2,6 @@
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { MotionGlobalConfig } from "framer-motion";
 import { useReducedMotionPref } from "./useLocalStorage";
 import { applyReducedMotion, isMotionReduced, useMotionReduced } from "./useMotionReduced";
 
@@ -47,9 +46,8 @@ describe("stored settings", () => {
         expect(isMotionReduced()).toBe(false);
     });
 
-    it("switch motion and CSS animation off together", () => {
+    it("switch CSS animation off", () => {
         applyReducedMotion(true);
-        expect(MotionGlobalConfig.skipAnimations).toBe(true);
         expect(document.documentElement.classList.contains("reduce-motion")).toBe(true);
     });
 });

@@ -1,77 +1,66 @@
-// Command Center: what is being attacked, where malware is being served, what
+// Command Center: one place to paste anything, then what is being attacked, where malware is being served, what
 // was checked here, and what to do next. Every number comes from a live answer.
 
-import { useMemo, useState } from "react";
+import { ArrowUpRight } from "lucide-react";
 import RecentScans from "../../components/Evidence/RecentScans";
+import Object3D from "../../components/Object3D";
 import PageLink from "../../components/Shell/PageLink";
 import { NAV_GROUPS } from "../../components/Sidebar/navigation";
-import { useRecentCves } from "../../hooks/useRecentCves";
-import { useThreatFeed } from "../../hooks/useThreatFeed";
-import { feedsLine, tierStyle } from "../../utils/cvePriority";
-import { handOff } from "../../utils/handoff";
-import { exploited, feedView, shortDay, situation } from "../../utils/watch";
 import Globe from "./Globe";
+import { FeedList, HotList, PatchNext, TypeBars } from "./Lists";
 import QuickCheck from "./QuickCheck";
+import Stage from "./Stage";
 import WeekPlot from "./WeekPlot";
+import { useWatch } from "./useWatch";
 import "./watch.css";
 
+const KITS = {
+    analyse: { object: "easy", words: "Something was sent to you, and you want to know if it is safe." },
+    recon: { object: "typosquat", words: "Find out who is behind a name, and who is copying yours." },
+    exposure: { object: "cve", words: "See what attackers use now, and what to fix first." },
+    records: { object: "score", words: "Look back at what was checked in this browser." },
+};
+
 export default function CommandCenter({ onNavigate }) {
-    const recent = useRecentCves();
-    const { feed, error } = useThreatFeed({ maxItems: 100, intervalMs: 60_000 });
-    const [today] = useState(() => new Date().toISOString().slice(0, 10));
-    const [chosen, setChosen] = useState(null);
-    const view = useMemo(() => feedView(feed), [feed]);
-
-    const hot = useMemo(() => exploited(recent.cves), [recent.cves]);
-    const next = recent.cves.filter((c) => !hot.includes(c)).slice(0, 5);
-    const { title, words } = situation(recent, today);
-    const pick = view.hosts.find((h) => h.id === chosen);
-    const target = pick?.at ?? (view.places[0] ? [view.places[0].lon, view.places[0].lat] : null);
-
-    const cveLink = (id, children, props) => (
-        <PageLink to="/cve" onNavigate={(to) => { handOff("/cve", id); onNavigate(to); }} {...props}>{children}</PageLink>
-    );
+    const { recent, error, today, view, hot, next, target, chosen, setChosen, title, words } = useWatch();
 
     return (
         <>
+            <div className="open">
+                <div>
+                    <h1>Check it before you trust it</h1>
+                    <p>Paste a message, a link, an email or a command, or add a file. Sentinel looks for the signs of a scam or an attack, and shows the words and sources behind its answer.</p>
+                    <QuickCheck onNavigate={onNavigate} />
+                </div>
+                <Stage onNavigate={onNavigate} />
+            </div>
+
+            <section className="kits">
+                <h2>A tool for every doubt</h2>
+                <ul>
+                    {NAV_GROUPS.filter((g) => KITS[g.id]).map((g) => (
+                        <li key={g.id} className="kit">
+                            <div className="kit-top"><Object3D name={KITS[g.id].object} sizes="210px" /></div>
+                            <h3>{g.label}</h3>
+                            <p>{KITS[g.id].words}</p>
+                            <ul>{g.pages.map((p) => <li key={p.path}><PageLink to={p.path} onNavigate={onNavigate} title={p.desc}>{p.label}<ArrowUpRight size={16} aria-hidden="true" /></PageLink></li>)}</ul>
+                        </li>
+                    ))}
+                </ul>
+            </section>
+
             <div className="watch">
                 <Globe places={view.places} target={target} />
 
                 <section className="watch-now">
-                    <h1>{title}</h1>
+                    <h2 className="watch-title">{title}</h2>
                     <p role="status">{words}</p>
-                    {hot.length > 0 && (
-                        <ul className="watch-hot">
-                            {hot.slice(0, 5).map((c) => (
-                                <li key={c.id}>{cveLink(c.id, <>
-                                    <span className="ns-diamond" aria-hidden="true" />
-                                    <b>{c.priority?.kev?.name ?? c.id}</b>
-                                    <span className="watch-score">CVSS {c.score ?? "not scored"}</span>
-                                    <span className="ns-quiet">{c.id}</span>
-                                    {c.priority?.kev?.due_date && <em data-late={c.priority.kev.due_date < today}>due {shortDay(`${c.priority.kev.due_date}T00:00Z`)}</em>}
-                                </>)}</li>
-                            ))}
-                        </ul>
-                    )}
-                    {hot.length > 5 && <p><PageLink to="/cve" onNavigate={onNavigate} className="ns-link">See {hot.length - 5} more</PageLink></p>}
-                    <QuickCheck onNavigate={onNavigate} />
+                    <HotList hot={hot} today={today} onNavigate={onNavigate} />
                 </section>
 
                 <section className="watch-feed">
                     <h2>Malware links just reported</h2>
-                    {view.count > 0 ? (
-                        <>
-                            <p>{view.count}{view.minutes ? ` in ${view.minutes} minutes` : ""}, from URLhaus. A mark shows where a server is, not who runs it. The lit side of the globe is in daylight now.</p>
-                            {view.hosts.slice(0, 6).map((h) => (
-                                <button key={h.id} type="button" aria-pressed={h.id === chosen} disabled={!h.at} onClick={() => setChosen(h.id)}>
-                                    <span>{h.time}</span><span>{h.host}</span><span>{h.count > 1 ? `${h.count}×` : h.country ?? "No place"}</span>
-                                </button>
-                            ))}
-                        </>
-                    ) : (
-                        <p role="status">{error ? `${error} No marks are shown on the globe.` : "Asking URLhaus for the latest reports."}</p>
-                    )}
-                    <PageLink to="/intelligence" onNavigate={onNavigate} className="ns-link">Open live threats</PageLink>
+                    <FeedList view={view} error={error} chosen={chosen} onChoose={setChosen} onNavigate={onNavigate} />
                 </section>
 
                 <section className="watch-week">
@@ -94,12 +83,7 @@ export default function CommandCenter({ onNavigate }) {
                     {view.types.length > 0 && (
                         <section>
                             <h2>What the reports carry</h2>
-                            <p className="ns-quiet">Types in the {view.count} links</p>
-                            <dl className="watch-bars">
-                                {view.types.slice(0, 7).map((t) => (
-                                    <div key={t.type}><dt>{t.type}</dt><dd><i style={{ width: `${(t.count / view.types[0].count) * 100}%` }} aria-hidden="true" />{t.count}</dd></div>
-                                ))}
-                            </dl>
+                            <TypeBars view={view} />
                         </section>
                     )}
                 </div>
@@ -107,31 +91,9 @@ export default function CommandCenter({ onNavigate }) {
                 {next.length > 0 && (
                     <section>
                         <h2>Patch next</h2>
-                        <p className="ns-quiet">{feedsLine(recent.feeds)?.replace(" · ", " and ")}</p>
-                        <ul className="watch-next">
-                            {next.map((c) => (
-                                <li key={c.id}>{cveLink(c.id, <>
-                                    <b>{c.id}</b>
-                                    <span>{c.description}</span>
-                                    <span className="ns-quiet">{tierStyle(c.priority?.tier).label}, CVSS {c.score ?? "not scored"}. {c.priority?.reasons?.[0]?.text}</span>
-                                </>)}</li>
-                            ))}
-                        </ul>
-                        <PageLink to="/cve" onNavigate={onNavigate} className="ns-link">Open CVE Pulse</PageLink>
+                        <PatchNext next={next} feeds={recent.feeds} onNavigate={onNavigate} />
                     </section>
                 )}
-
-                <section>
-                    <h2>All tools</h2>
-                    <div className="watch-tools">
-                        {NAV_GROUPS.filter((g) => g.pages.length > 1).map((g) => (
-                            <div key={g.id}>
-                                <h3>{g.label}</h3>
-                                <ul>{g.pages.map((p) => <li key={p.path}><PageLink to={p.path} onNavigate={onNavigate}><b>{p.label}</b><span>{p.desc}</span></PageLink></li>)}</ul>
-                            </div>
-                        ))}
-                    </div>
-                </section>
             </div>
         </>
     );

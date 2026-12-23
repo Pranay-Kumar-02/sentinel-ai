@@ -45,10 +45,18 @@ function readable(from, to, surfaces, ratio) {
 }
 
 // ── Palettes ──────────────────────────────────────────────────────────────────
-// Cyber SOC, Black Nebula and Phantom White are specified in full. The others
+// Ember, Cyber SOC, Black Nebula and Phantom White are specified in full. The others
 // give a page colour and an accent; the rest is worked out from those two.
 
 const PALETTES = {
+    ember: {
+        page: "#060505", panel: "#0c0a0a", raised: "#1b1615", line: "#2b2422", control: "#87786f",
+        text: "#f8f4f1", sub: "#c6bbb5", meta: "#a2958e", accent: "#ff8347", onAccent: "#1a0a02",
+        lit: "#141010", litLine: "#322926", onLit: "#f8f4f1", onLitSub: "#b5a9a3", darkLit: true,
+        strong: "#cb4806", onStrong: "#ffffff", font: "'Archivo Variable', Arial, sans-serif",
+        status: { critical: "#ff5573", dangerous: "#ff5573", suspicious: "#ffcb52" },
+        globe: ["#4a2413", "#2a1610", "#120c0a", "#080606"], land: ["#ffd9c4", "#c08a6f", "#7a5645"], map: "#6b4e41",
+    },
     cyber: {
         page: "#0a101a", panel: "#101926", raised: "#172435", line: "#2b3b51", control: "#687d96",
         text: "#edf3f9", sub: "#b3c1d1", meta: "#8d9fb3", accent: "#9cd3f2",
@@ -100,6 +108,17 @@ const STATUS = {
     light: { critical: "#b3261e", dangerous: "#b3261e", suspicious: "#755000", low: "#2f5b8c", safe: "#1a6b45" },
 };
 
+// Severity on the evidence surface, which is pale in every theme but Ember.
+const ON_LIT = { pale: { high: "#b3261e", medium: "#8a5300", ok: "#1f6a52" }, dark: { high: "#ff6f86", medium: "#ffcb52", ok: "#86d3b4" } };
+
+/** How far to turn the hue of the ember renders to reach a theme's accent. */
+function tint(accent) {
+    const [r, g, b] = toRgb(accent), hi = Math.max(r, g, b), d = hi - Math.min(r, g, b) || 1;
+    const hue = 60 * (hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4);
+    const turn = Math.round(hue - 18);
+    return Math.abs(turn) < 12 ? "none" : `hue-rotate(${turn}deg) saturate(0.8) brightness(1.12)`;
+}
+
 const NONE = "rgba(0,0,0,0)";
 const DISPLAY = "'Archivo Variable', Arial, sans-serif";
 const BODY = "B612, Verdana, sans-serif";
@@ -110,7 +129,8 @@ const flat = (colour) => `linear-gradient(${colour}, ${colour})`;
 export function refineTheme(theme) {
     const p = PALETTES[theme.id];
     if (!p) return theme;
-    const s = STATUS[theme.isLight ? "light" : "dark"];
+    const s = { ...STATUS[theme.isLight ? "light" : "dark"], ...p.status };
+    const marks = ON_LIT[p.darkLit ? "dark" : "pale"];
     const tone = (name, colour) => ({ [name]: colour, [`${name}Glow`]: NONE, [`${name}Soft`]: alpha(colour, 0.1) });
     const verdict = (color) => ({ color, glow: NONE, bg: alpha(color, 0.08), border: alpha(color, 0.45) });
 
@@ -120,6 +140,9 @@ export function refineTheme(theme) {
         border: p.line, borderCard: p.line, borderHover: p.control, borderGlow: p.accent,
         control: p.control, onAccent: p.onAccent ?? p.onLit,
         lit: p.lit, litLine: p.litLine, onLit: p.onLit, onLitSub: p.onLitSub, globe: p.globe, land: p.land, map: p.map,
+        litHigh: marks.high, litMedium: marks.medium, litOk: marks.ok, objTint: tint(p.accent),
+        // The main button and the current tab. On a pale page the lit surface would not show.
+        strong: p.strong ?? (theme.isLight ? p.text : p.lit), onStrong: p.onStrong ?? (theme.isLight ? p.lit : p.onLit),
 
         ...tone("accent", p.accent), accentPrimary: p.accent,
         // Older components ask for these by name; none of them carries a meaning.
@@ -136,7 +159,7 @@ export function refineTheme(theme) {
 
         glowPrimary: "none", glowCard: "none", glowDanger: "none", glowSafe: "none",
 
-        fontDisplay: DISPLAY, fontBody: BODY, fontAccent: BODY, fontMono: BODY,
+        fontDisplay: DISPLAY, fontBody: p.font ?? BODY, fontAccent: p.font ?? BODY, fontMono: BODY,
         backdropBlur: "none", navBg: p.page, sidebarBg: p.page,
 
         verdicts: {

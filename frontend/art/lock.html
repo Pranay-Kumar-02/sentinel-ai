@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>Lock</title>
+<body style="margin:0;background:#070809"><canvas style="width:1000px;height:980px;display:block"></canvas>
+<script type="module">
+// The opening scene of Dashboard 2 alone. Add ?go to see the cover pulled away.
+import { createScene } from "/src/pages/DashboardTwo/lockScene.js";
+import "@fontsource-variable/archivo/standard.css";
+import file from "/src/assets/drape.bin?url";
+await document.fonts.load("600 40px 'Archivo Variable'", "S0");
+const c = document.querySelector("canvas"), go = location.search === "?go";
+window.scene = createScene(c, await (await fetch(file)).arrayBuffer(), { still: !go, onReady: () => { window.ready = true; if (go) scene.play(true); }, onFail: (m) => { document.title = "FAILED " + m; console.error(m); } });
+scene?.size(1000, 980);
+</script>

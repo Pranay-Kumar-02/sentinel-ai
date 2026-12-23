@@ -25,7 +25,6 @@ export function useTheme() {
         themeId: ctx.themeId,
         themes: ctx.themes,
         isLight: ctx.isLight,
-        isTransitioning: ctx.isTransitioning,
 
         // ── Actions ────────────────────────────────────────────
         setTheme: ctx.setTheme,

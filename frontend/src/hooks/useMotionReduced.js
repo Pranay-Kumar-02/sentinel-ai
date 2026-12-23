@@ -1,9 +1,8 @@
 // Reduced motion: on when the operating system asks for it or when the person
-// turns it on in Settings. Canvas and timer effects read the hook; Framer
-// Motion and CSS animations are switched off by applyReducedMotion().
+// turns it on in Settings. Canvas and timer effects read the hook; CSS
+// animations are switched off by applyReducedMotion().
 
 import { useSyncExternalStore } from "react";
-import { MotionGlobalConfig } from "framer-motion";
 import { STORAGE_KEYS, useReducedMotionPref } from "./useLocalStorage";
 
 const QUERY = "(prefers-reduced-motion: reduce)";
@@ -38,6 +37,5 @@ export function isMotionReduced() {
 }
 
 export function applyReducedMotion(reduced) {
-    MotionGlobalConfig.skipAnimations = reduced;
     document.documentElement.classList.toggle("reduce-motion", reduced);
 }

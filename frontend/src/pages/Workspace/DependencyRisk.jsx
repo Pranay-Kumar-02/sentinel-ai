@@ -1,17 +1,19 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// SENTINEL AI — Dependency Risk
-// Upload an SBOM, lockfile or scanner report; get known vulnerabilities
-// ranked by exploitation evidence (CISA KEV, FIRST EPSS, CVSS) and the
-// upgrade that fixes them. Backend: POST /deps/analyze (core/deps.py).
-// ─────────────────────────────────────────────────────────────────────────────
+// Dependency Risk: known flaws in the packages a project uses, ranked by
+// evidence of attacks, and the upgrade that clears them.
 
-import { useRef, useState } from "react";
-import { motion } from "framer-motion";
-import { useTheme } from "../../hooks/useTheme";
-import { BASE_URL } from "../../utils/api";
+import { useMemo, useState } from "react";
+import FlawList from "../../components/CVE/FlawList";
+import PriorityBlock from "../../components/CVE/PriorityBlock";
+import UrgencyPlot from "../../components/CVE/UrgencyPlot";
+import VerdictHead from "../../components/Evidence/VerdictHead";
+import SourceForm from "../../components/Lookup/SourceForm";
+import Waiting from "../../components/Lookup/Waiting";
+import { ask, postJson, useTask } from "../../hooks/useLookup";
+import { copyText } from "../../utils/clipboard";
 import { TIER_ORDER, feedsLine, tierStyle } from "../../utils/cvePriority";
-import { MAX_FILE_BYTES, packageLabel, safeHttpsUrl, upgradeAdvice } from "../../utils/depsReport";
-import PriorityBlock, { TierBadge } from "../../components/CVE/PriorityBlock";
+import { MAX_FILE_BYTES, asFlaw, planText, safeHttpsUrl, upgradePlan } from "../../utils/depsReport";
+import { showFlaw } from "../../utils/showFlaw";
+import "./tools.css";
 
 const EXAMPLE = JSON.stringify({
     bomFormat: "CycloneDX", specVersion: "1.5",
@@ -21,227 +23,139 @@ const EXAMPLE = JSON.stringify({
         { name: "lodash", version: "4.17.15", purl: "pkg:npm/lodash@4.17.15" },
     ],
 }, null, 2);
+const FORMATS = [
+    ["CycloneDX or SPDX", "A software bill of materials (SBOM) in JSON"],
+    ["requirements.txt", "Python packages with name==version lines"],
+    ["package-lock.json", "npm packages with their exact versions"],
+    ["Trivy or Grype", "The scanner’s own JSON report, ranked again here"],
+];
+const flaws = (n) => `${n} known ${n === 1 ? "flaw" : "flaws"}`;
 
-const FORMATS = "CycloneDX or SPDX SBOM (JSON), requirements.txt, package-lock.json, Trivy or Grype JSON report";
-
-export default function DependencyRisk() {
-    const { colors } = useTheme();
-    const fileRef = useRef(null);
-    const [content, setContent] = useState("");
-    const [filename, setFilename] = useState("");
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState(null);
-    const [result, setResult] = useState(null);
-    const [open, setOpen] = useState(null);
-
-    function pickFile(e) {
-        const file = e.target.files?.[0];
-        e.target.value = "";
-        if (!file) return;
-        if (file.size > MAX_FILE_BYTES) {
-            setError("That file is larger than 5 MB. Upload a smaller SBOM or report.");
-            return;
-        }
-        setError(null);
-        file.text().then((text) => { setContent(text); setFilename(file.name); });
-    }
-
-    async function submit(e) {
-        e.preventDefault();
-        if (!content.trim() || loading) return;
-        setLoading(true);
-        setError(null);
-        setResult(null);
-        setOpen(null);
-        try {
-            const res = await fetch(`${BASE_URL}/deps/analyze`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ content, filename }),
-            });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(data.detail ?? `Request failed (HTTP ${res.status})`);
-            setResult(data);
-        } catch (err) {
-            setError(err.message || "Request failed. Is the backend running?");
-        } finally {
-            setLoading(false);
-        }
-    }
-
-    const card = { background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 10, padding: "18px 20px" };
-    const mono = { fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted };
-    const body = { fontFamily: "var(--font-body)", fontSize: "0.85rem", color: colors.text };
-
+/** The record behind one flaw in one package. */
+function Advisory({ cve }) {
+    const link = safeHttpsUrl(cve.url);
     return (
-        <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            style={{ padding: "28px var(--pad) 60px", maxWidth: 1120, minHeight: "100vh" }}
-        >
-            <header style={{ marginBottom: 28, textAlign: "left" }}>
-                <h1 style={{ fontFamily: "var(--font-display)", color: colors.text, margin: "0 0 10px" }}>
-                    Dependency Risk
-                </h1>
-                <p style={{ fontFamily: "var(--font-body)", fontSize: "0.95rem", color: colors.textSub, maxWidth: 560, margin: 0, lineHeight: 1.6 }}>
-                    Upload your project&apos;s dependency list or scanner report. See which known vulnerabilities are being exploited,
-                    and the upgrade that fixes them.
-                </p>
-            </header>
+        <div className="ns-lit flaw-record">
+            {cve.summary && <p className="flaw-text">{cve.summary}</p>}
+            <dl className="flaw-facts">
+                <div><dt>Installed</dt><dd>{cve.where}</dd></div>
+                <div><dt>Fixed in</dt><dd>{cve.fixed_versions.length ? cve.fixed_versions.join(", ") : "No fixed version is published"}</dd></div>
+                {cve.cvss.version && <div><dt>Severity score</dt><dd>CVSS {cve.cvss.version}{cve.cvss.score == null ? ". The number is not worked out for this version" : `, ${cve.cvss.score}`}</dd></div>}
+                {cve.aliases.length > 0 && <div><dt>Also known as</dt><dd>{cve.aliases.join(", ")}</dd></div>}
+            </dl>
+            <PriorityBlock priority={cve.priority} />
+            {link && <p><a className="ns-link" href={link} target="_blank" rel="noopener noreferrer">Advisory {cve.advisory}</a></p>}
+        </div>
+    );
+}
 
-            <form onSubmit={submit} style={{ ...card, marginBottom: 24 }}>
-                <label htmlFor="deps-input" style={{ ...mono, display: "block", marginBottom: 6 }}>
-                    Paste a file, or upload one. Supported: {FORMATS}.
-                </label>
-                <textarea
-                    id="deps-input"
-                    value={content}
-                    onChange={(e) => { setContent(e.target.value); setFilename(""); }}
-                    rows={8}
-                    spellCheck={false}
-                    placeholder={"django==3.2.0\nrequests==2.19.0"}
-                    style={{
-                        width: "100%", boxSizing: "border-box", resize: "vertical", background: colors.bgSurface, color: colors.text,
-                        border: `1px solid ${colors.border}`, borderRadius: 8, padding: 10, fontFamily: "var(--font-mono)", fontSize: "0.78rem",
-                    }}
-                />
-                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginTop: 10 }}>
-                    <button type="submit" disabled={loading || !content.trim()} style={{
-                        padding: "8px 16px", borderRadius: 8, border: `1px solid ${colors.accent}`, background: colors.accentSoft,
-                        color: colors.accent, fontFamily: "var(--font-body)", fontWeight: 600,
-                        cursor: loading || !content.trim() ? "not-allowed" : "pointer", opacity: loading || !content.trim() ? 0.6 : 1,
-                    }}>
-                        {loading ? "Checking…" : "Check dependencies"}
-                    </button>
-                    <button type="button" onClick={() => fileRef.current?.click()} style={{
-                        padding: "8px 14px", borderRadius: 8, border: `1px solid ${colors.border}`, background: "transparent",
-                        color: colors.text, fontFamily: "var(--font-body)", cursor: "pointer",
-                    }}>
-                        Upload file
-                    </button>
-                    <input ref={fileRef} type="file" accept=".json,.txt,.cdx,.spdx" onChange={pickFile} style={{ display: "none" }} />
-                    <button type="button" onClick={() => { setContent(EXAMPLE); setFilename("example.cdx.json"); }} style={{
-                        padding: "8px 14px", borderRadius: 8, border: "none", background: "transparent",
-                        color: colors.textSub, fontFamily: "var(--font-body)", cursor: "pointer", textDecoration: "underline",
-                    }}>
-                        Load an example
-                    </button>
-                    {filename && <span style={mono}>{filename}</span>}
-                </div>
-                <p style={{ ...mono, margin: "10px 0 0" }}>
-                    The file is sent to Sentinel&apos;s server, and package names and versions are looked up in OSV.dev. Nothing is stored.
-                </p>
-            </form>
+function Plan({ plan }) {
+    const [copied, setCopied] = useState("");
+    return (
+        <section className="ns-lit">
+            <div className="ns-cap pkg-head"><h2>What to upgrade, most urgent first</h2><span>One square for each flaw</span></div>
+            <ol className="pkg-plan">
+                {plan.map((p) => (
+                    <li key={p.key}>
+                        <div><h3>{p.name}</h3><p>{p.version}{p.ecosystem && `, ${p.ecosystem}`}</p></div>
+                        <div className="pkg-flaws" role="img" aria-label={`${flaws(p.tiers.length)}: ${TIER_ORDER.map((t) => [p.tiers.filter((x) => x === t).length, t]).filter(([n]) => n).map(([n, t]) => `${n} ${tierStyle(t).label.toLowerCase()}`).join(", ")}`}>{p.tiers.map((t, i) => <i key={i} data-tier={t} />)}</div>
+                        <div>{p.advice.split(" · ").map((line, i) => (i ? <p key={line}>{line}</p> : <b key={line}>{line}</b>))}</div>
+                    </li>
+                ))}
+            </ol>
+            <p className="pkg-key">
+                {TIER_ORDER.map((t) => <span key={t}><i data-tier={t} />{tierStyle(t).label}</span>)}
+                <button type="button" className="ns-link" onClick={async () => setCopied(await copyText(planText(plan)) ? "Copied" : "Your browser blocked copying")}>Copy as text</button>
+                <span role="status">{copied}</span>
+            </p>
+        </section>
+    );
+}
 
-            {loading && <p role="status" style={{ ...mono, textAlign: "center" }}>Looking up advisories for each package; large files can take 30 seconds…</p>}
-            {error && <p role="alert" style={{ ...body, color: colors.red }}>{error}</p>}
-
-            {result && (
-                <section aria-label="Results" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                    <div style={card}>
-                        <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "baseline" }}>
-                            <span style={{ ...body, fontWeight: 700 }}>
-                                {result.vulnerabilities} known vulnerabilit{result.vulnerabilities === 1 ? "y" : "ies"} in {result.vulnerable_packages} of {result.packages_checked} packages
-                            </span>
-                            {TIER_ORDER.filter((t) => result.tiers[t] > 0).map((t) => (
-                                <span key={t} style={{ display: "inline-flex", gap: 6, alignItems: "center", ...mono }}>
-                                    <TierBadge tier={t} /> {result.tiers[t]}
-                                </span>
-                            ))}
-                        </div>
-                        <div style={{ ...mono, marginTop: 8 }}>
-                            {result.format} · {result.source} · {feedsLine(result.feeds)}
-                        </div>
-                        {result.notes.map((n) => <div key={n} style={{ ...mono, marginTop: 4, color: colors.amber }}>{n}</div>)}
-                        <div style={{ ...mono, marginTop: 4 }}>{result.limitations}</div>
-                    </div>
-
-                    {result.actions.length === 0 ? (
-                        <div style={{ ...card, ...body }}>
-                            No known vulnerabilities were found for these package versions. That covers published advisories only;
-                            it is not proof the code is secure.
-                        </div>
-                    ) : (
-                        <>
-                            <div style={card}>
-                                <h2 style={{ margin: "0 0 12px", fontFamily: "var(--font-display)", fontSize: "1rem", color: colors.text }}>Fix first</h2>
-                                <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>
-                                    {result.actions.map((a) => (
-                                        <li key={packageLabel(a.package)} style={{
-                                            display: "flex", gap: 10, alignItems: "flex-start", padding: "10px 12px",
-                                            background: colors.bgSurface, border: `1px solid ${colors.border}`, borderRadius: 8,
-                                        }}>
-                                            <TierBadge tier={a.tier} />
-                                            <div style={{ minWidth: 0 }}>
-                                                <div style={{ ...body, fontFamily: "var(--font-mono)", fontWeight: 700, wordBreak: "break-all" }}>{packageLabel(a.package)}</div>
-                                                <div style={{ ...body, fontSize: "0.8rem", color: colors.textSub, marginTop: 2 }}>{upgradeAdvice(a)}</div>
-                                            </div>
-                                        </li>
-                                    ))}
-                                </ol>
-                            </div>
-
-                            <div style={card}>
-                                <h2 style={{ margin: "0 0 12px", fontFamily: "var(--font-display)", fontSize: "1rem", color: colors.text }}>
-                                    All vulnerabilities, most urgent first
-                                </h2>
-                                <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 6 }}>
-                                    {result.items.map((v) => {
-                                        const key = `${packageLabel(v.package)}|${v.id}`;
-                                        const link = safeHttpsUrl(v.url);
-                                        const sev = v.cvss.score != null ? `${v.cvss.severity} ${v.cvss.score}` : v.cvss.severity;
-                                        return (
-                                            <li key={key}>
-                                                <button
-                                                    type="button"
-                                                    aria-expanded={open === key}
-                                                    onClick={() => setOpen(open === key ? null : key)}
-                                                    style={{
-                                                        width: "100%", display: "grid", gridTemplateColumns: "auto auto 1fr", gap: 10, alignItems: "center",
-                                                        textAlign: "left", background: colors.bgSurface, border: `1px solid ${colors.border}`,
-                                                        borderRadius: 8, padding: "8px 12px", cursor: "pointer", color: colors.text,
-                                                    }}
-                                                >
-                                                    <TierBadge tier={v.priority.tier} />
-                                                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", fontWeight: 700 }}>{v.cve ?? v.id}</span>
-                                                    <span style={{ ...mono, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                                                        {v.package.name} · {sev ?? "severity unknown"} · {v.summary}
-                                                    </span>
-                                                </button>
-                                                {open === key && (
-                                                    <div style={{ padding: "10px 4px 4px" }}>
-                                                        <PriorityBlock priority={v.priority} />
-                                                        <div style={{ ...body, fontSize: "0.8rem" }}>
-                                                            {v.summary && <p style={{ margin: "0 0 6px" }}>{v.summary}</p>}
-                                                            <p style={{ margin: "0 0 6px" }}>
-                                                                Installed {packageLabel(v.package)}.{" "}
-                                                                {v.fixed_versions.length ? `Fixed in ${v.fixed_versions.join(", ")}.` : "No fixed version is published."}
-                                                            </p>
-                                                            {v.cvss.version && <p style={{ ...mono, margin: "0 0 6px" }}>CVSS {v.cvss.version}{v.cvss.score == null ? " (score not computed for v4 vectors)" : ""}</p>}
-                                                            {v.aliases.length > 0 && <p style={{ ...mono, margin: "0 0 6px" }}>Also known as {v.aliases.join(", ")}</p>}
-                                                            {link && (
-                                                                <a href={link} target="_blank" rel="noopener noreferrer" style={{ ...mono, color: colors.accent }}>
-                                                                    Advisory for {v.id}
-                                                                </a>
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                )}
-                                            </li>
-                                        );
-                                    })}
-                                </ol>
-                            </div>
-                        </>
-                    )}
+function Result({ data }) {
+    const plan = useMemo(() => upgradePlan(data), [data]);
+    const list = useMemo(() => data.items.map(asFlaw), [data]);
+    return (
+        <div className="ns-work">
+            {plan.length > 0 && <Plan plan={plan} />}
+            {list.length > 0 && (
+                <section>
+                    <h2>Every flaw</h2>
+                    <p className="ns-quiet tool-lead">{feedsLine(data.feeds)?.replace(" · ", " and ")}.</p>
+                    {list.length > 2 && <UrgencyPlot cves={list} onPick={showFlaw} />}
+                    <FlawList cves={list} Record={Advisory} />
                 </section>
             )}
-            {!result && !loading && (
-                <p style={{ ...mono, textAlign: "center" }}>
-                    Ranking uses CISA&apos;s Known Exploited Vulnerabilities, FIRST EPSS and CVSS — the same tiers as CVE Pulse
-                    ({TIER_ORDER.map((t) => tierStyle(t).label).join(" → ")}).
-                </p>
-            )}
-        </motion.div>
+            <section>
+                <h2>How this was checked</h2>
+                <ul className="tool-notes">
+                    <li>Read as {data.format}. Advisories from {data.source}.</li>
+                    {data.notes.map((n) => <li key={n}>{n}</li>)}
+                    <li>{data.limitations}</li>
+                </ul>
+            </section>
+        </div>
+    );
+}
+
+export default function DependencyRisk() {
+    const { data, error, loading, startedAt, run, reset } = useTask();
+    const [content, setContent] = useState("");
+    const [filename, setFilename] = useState("");
+
+    function check(text, name = filename) {
+        window.scrollTo({ top: 0, behavior: "instant" });
+        run((signal) => ask("/deps/analyze", { ...postJson({ content: text, filename: name }), signal }));
+    }
+    async function pick([file]) {
+        if (file.size > MAX_FILE_BYTES) { reset("That file is larger than 5 MB. Choose a smaller list or report"); return; }
+        reset();
+        setContent(await file.text());
+        setFilename(file.name);
+    }
+
+    if (data) {
+        const act = data.tiers.act;
+        const n = data.vulnerabilities;
+        return (
+            <>
+                <VerdictHead scale={false} title={n === 0 ? "No known flaws in these versions" : act ? `${act} ${act === 1 ? "flaw needs" : "flaws need"} a fix now` : `${flaws(n)}, none seen in attacks`}>
+                    <p>{n === 0
+                        ? `${data.packages_checked} ${data.packages_checked === 1 ? "package" : "packages"} checked. That covers published advisories only. It is not proof that the code is secure.`
+                        : `${flaws(n)} in ${data.vulnerable_packages} of ${data.packages_checked} ${data.packages_checked === 1 ? "package" : "packages"}.${act ? " Attackers are using the ones marked “Act now”." : ""}`}</p>
+                    <div className="look-again"><button type="button" className="ns-btn" data-quiet="" onClick={() => { reset(); setContent(""); setFilename(""); }}>Check another list</button></div>
+                </VerdictHead>
+                <Result data={data} />
+            </>
+        );
+    }
+    if (loading) {
+        return (
+            <>
+                <VerdictHead scale={false} title="Looking up each package" />
+                <div className="ns-work"><Waiting since={startedAt} onCancel={() => reset()}>Long lists can take 30 seconds.</Waiting></div>
+            </>
+        );
+    }
+    return (
+        <>
+            <VerdictHead scale={false} title="Find the upgrade that matters most">
+                <p>Hand over the list of packages your project uses. See which known flaws attackers use, and the version that fixes them.</p>
+            </VerdictHead>
+            <div className="ns-work">
+                <div className="ns-two">
+                    <SourceForm
+                        label={filename ? `From ${filename}` : "Package list or scanner report"} value={content} onChange={(v) => { setContent(v); setFilename(""); }} onSubmit={(v) => check(v)} onFiles={pick} picks={[{ label: "Choose a file", accept: ".json,.txt,.cdx,.spdx" }]}
+                        placeholder={"django==3.2.0\nrequests==2.19.0"} button="Check packages" error={error} sample={{ label: "Load an example", onClick: () => { setContent(EXAMPLE); setFilename("example.cdx.json"); } }}
+                        hint="The list goes to Sentinel’s server, which looks up names and versions in OSV.dev. Nothing is stored."
+                    />
+                    <section>
+                        <h2>What it can read</h2>
+                        <ul className="tool-list">{FORMATS.map(([name, words]) => <li key={name}><b>{name}</b><span>{words}</span></li>)}</ul>
+                        <p className="ns-quiet look-hint">Flaws are put in order with CISA’s exploited list, FIRST EPSS and CVSS, the same way as in CVE Pulse.</p>
+                    </section>
+                </div>
+            </div>
+        </>
     );
 }

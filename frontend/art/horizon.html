@@ -1,0 +1,50 @@
+<!doctype html><meta charset="utf-8"><title>Horizon</title>
+<body style="margin:0;background:#070809"><canvas width="2200" height="620" style="width:1100px;display:block"></canvas>
+<script type="module">
+// Draws the two still pictures of Dashboard 2 that are not objects: the edge of the
+// earth at the end (window.horizon) and a tile of fine grain (window.grain).
+const c = document.querySelector("canvas"), gl = c.getContext("webgl2", { preserveDrawingBuffer: true, premultipliedAlpha: true });
+const FS = `#version 300 es
+precision highp float; out vec4 color;
+float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float noise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y), mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z); }
+float cloud(vec3 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 7; i++) { s += a * noise(p); p = p * 2.03 + 7.1; a *= 0.52; } return s; }
+void main() {
+  // One unit is the radius of the earth. The top of its edge is 150 px below the top.
+  vec2 q = vec2(gl_FragCoord.x - 1100.0, gl_FragCoord.y - 470.0) / 1900.0; q.y += 1.0;
+  float r = length(q), h = r - 1.0, side = abs(q.x) / 0.58;
+  // The sun is just behind the middle, so the light runs out along the edge.
+  float sun = exp(-q.x * q.x * 9.0), core = exp(-q.x * q.x * 90.0);
+  vec3 c = vec3(0.0);
+  if (h > 0.0) {
+    c += vec3(0.10, 0.52, 0.66) * exp(-h * 62.0) * 0.55 * sun + vec3(0.30, 0.86, 1.0) * exp(-h * 260.0) * 1.0 * (0.25 + sun) + vec3(0.90, 0.99, 1.0) * exp(-h * 1500.0) * 2.2 * sun;
+    c += vec3(0.55, 0.92, 1.0) * core * exp(-h * 52.0) * 0.42;
+  } else {
+    // Seen flat: a point near the edge lies far round the ball, so clouds pack together there.
+    float z = sqrt(max(1.0 - r * r, 0.0)); vec3 p = vec3(q, z);
+    float k = cloud(p * vec3(7.0, 7.0, 5.0) + 0.7 * cloud(p * 4.0)), bank = smoothstep(0.44, 0.74, k);
+    float dusk = exp(-z * 7.5), dawn = exp(-z * 24.0);
+    c += (vec3(0.010, 0.055, 0.072) + bank * vec3(0.10, 0.30, 0.36)) * dusk * (0.15 + sun);
+    c += (vec3(0.12, 0.60, 0.74) + bank * vec3(0.50, 0.66, 0.70)) * dawn * 0.85 * sun;
+    c += vec3(0.55, 0.92, 1.0) * core * exp(h * 90.0) * 0.35;
+  }
+  c *= smoothstep(1.0, 0.45, side) * smoothstep(0.0, 90.0, 620.0 - gl_FragCoord.y);
+  c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14); c = pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2));
+  // The planet hides what is behind it; the glow lies over the page.
+  float a = h < 0.0 ? smoothstep(1.0, 0.5, side) : 0.0; a = max(a, max(c.r, max(c.g, c.b)));
+  color = vec4(c, a);
+}`;
+const p = gl.createProgram();
+for (const [t, s] of [[gl.VERTEX_SHADER, "#version 300 es\nvoid main() { vec2 q = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(q * 2.0 - 1.0, 0.0, 1.0); }"], [gl.FRAGMENT_SHADER, FS]]) { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(x)); gl.attachShader(p, x); }
+gl.linkProgram(p); gl.useProgram(p); gl.drawArrays(gl.TRIANGLES, 0, 3);
+window.horizon = () => c.toDataURL("image/png");
+window.grain = () => {
+    const S = 128, t = Object.assign(document.createElement("canvas"), { width: S, height: S }), g = t.getContext("2d"), d = g.createImageData(S, S);
+    let s = 9; const rand = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    for (let i = 0; i < S * S * 4; i += 4) { const v = rand() + rand() - 1; d.data[i] = d.data[i + 1] = d.data[i + 2] = v > 0 ? 255 : 0; d.data[i + 3] = Math.round(Math.abs(v) * 3) * 4; }
+    g.putImageData(d, 0, 0);
+    return t.toDataURL("image/png");
+};
+window.ready = true;
+</script>

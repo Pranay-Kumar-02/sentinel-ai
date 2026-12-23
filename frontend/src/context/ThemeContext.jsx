@@ -4,20 +4,18 @@
 // Usage: const { theme, themeId, setTheme, themes } = useThemeContext()
 // ─────────────────────────────────────────────────────────────────────────────
 
-import React, {
+import {
     createContext,
     useContext,
     useState,
     useEffect,
     useCallback,
-    useRef,
     useMemo,
 } from "react";
 
 import {
     THEMES,
     THEME_MAP,
-    DEFAULT_THEME,
     getTheme,
     applyThemeToDom,
     getSavedThemeId,
@@ -33,9 +31,6 @@ const ThemeContext = createContext(null);
 export function ThemeProvider({ children }) {
     // Resolve saved theme on first render — no flash
     const [themeId, setThemeIdState] = useState(() => getSavedThemeId());
-    const [isTransitioning, setIsTransitioning] = useState(false);
-    const [prevThemeId, setPrevThemeId] = useState(null);
-    const transitionTimerRef = useRef(null);
 
     // Derived — always in sync with themeId
     const theme = useMemo(() => getTheme(themeId), [themeId]);
@@ -45,52 +40,12 @@ export function ThemeProvider({ children }) {
         applyThemeToDom(theme);
     }, [theme]);
 
-    // ── Keyboard shortcut: cycle themes with Ctrl+Shift+T ──────
-    useEffect(() => {
-        function handleKeyDown(e) {
-            if (e.ctrlKey && e.shiftKey && e.key === "T") {
-                e.preventDefault();
-                const idx = THEMES.findIndex((t) => t.id === themeId);
-                const nextIdx = (idx + 1) % THEMES.length;
-                switchTheme(THEMES[nextIdx].id);
-            }
-        }
-        window.addEventListener("keydown", handleKeyDown);
-        return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [themeId]); // eslint-disable-line react-hooks/exhaustive-deps
-
-    // ── Cleanup on unmount ──────────────────────────────────────
-    useEffect(() => {
-        return () => {
-            if (transitionTimerRef.current) {
-                clearTimeout(transitionTimerRef.current);
-            }
-        };
-    }, []);
-
     // ── Switch Theme ────────────────────────────────────────────
-    const switchTheme = useCallback(
-        (newId) => {
-            if (newId === themeId) return;
-            if (!THEME_MAP[newId]) return;
-
-            setPrevThemeId(themeId);
-            setIsTransitioning(true);
-
-            // Small delay lets the ripple overlay render first
-            transitionTimerRef.current = setTimeout(() => {
-                setThemeIdState(newId);
-                saveThemeId(newId);
-
-                // End transition after CSS vars have propagated
-                transitionTimerRef.current = setTimeout(() => {
-                    setIsTransitioning(false);
-                    setPrevThemeId(null);
-                }, 400);
-            }, 60);
-        },
-        [themeId]
-    );
+    const switchTheme = useCallback((newId) => {
+        if (!THEME_MAP[newId]) return;
+        setThemeIdState(newId);
+        saveThemeId(newId);
+    }, []);
 
     // ── Cycle to next theme ─────────────────────────────────────
     const nextTheme = useCallback(() => {
@@ -120,8 +75,6 @@ export function ThemeProvider({ children }) {
             themeId,
             themes: THEMES,
             themeMap: THEME_MAP,
-            isTransitioning,
-            prevThemeId,
 
             // Actions
             setTheme: switchTheme,
@@ -285,8 +238,6 @@ export function ThemeProvider({ children }) {
         [
             theme,
             themeId,
-            isTransitioning,
-            prevThemeId,
             switchTheme,
             nextTheme,
             prevTheme,
@@ -299,21 +250,6 @@ export function ThemeProvider({ children }) {
 
     return (
         <ThemeContext.Provider value={value}>
-            {/* Theme transition ripple overlay */}
-            {isTransitioning && (
-                <div
-                    aria-hidden="true"
-                    style={{
-                        position: "fixed",
-                        inset: 0,
-                        zIndex: 99998,
-                        background: theme.bg,
-                        opacity: 0,
-                        pointerEvents: "none",
-                        animation: "themeFlash 0.45s ease forwards",
-                    }}
-                />
-            )}
             {children}
         </ThemeContext.Provider>
     );
@@ -331,7 +267,6 @@ export function ThemeProvider({ children }) {
  *   setTheme: (id: string) => void,
  *   nextTheme: () => void,
  *   prevTheme: () => void,
- *   isTransitioning: boolean,
  *   isLight: boolean,
  *   hasMatrixRain: boolean,
  *   hasAurora: boolean,
@@ -395,11 +330,11 @@ export function useThemeEffects() {
     return useThemeContext().effects;
 }
 
-/** Returns { setTheme, nextTheme, prevTheme, isTransitioning } */
+/** Returns { setTheme, nextTheme, prevTheme } */
 export function useThemeSwitcher() {
-    const { setTheme, nextTheme, prevTheme, isTransitioning, themeId, themes } =
+    const { setTheme, nextTheme, prevTheme, themeId, themes } =
         useThemeContext();
-    return { setTheme, nextTheme, prevTheme, isTransitioning, themeId, themes };
+    return { setTheme, nextTheme, prevTheme, themeId, themes };
 }
 
 // ── getVerdictStyle helper ────────────────────────────────────────────────────

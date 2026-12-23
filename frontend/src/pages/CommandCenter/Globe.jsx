@@ -10,9 +10,11 @@ import { useTheme } from "../../hooks/useTheme";
 import { sunAt } from "../../utils/watch";
 
 const RAD = Math.PI / 180;
-const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-function paint(canvas, w, h, view, places) {
+/** `fit` puts the globe in the middle of its box; without it, between the lists of the home page. */
+function paint(canvas, w, h, view, places, fit) {
+    const style = getComputedStyle(canvas);
+    const css = (name) => style.getPropertyValue(name).trim();
     const ratio = window.devicePixelRatio || 1;
     if (canvas.width !== Math.round(w * ratio)) canvas.width = Math.round(w * ratio);
     if (canvas.height !== Math.round(h * ratio)) canvas.height = Math.round(h * ratio);
@@ -21,9 +23,9 @@ function paint(canvas, w, h, view, places) {
     g.clearRect(0, 0, w, h);
 
     const phone = window.innerWidth <= 1000;
-    const R = phone ? Math.min(w * 0.42, 158) : Math.max(Math.min((w - 868) / 2, h * 0.4, 430), 165);
-    const cx = phone ? w / 2 : w < 1200 ? w * 0.355 + (w * 0.645 - 250) / 2 : (490 + w - 330) / 2 + 6;
-    const cy = phone ? h / 2 : R + 30;
+    const R = fit ? Math.min(w * 0.4, h * 0.44) : phone ? Math.min(w * 0.42, 158) : Math.max(Math.min((w - 868) / 2, h * 0.4, 430), 165);
+    const cx = fit ? w / 2 : phone ? w / 2 : w < 1200 ? w * 0.355 + (w * 0.645 - 250) / 2 : (490 + w - 330) / 2 + 6;
+    const cy = fit ? h / 2 : phone ? h / 2 : R + 30;
     const sun = sunAt(Date.now());
     const [sinV, cosV] = [Math.sin(view[1] * RAD), Math.cos(view[1] * RAD)];
     const at = (lon, lat) => {
@@ -111,7 +113,7 @@ function paint(canvas, w, h, view, places) {
 }
 
 /** `target` is [lon, lat]: where to turn. */
-export default function Globe({ places, target }) {
+export default function Globe({ places, target, fit = false }) {
     const [box, { width, height }] = useSize();
     const canvas = useRef(null);
     const view = useRef(null);
@@ -121,7 +123,7 @@ export default function Globe({ places, target }) {
 
     useEffect(() => {
         if (!width || !height) return undefined;
-        const draw = () => canvas.current && paint(canvas.current, width, height, view.current, places);
+        const draw = () => canvas.current && paint(canvas.current, width, height, view.current, places, fit);
         const to = lon === undefined ? [10, 16] : [lon, Math.max(-50, Math.min(50, lat))];
         const from = view.current;
         // The first view is simply there; later choices turn to it.
@@ -140,7 +142,7 @@ export default function Globe({ places, target }) {
             if (k < 1) frame = requestAnimationFrame(step);
         });
         return () => cancelAnimationFrame(frame);
-    }, [width, height, places, lon, lat, still, colors]);
+    }, [width, height, places, lon, lat, still, colors, fit]);
 
     const words = places.length ? `Servers in the latest reports: ${places.map((p) => `${p.count} in ${p.name}`).join(", ")}.` : "No report locations to show.";
     return <div className="watch-globe" ref={box}><canvas ref={canvas} role="img" aria-label={`Globe. ${words}`} /></div>;

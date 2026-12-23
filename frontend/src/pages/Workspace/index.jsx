@@ -1,44 +1,36 @@
-// All tools on one page, with what each one checks and where its data comes from.
+// All tools on one page: what each one answers and where its data comes from.
 
-import Glyph from "../../components/Common/Glyph";
-import { LIVE_TOOLS, TOOLS } from "./tools";
+import VerdictHead from "../../components/Evidence/VerdictHead";
+import Object3D from "../../components/Object3D";
+import PageLink from "../../components/Shell/PageLink";
+import { LIVE_TOOLS, PLANNED, TOOL_GROUPS } from "./tools";
 import "./workspace.css";
 
 export default function Workspace({ onNavigate }) {
-    const soon = TOOLS.filter((t) => t.status === "soon");
-    return (
-        <div className="tools-page">
-            <h1>All tools</h1>
-            <p className="tools-lead">
-                Each tool answers one question and names the source it used. Press <kbd>Ctrl K</kbd> to open any of them from anywhere.
-            </p>
-            <ul className="tools-grid">
-                {LIVE_TOOLS.map((tool) => (
-                    <li key={tool.id}>
-                        <button type="button" className="tool-card" onClick={() => onNavigate(tool.path)}>
-                            <Details tool={tool} />
-                        </button>
-                    </li>
-                ))}
-            </ul>
-            {soon.length > 0 && (
-                <>
-                    <h2>In development</h2>
-                    <ul className="tools-grid">
-                        {soon.map((tool) => <li key={tool.id} className="tool-card" data-soon="true"><Details tool={tool} /></li>)}
-                    </ul>
-                </>
-            )}
-        </div>
-    );
-}
-
-function Details({ tool }) {
     return (
         <>
-            <span className="tool-name"><Glyph e={tool.icon} size={20} /> {tool.name}</span>
-            <span className="tool-desc">{tool.desc}</span>
-            <span className="tool-source">{tool.source}</span>
+            <VerdictHead scale={false} title="All tools">
+                <p>{LIVE_TOOLS.length} tools, each with the sources it uses.<span className="tools-key"> Press Ctrl K to open any of them from anywhere.</span></p>
+            </VerdictHead>
+            <div className="ns-work">
+                {TOOL_GROUPS.map((g) => (
+                    <section key={g.id}>
+                        <h2>{g.label}</h2>
+                        <ul className="tool-cards">
+                            {g.tools.map((t) => (
+                                <li key={t.path}><PageLink to={t.path} onNavigate={onNavigate}>
+                                    <div><Object3D name={t.path.slice(1)} sizes="170px" /></div>
+                                    <b>{t.name}</b><span>{t.desc}</span><small>{t.source}</small>
+                                </PageLink></li>
+                            ))}
+                        </ul>
+                    </section>
+                ))}
+                <section>
+                    <h2>Planned, not built yet</h2>
+                    <ul className="tools-list">{PLANNED.map((t) => <li key={t.name}><div><b>{t.name}</b><span>{t.desc}</span></div></li>)}</ul>
+                </section>
+            </div>
         </>
     );
 }

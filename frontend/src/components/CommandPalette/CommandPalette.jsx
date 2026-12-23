@@ -20,7 +20,7 @@ const TOOLS = [
 ].map((p) => ({ id: p.path, path: p.path, label: p.label, desc: p.desc ?? "", keys: KEYS[p.path], group: p.group, words: `${p.label} ${p.tab ?? ""} ${p.desc ?? ""} ${p.group} ${ALSO[p.path] ?? ""}`.toLowerCase() }));
 const ACTIONS = [
     { id: "theme", action: "theme", label: "Switch theme", desc: "", keys: "Ctrl Shift T", group: "Actions", words: "switch theme colour color nebula cyber" },
-    { id: "copilot", action: "copilot", label: "Open AI Copilot", desc: "Ask about a threat or a result", keys: "Ctrl Shift A", group: "Actions", words: "open ai copilot chat ask" },
+    { id: "copilot", action: "copilot", label: "Open Copilot", desc: "Ask about a threat or a result", keys: "Ctrl Shift A", group: "Actions", words: "open ai copilot chat ask" },
 ];
 
 function results(query) {

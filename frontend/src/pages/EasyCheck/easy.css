@@ -1,0 +1,12 @@
+.easy textarea { font-size: 19px; }
+.easy .ns-head-words p { font-size: 19px; }
+.easy-why { padding: 32px 36px 36px; }
+.easy-why h2 { color: inherit; font-size: 22px; }
+.easy-why li, .easy-why p { padding: 12px 0 0; font-size: 19px; line-height: 1.5; }
+.easy-why p { margin: 0; color: var(--on-lit-sub); }
+.easy-do h2 { font-size: 22px; }
+.easy-do .ns-steps li { padding: 12px 0; font-size: 19px; line-height: 1.45; }
+.easy details { max-width: 78ch; }
+.easy summary { width: fit-content; min-height: 42px; color: var(--text-sub); cursor: pointer; }
+.easy details p { margin: 8px 0 0; color: var(--text-sub); }
+@media (max-width: 1000px) { .easy-why { padding: 24px 20px 28px; } }

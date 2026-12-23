@@ -2,21 +2,13 @@
    A dark room, one lit surface for evidence, red and amber only for alerts. */
 
 :root {
+  --round: 10px;
+  --round-lit: 18px;
   --pad: 40px;
   --bar: 60px;
   --strip: 34px;
   --out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  /* The strongest neutral on the page background: current tab, main button. */
-  --ns-strong: var(--lit);
-  --ns-on-strong: var(--on-lit);
-  /* Severity colours on the lit surface. */
-  --lit-high: #b3261e;
-  --lit-medium: #8a5300;
-  --lit-ok: #1f6a52;
 }
-
-/* On light themes the lit surface is white on pale, so controls turn dark. */
-[data-theme="phantom"] { --ns-strong: var(--text); --ns-on-strong: var(--lit); }
 
 body { font: 400 14px/1.55 var(--font-body); -webkit-font-smoothing: antialiased; }
 
@@ -25,6 +17,9 @@ body { font: 400 14px/1.55 var(--font-body); -webkit-font-smoothing: antialiased
 .ns-app :where(h2) { font-size: 21px; }
 .ns-app :where(h3) { font-size: 16.5px; font-stretch: 104%; letter-spacing: -0.005em; line-height: 1.3; }
 [data-theme="nebula"] .ns-app :where(h1, h2, h3, h4) { font-stretch: 100%; font-weight: 560; }
+[data-theme="ember"] .ns-app :where(h1, h2, h3, h4) { font-stretch: 100%; font-weight: 500; letter-spacing: -0.025em; }
+[data-theme="ember"] .ns-app :where(h1) { letter-spacing: -0.042em; line-height: 1.04; }
+[data-theme="ember"] body { font-size: 14.5px; }
 
 :where(button) { color: inherit; font: inherit; }
 :where(ul, ol) { list-style: none; margin: 0; padding: 0; }
@@ -37,17 +32,18 @@ input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1
 
 /* ── Controls ────────────────────────────────────────────── */
 
-.ns-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 42px; padding: 0 18px; background: var(--ns-strong); border: 1px solid transparent; border-radius: 4px; color: var(--ns-on-strong); font-weight: 700; cursor: pointer; transition: filter 0.12s, border-color 0.12s; }
+.ns-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 0 22px; background: var(--ns-strong); border: 1px solid transparent; border-radius: 99px; color: var(--ns-on-strong); font-weight: 700; cursor: pointer; transition: filter 0.12s, border-color 0.12s; }
 .ns-btn:hover { filter: brightness(1.08); }
 .ns-btn[data-quiet] { background: none; border-color: var(--control); color: var(--text); font-weight: 400; }
 .ns-btn[data-quiet]:hover { border-color: var(--text); filter: none; }
 .ns-lit .ns-btn { background: var(--on-lit); color: var(--lit); }
+[data-theme="ember"] .ns-lit .ns-btn { background: var(--ns-strong); color: var(--ns-on-strong); }
 .ns-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-.ns-link { padding: 0; background: none; border: 0; color: var(--accent); text-align: left; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.ns-link { min-height: 26px; padding: 0; background: none; border: 0; color: var(--accent); text-align: left; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .ns-link:disabled { color: var(--text-muted); text-decoration: none; cursor: default; }
 .ns-lit .ns-link { color: inherit; }
 
-.icon-button, .quiet-button { position: relative; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; background: none; border: 1px solid var(--control); border-radius: 4px; color: var(--text); cursor: pointer; }
+.icon-button, .quiet-button { position: relative; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; background: none; border: 1px solid var(--control); border-radius: 99px; color: var(--text); cursor: pointer; }
 .icon-button { width: 40px; }
 .quiet-button { padding: 0 14px; }
 .icon-button:hover, .quiet-button:hover { background: var(--bg-surface); }
@@ -63,8 +59,9 @@ input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1
 
 /* ── The lit surface ─────────────────────────────────────── */
 
-.ns-lit { background: var(--lit); color: var(--on-lit); border-radius: 3px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 24px 60px -20px rgba(0, 0, 0, 0.6); }
-[data-theme="nebula"] :is(.ns-lit, .ns-btn, .ns-ask) { border-radius: 0; }
+.ns-lit { background: var(--lit); color: var(--on-lit); border-radius: var(--round-lit); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 24px 60px -20px rgba(0, 0, 0, 0.6); }
+/* A dark sheet of glass: lit from the top left, warm at the far corner. */
+[data-theme="ember"] .ns-lit { background: radial-gradient(90% 120% at 100% 100%, rgba(203, 72, 6, 0.1), transparent 60%), linear-gradient(160deg, #1d1817, var(--lit) 46%); box-shadow: 0 0 0 1px var(--lit-line), 0 30px 70px -30px #000; }
 [data-theme="phantom"] .ns-lit { box-shadow: 0 0 0 1px var(--lit-line); }
 .ns-cap { display: flex; justify-content: space-between; gap: 12px; padding: 12px 36px; border-bottom: 1px solid var(--lit-line); color: var(--on-lit-sub); font-size: 12.5px; }
 
@@ -76,3 +73,36 @@ input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1
 @media (prefers-reduced-motion: reduce) {
   .ns-app *, .ns-app *::before, .ns-app *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
 }
+
+/* ── Filters and tables ──────────────────────────────────── */
+
+.ns-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
+.ns-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ns-chips button { min-height: 36px; padding: 0 15px; background: none; border: 1px solid var(--control); border-radius: 99px; color: var(--text); cursor: pointer; }
+.ns-chips button:hover { background: var(--bg-surface); }
+.ns-chips button[aria-pressed="true"] { background: var(--ns-strong); border-color: transparent; color: var(--ns-on-strong); }
+.ns-select { display: inline-flex; align-items: center; gap: 10px; color: var(--text-sub); }
+.ns-select select { min-height: 36px; max-width: 220px; padding: 0 10px; background: var(--bg-surface); border: 1px solid var(--control); border-radius: var(--round); color: var(--text); font: inherit; cursor: pointer; }
+.ns-table { width: 100%; border-collapse: collapse; text-align: left; }
+.ns-table th { padding: 8px 18px 10px 0; color: var(--text-muted); font-size: 12.5px; font-weight: 400; }
+.ns-table td { padding: 10px 18px 10px 0; border-top: 1px solid var(--border); vertical-align: top; overflow-wrap: anywhere; }
+.ns-table :is(th, td):last-child { padding-right: 0; }
+.ns-table tr[data-open="true"] + tr > td { border-top: 0; padding-top: 0; }
+.ns-title-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 24px; }
+.ns-facts { display: grid; gap: 7px; margin: 0; }
+.ns-facts > div { display: flex; justify-content: space-between; gap: 22px; }
+.ns-facts dt { flex: none; color: var(--on-lit-sub); }
+.ns-facts dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+@media (max-width: 1000px) {
+  .ns-chips button, .ns-select select { min-height: 42px; }
+  .ns-wide-only { display: none; }
+}
+
+/* ── Ember: light in the corners of the room ─────────────── */
+
+[data-theme="ember"] .sky { background: radial-gradient(60vw 50vw at 0 -6%, rgba(38, 40, 104, 0.34), transparent 70%), radial-gradient(56vw 52vw at 104% 46%, rgba(150, 50, 10, 0.26), transparent 70%), var(--bg); }
+[data-theme="ember"] :is(.ns-work, .watch-week) { background: none; }
+[data-theme="ember"] .ns-bar { background: color-mix(in srgb, var(--bg) 94%, transparent); }
+[data-theme="ember"] .ns-horizon > path:first-of-type { fill: none; }
+/* Only the glow fades out: the scale and its marker stay at full strength. */
+[data-theme="ember"] .ns-horizon > g:has(> rect) { mask-image: linear-gradient(#000 60%, transparent); }

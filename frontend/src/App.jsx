@@ -1,407 +1,161 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// SENTINEL AI — App.jsx (v2.2 — FIXED)
-// Fixes in this version:
-//   1. Sidebar navigation → black screen (70% of pages):
-//      PageRenderer's `pageProps` map only assigned props to 3 of 10 routes
-//      ("/", "/scanner", "/about"). The other 7 pages received an empty {}
-//      props object. Any of those pages calling a prop function that was
-//      undefined (e.g. onVerdict, onNavigate) threw a render error. With no
-//      Error Boundary anywhere in the tree, React silently unmounted the
-//      whole app → black screen, no console message.
-//      Fix: every route now receives the full, consistent prop set
-//      (onNavigate, onOpenCopilot, onVerdict). Extra unused props are
-//      harmless — pages that don't need them simply ignore them.
-//   2. Added a proper ErrorBoundary wrapping each page's Suspense boundary.
-//      If a page still throws for any reason, you now get a visible fallback
-//      panel with the actual error message + a "back to Command Center"
-//      action, instead of a silent black screen. This makes any future page
-//      bug immediately diagnosable from the UI itself.
-//   3. Sidebar navigation — Suspense stays INSIDE AnimatePresence (per-page
-//      Suspense boundary) so lazy page components never suspend during the
-//      exit animation.
-//   4. Gradient text block — gradient text uses CSS vars + display:
-//      inline-block + color:transparent instead of JS gradient strings.
-//   5. The app shows as soon as it is ready: no timed start-up screen. The
-//      system cursor always stays visible.
-// ─────────────────────────────────────────────────────────────────────────────
+// The app shell: the bar, one page at a time, and the Copilot and search on top.
 
-import { useState, useEffect, useLayoutEffect, useCallback, useRef, Suspense, lazy, Component } from "react";
-
-// ── Providers ──────────────────────────────────────────────────────────────────
-import { ThemeProvider, useThemeSwitcher } from "./context/ThemeContext";
-import { CursorProvider } from "./context/CursorContext";
-
-// ── Hooks ──────────────────────────────────────────────────────────────────────
-import { useParticlesEnabled } from "./hooks/useLocalStorage";
-import { useSentinelShortcuts } from "./hooks/useKeyboard";
-import { useIsMobile } from "./hooks/useIsMobile";
-import { applyReducedMotion, useMotionReduced } from "./hooks/useMotionReduced";
-
-// ── Layout — eager (needed on first paint) ────────────────────────────────────
-import Background from "./components/Background";
-import SmartCursor from "./components/Cursor/SmartCursor";
-import CursorTrail from "./components/Cursor/CursorTrail";
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import NebulaSky from "./components/Background/NebulaSky";
+import VerdictHead from "./components/Evidence/VerdictHead";
+import "./components/Lookup/lookup.css";
+import { objectOf } from "./components/Object3D/files";
+import { PageObject } from "./components/Object3D/page";
+import PageError from "./components/Shell/PageError";
+import PageLink from "./components/Shell/PageLink";
 import PhoneTabs from "./components/Shell/PhoneTabs";
 import SourceStrip from "./components/Shell/SourceStrip";
 import TopBar, { ToolRow } from "./components/Shell/TopBar";
-import CommandPalette from "./components/CommandPalette/CommandPalette";
-import Workspace from "./pages/Workspace";
-import BreachMonitor from "./pages/Workspace/BreachMonitor";
-import TyposquatWatchdog from "./pages/Workspace/TyposquatWatchdog";
-import CVEPulse from "./pages/Workspace/CVEPulse";
-import DependencyRisk from "./pages/Workspace/DependencyRisk";
-import CTWatch from "./pages/Workspace/CTWatch";
-import CommandCheck from "./pages/Workspace/CommandCheck";
-import WorkflowAudit from "./pages/Workspace/WorkflowAudit";
-import SecretScanner from "./pages/Workspace/SecretScanner";
-import QRSafeScanner from "./pages/Workspace/QRSafeScanner";
-import SentinelScore from "./pages/Workspace/SentinelScore";
-// ── Pages — lazy (code-splitting) ─────────────────────────────────────────────
-const CommandCenter = lazy(() => import("./pages/CommandCenter"));
-const ThreatScanner = lazy(() => import("./pages/ThreatScanner"));
-const ForensicsLab = lazy(() => import("./pages/ForensicsLab"));
-const EmailAnalyzer = lazy(() => import("./pages/EmailAnalyzer"));
-const OsintRecon = lazy(() => import("./pages/OsintRecon"));
-const Intelligence = lazy(() => import("./pages/Intelligence"));
-const History = lazy(() => import("./pages/History"));
-const Learn = lazy(() => import("./pages/Learn"));
-const Settings = lazy(() => import("./pages/Settings"));
-const About = lazy(() => import("./pages/About"));
-const PersonalDashboard = lazy(() => import("./pages/PersonalDashboard"));
-const EasyCheck = lazy(() => import("./pages/EasyCheck"));
+import { ThemeProvider, useThemeSwitcher } from "./context/ThemeContext";
+import { useIsMobile } from "./hooks/useIsMobile";
+import { useSentinelShortcuts } from "./hooks/useKeyboard";
+import { useGridVisible, useParticlesEnabled } from "./hooks/useLocalStorage";
+import { applyReducedMotion, useMotionReduced } from "./hooks/useMotionReduced";
+import { ROUTES, titleOf } from "./routes";
 
+const AICopilot = lazy(() => import("./components/AICopilot/AICopilot"));
+const CommandPalette = lazy(() => import("./components/CommandPalette/CommandPalette"));
+const Effects = lazy(() => import("./components/Effects"));
 
-// AICopilot — graceful fallback if not yet built
-const AICopilot = lazy(() =>
-  import("./components/AICopilot/AICopilot").catch(() => ({
-    default: () => null,
-  }))
-);
-
-// ── Route map ──────────────────────────────────────────────────────────────────
-const ROUTES = {
-  "/": CommandCenter,
-  "/scanner": ThreatScanner,
-  "/forensics": ForensicsLab,
-  "/email": EmailAnalyzer,
-  "/osint": OsintRecon,
-  "/intelligence": Intelligence,
-  "/history": History,
-  "/learn": Learn,
-  "/settings": Settings,
-  "/about": About,
-  "/workspace": Workspace,
-  "/breach": BreachMonitor,
-  "/typosquat": TyposquatWatchdog,
-  "/cve": CVEPulse,
-  "/deps": DependencyRisk,
-  "/ctwatch": CTWatch,
-  "/cmdcheck": CommandCheck,
-  "/workflows": WorkflowAudit,
-  "/secrets": SecretScanner,
-  "/qrscanner": QRSafeScanner,
-  "/score": SentinelScore,
-  "/dashboard": PersonalDashboard,
-  "/easy": EasyCheck,
-};
-
-const PAGE_TITLES = {
-  "/": "Overview — Sentinel AI",
-  "/scanner": "Threat Scanner — Sentinel AI",
-  "/forensics": "Forensics Lab — Sentinel AI",
-  "/email": "Email Analyzer — Sentinel AI",
-  "/osint": "OSINT Recon — Sentinel AI",
-  "/intelligence": "Live Intelligence — Sentinel AI",
-  "/history": "Scan History — Sentinel AI",
-  "/learn": "Security Training — Sentinel AI",
-  "/settings": "Settings — Sentinel AI",
-  "/about": "About — Sentinel AI",
-  "/workspace": "Workspace — Sentinel AI",
-  "/breach": "Breach Monitor — Sentinel AI",
-  "/typosquat": "Look-alike Domains — Sentinel AI",
-  "/cve": "CVE Pulse — Sentinel AI",
-  "/deps": "Dependency Risk — Sentinel AI",
-  "/ctwatch": "Certificate Watch — Sentinel AI",
-  "/cmdcheck": "Command Check — Sentinel AI",
-  "/workflows": "Workflow Audit — Sentinel AI",
-  "/secrets": "Secret Scanner — Sentinel AI",
-  "/qrscanner": "QR Safe Scanner — Sentinel AI",
-  "/score": "Sentinel Score — Sentinel AI",
-  "/dashboard": "Personal Dashboard — Sentinel AI",
-  "/easy": "Is This Safe? — Sentinel AI",
-
-};
-
-// ── Page loader fallback ───────────────────────────────────────────────────────
-function PageLoader() {
-  return <p role="status" className="ns-page-wait">Opening the page</p>;
-}
-
-// ── ErrorBoundary — catches render errors in any page and shows a visible
-//    fallback instead of letting React silently unmount to a black screen.
-//    Keyed by `resetKey` (the current path) so navigating away/back clears
-//    the error state automatically. ────────────────────────────────────────────
-class ErrorBoundary extends Component {
-  constructor(props) {
-    super(props);
-    this.state = { hasError: false, error: null };
-  }
-
-  static getDerivedStateFromError(error) {
-    return { hasError: true, error };
-  }
-
-  componentDidCatch(error, info) {
-    console.error("[Sentinel] Page crashed:", error, info?.componentStack);
-  }
-
-  componentDidUpdate(prevProps) {
-    // Reset error state whenever the route changes so the boundary doesn't
-    // stay "stuck" after the user navigates elsewhere and back.
-    if (prevProps.resetKey !== this.props.resetKey && this.state.hasError) {
-      this.setState({ hasError: false, error: null });
-    }
-  }
-
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div style={{
-          minHeight: "100vh",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 16,
-          padding: 24,
-          textAlign: "center",
-        }}>
-          <span style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: "0.78rem",
-            color: "#ff5c5c",
-          }}>
-            Module failed to render
-          </span>
-          <span style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: "0.78rem",
-            opacity: 0.7,
-            maxWidth: 480,
-            wordBreak: "break-word",
-          }}>
-            {String(this.state.error?.message ?? this.state.error ?? "Unknown error")}
-          </span>
-          <button
-            onClick={() => window.__sentinelNavigate?.("/")}
-            style={{
-              marginTop: 8,
-              padding: "8px 18px",
-              fontFamily: "var(--font-mono)",
-              fontSize: "0.78rem",
-              background: "transparent",
-              border: "1px solid currentColor",
-              borderRadius: 6,
-              cursor: "pointer",
-              opacity: 0.85,
-            }}
-          >
-            Back to Command Center
-          </button>
-        </div>
-      );
-    }
-
-    return this.props.children;
-  }
-}
-
-// ── PageRenderer — every route gets the full, consistent prop set. Pages
-//    that don't use a given prop simply ignore it — this is what fixed the
-//    black-screen bug, since 7 of 10 routes previously received {} and
-//    crashed if they called an undefined prop function. ─────────────────────────
-function PageRenderer({ path, navigate, onOpenCopilot, onVerdict }) {
-  const Component = ROUTES[path];
-  if (!Component) return null;
-
-  const commonProps = {
-    onNavigate: navigate,
-    onOpenCopilot,
-    onVerdict,
-  };
-
-  return (
-    <ErrorBoundary resetKey={path}>
-      <Suspense fallback={<PageLoader />}>
-        <Component {...commonProps} />
-      </Suspense>
-    </ErrorBoundary>
-  );
-}
-
-// ── AppShell ───────────────────────────────────────────────────────────────────
-function AppShell() {
-  const { themeId, themes, setTheme } = useThemeSwitcher();
-  // Five modes and the search field need about 1000 px side by side.
-  const compact = useIsMobile(1001);
-  const reduced = useMotionReduced();
-  useLayoutEffect(() => applyReducedMotion(reduced), [reduced]);
-  // Always-mounted parts restart with this key, so running loops stop at once.
-  const motionKey = reduced ? "still" : "moving";
-  const [effectsOn] = useParticlesEnabled();
-  const pointerEffects = effectsOn && !reduced;
-
-  const [path, setPath] = useState(() => {
-    const current = window.location.pathname;
-    return ROUTES[current] ? current : "/";
-  });
-  const [copilotOpen, setCopilotOpen] = useState(false);
-  const [particleMode, setParticleMode] = useState("idle");
-  const [activeVerdict, setActiveVerdict] = useState(null);
-  const verdictTimerRef = useRef(null);
-  const [paletteOpen, setPaletteOpen] = useState(false);
-  // ── navigate — THE only routing function ──────────────────────────────────
-  const navigate = useCallback((newPath) => {
-    if (!ROUTES[newPath]) return;
-    setPath(newPath);
-    if (window.location.pathname !== newPath) {
-      window.history.pushState({ path: newPath }, "", newPath);
-    }
-    window.scrollTo({ top: 0, behavior: "instant" });
-  }, []);
-
-  // Listen to browser Back / Forward buttons
-  useEffect(() => {
-    const handlePopState = () => {
-      const current = window.location.pathname;
-      if (ROUTES[current]) {
-        setPath(current);
-      }
-    };
-    window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
-  }, []);
-
-  // Expose globally for components that can't receive navigate as prop
-  // (also used by ErrorBoundary's "Back to Command Center" button)
-  useEffect(() => {
-    window.__sentinelNavigate = navigate;
-    return () => { delete window.__sentinelNavigate; };
-  }, [navigate]);
-
-  // Sync tab title
-  useEffect(() => {
-    document.title = PAGE_TITLES[path] ?? "Sentinel AI";
-  }, [path]);
-
-  // Background reacts to verdict
-  const handleVerdict = useCallback((verdict) => {
-    if (verdictTimerRef.current) clearTimeout(verdictTimerRef.current);
-    setActiveVerdict(verdict);
-    setParticleMode(
-      verdict === "CRITICAL" || verdict === "DANGEROUS" ? "explosion" :
-        verdict === "SAFE" ? "implosion" :
-          "idle"
+function NotFound({ onNavigate }) {
+    return (
+        <VerdictHead scale={false} title="There is no page here">
+            <p>The address may be old or mistyped.</p>
+            <div className="look-again">
+                <PageLink to="/" onNavigate={onNavigate} className="ns-btn">Command Center</PageLink>
+                <PageLink to="/workspace" onNavigate={onNavigate} className="ns-btn" data-quiet="">All tools</PageLink>
+            </div>
+        </VerdictHead>
     );
-    verdictTimerRef.current = setTimeout(() => {
-      setParticleMode("idle");
-      setActiveVerdict(null);
-    }, 6000);
-  }, []);
-
-  useEffect(() => () => {
-    if (verdictTimerRef.current) clearTimeout(verdictTimerRef.current);
-  }, []);
-
-  useEffect(() => {
-    const handler = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "k") {
-        e.preventDefault();
-        setPaletteOpen(v => !v);
-      }
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, []);
-
-  const nextTheme = useCallback(() => {
-    const i = themes.findIndex((t) => t.id === themeId);
-    setTheme(themes[(i + 1) % themes.length].id);
-  }, [themes, themeId, setTheme]);
-
-  // Global shortcuts
-  useSentinelShortcuts({
-    goHome: () => navigate("/"),
-    openScanner: () => navigate("/scanner"),
-    openForensics: () => navigate("/forensics"),
-    openOSINT: () => navigate("/osint"),
-    openHistory: () => navigate("/history"),
-    toggleCopilot: () => setCopilotOpen((v) => !v),
-    toggleTheme: nextTheme,
-  });
-
-  return (
-    <div className="ns-app">
-      <a href="#main" className="ns-skip">Skip to content</a>
-      <Background key={`bg-${motionKey}`} mode={particleMode} verdictLevel={activeVerdict} path={path} />
-
-      {/* Optional pointer effects, off unless chosen in Settings */}
-      {pointerEffects && <CursorTrail />}
-      {pointerEffects && <SmartCursor />}
-
-      <TopBar
-        activePath={path}
-        compact={compact}
-        onNavigate={navigate}
-        onOpenSearch={() => setPaletteOpen(true)}
-        onToggleCopilot={() => setCopilotOpen((v) => !v)}
-      />
-
-      <main id="main" tabIndex={-1} className="ns-main">
-        {path !== "/" && <ToolRow activePath={path} onNavigate={navigate} />}
-        {/* The key restarts the page fade, and each page brings its own Suspense. */}
-        <div key={path} className="ns-page">
-          <PageRenderer
-            path={path}
-            navigate={navigate}
-            onOpenCopilot={() => setCopilotOpen(true)}
-            onVerdict={handleVerdict}
-          />
-        </div>
-      </main>
-
-      {compact ? <PhoneTabs activePath={path} onNavigate={navigate} /> : <SourceStrip />}
-
-      {/* AI Copilot — floats bottom-right */}
-      <Suspense fallback={null}>
-        <AICopilot
-          key={`copilot-${motionKey}`}
-          isOpen={copilotOpen}
-          onToggle={() => setCopilotOpen((v) => !v)}
-          onClose={() => setCopilotOpen(false)}
-          currentPath={path}
-        />
-        <CommandPalette
-          isOpen={paletteOpen}
-          onClose={() => setPaletteOpen(false)}
-          onNavigate={(p) => { navigate(p); setPaletteOpen(false); }}
-          onAction={(action) => {
-            if (action === "copilot") setCopilotOpen(v => !v);
-            if (action === "theme") nextTheme();
-          }}
-        />
-      </Suspense>
-    </div>
-  );
 }
 
-// ── Root ───────────────────────────────────────────────────────────────────────
+function AppShell() {
+    const { themeId, themes, setTheme } = useThemeSwitcher();
+    // Five modes and the search field need about 1000 px side by side.
+    const compact = useIsMobile(1001);
+    const reduced = useMotionReduced();
+    useLayoutEffect(() => applyReducedMotion(reduced), [reduced]);
+    const [effectsOn] = useParticlesEnabled();
+    const [gridOn] = useGridVisible();
+
+    const [path, setPath] = useState(window.location.pathname);
+    const [copilot, setCopilot] = useState(false);
+    const [palette, setPalette] = useState(false);
+    // Once opened they stay mounted, so a conversation is kept while it is closed.
+    const [used, setUsed] = useState({});
+    if (copilot && !used.copilot) setUsed({ ...used, copilot: true });
+    if (palette && !used.palette) setUsed({ ...used, palette: true });
+
+    // The optional background reacts to a verdict for a few seconds.
+    const [verdict, setVerdict] = useState(null);
+    const timer = useRef(null);
+    const onVerdict = useCallback((v) => {
+        clearTimeout(timer.current);
+        setVerdict(v);
+        timer.current = setTimeout(() => setVerdict(null), 6000);
+    }, []);
+    useEffect(() => () => clearTimeout(timer.current), []);
+
+    const navigate = useCallback((to, hash = "") => {
+        if (!ROUTES[to]) return;
+        const url = hash ? `${to}#${hash}` : to;
+        if (window.location.pathname + window.location.hash !== url) window.history.pushState({ path: to }, "", url);
+        setPath(to);
+        window.dispatchEvent(new PopStateEvent("popstate")); // an open page with its own addresses reads the new one
+        window.scrollTo({ top: 0, behavior: "instant" });
+    }, []);
+    useEffect(() => {
+        const back = () => setPath(window.location.pathname);
+        window.addEventListener("popstate", back);
+        return () => window.removeEventListener("popstate", back);
+    }, []);
+    const shown = useRef(path);
+    useEffect(() => {
+        document.title = titleOf(path);
+        // A link inside the old page is gone now, so the keyboard continues at the new page.
+        if (shown.current !== path && document.activeElement === document.body) document.getElementById("main").focus({ preventScroll: true });
+        shown.current = path;
+    }, [path]);
+
+    const nextTheme = useCallback(() => {
+        const i = themes.findIndex((t) => t.id === themeId);
+        setTheme(themes[(i + 1) % themes.length].id);
+    }, [themes, themeId, setTheme]);
+
+    useEffect(() => {
+        const onKey = (e) => {
+            if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") {
+                e.preventDefault();
+                setPalette((v) => !v);
+            }
+            // The Copilot takes this shortcut over once it is loaded.
+            if (!used.copilot && e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "a") {
+                e.preventDefault();
+                setCopilot(true);
+            }
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [used.copilot]);
+    useSentinelShortcuts({
+        goHome: () => navigate("/"),
+        openScanner: () => navigate("/scanner"),
+        openForensics: () => navigate("/forensics"),
+        openOSINT: () => navigate("/osint"),
+        openHistory: () => navigate("/history"),
+        toggleTheme: nextTheme,
+    });
+
+    const Page = ROUTES[path] ?? NotFound;
+    const still = !effectsOn && !gridOn;
+    const mode = { CRITICAL: "explosion", DANGEROUS: "explosion", SAFE: "implosion" }[verdict] ?? "idle";
+    return (
+        <div className="ns-app" data-look={path === "/dashboard-2" ? "dusk" : undefined}>
+            <a href="#main" className="ns-skip" onClick={(e) => { e.preventDefault(); document.getElementById("main").focus(); }}>Skip to content</a>
+            <div aria-hidden="true" className="sky" data-theme={themeId} data-page={path === "/" ? "overview" : "work"}>{still && themeId === "nebula" && <NebulaSky />}</div>
+            {!still && <Suspense fallback={null}><Effects pointer={effectsOn} reduced={reduced} mode={mode} verdictLevel={verdict} path={path} /></Suspense>}
+
+            <TopBar activePath={path} compact={compact} onNavigate={navigate} onOpenSearch={() => setPalette(true)} onToggleCopilot={() => setCopilot((v) => !v)} />
+            <main id="main" tabIndex={-1} className="ns-main">
+                {path !== "/" && <ToolRow activePath={path} onNavigate={navigate} />}
+                {/* The key restarts the page fade. */}
+                <div key={path} className="ns-page">
+                    <PageObject value={objectOf(path)}><PageError path={path} onNavigate={navigate}>
+                        <Suspense fallback={<p role="status" className="ns-page-wait">Opening the page</p>}>
+                            <Page onNavigate={navigate} onOpenCopilot={() => setCopilot(true)} onVerdict={onVerdict} />
+                        </Suspense>
+                    </PageError></PageObject>
+                </div>
+            </main>
+            {compact ? <PhoneTabs activePath={path} onNavigate={navigate} /> : <SourceStrip />}
+
+            <Suspense fallback={null}>
+                {used.copilot && <AICopilot isOpen={copilot} onToggle={() => setCopilot((v) => !v)} onClose={() => setCopilot(false)} onNavigate={navigate} />}
+                {used.palette && (
+                    <CommandPalette
+                        isOpen={palette}
+                        onClose={() => setPalette(false)}
+                        onNavigate={(p) => { navigate(p); setPalette(false); }}
+                        onAction={(action) => {
+                            if (action === "copilot") setCopilot((v) => !v);
+                            if (action === "theme") nextTheme();
+                        }}
+                    />
+                )}
+            </Suspense>
+        </div>
+    );
+}
+
 export default function App() {
-  return (
-    <ThemeProvider>
-      <CursorProvider>
-        <AppShell />
-      </CursorProvider>
-    </ThemeProvider>
-  );
+    return (
+        <ThemeProvider>
+            <AppShell />
+        </ThemeProvider>
+    );
 }

@@ -1,0 +1,8 @@
+.about-list { margin-top: 12px; }
+.about-list > div { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 4px 28px; padding: 15px 0; border-top: 1px solid var(--border); }
+.about-list dt { font-weight: 700; }
+.about-list dd { margin: 0; color: var(--text-sub); }
+.about-who { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 40px; padding: 30px 36px; }
+.about-who h2 { color: inherit; font-size: 26px; }
+.about-who p { margin: 4px 0 0; color: var(--on-lit-sub); }
+@media (max-width: 1000px) { .about-list > div { grid-template-columns: minmax(0, 1fr); } .about-who { padding: 24px 20px; } }

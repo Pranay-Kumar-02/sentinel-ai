@@ -1,270 +1,161 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// SENTINEL AI — History (Page)
-// Past scan investigations stored in localStorage. Filter, search, re-view.
-// ─────────────────────────────────────────────────────────────────────────────
+// Scan History: every check kept in this browser, by day.
 
-import Glyph from "../../components/Common/Glyph";
-import { useState, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { useTheme } from "../../hooks/useTheme";
-import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
+import { useMemo, useState } from "react";
+import VerdictHead from "../../components/Evidence/VerdictHead";
+import VerdictMark from "../../components/Evidence/VerdictMark";
+import { VERDICT } from "../../components/Evidence/verdicts";
+import PageLink from "../../components/Shell/PageLink";
 import { useScanHistory } from "../../hooks/useLocalStorage";
-import { formatHistoryItem } from "../../utils/formatters";
+import { usePhone } from "../../hooks/usePhone";
+import { handOff } from "../../utils/handoff";
+import { KIND, byDay, dayGroups, dayTitle, toCsv } from "../../utils/records";
 import { normalizeVerdict } from "../../utils/riskCalculator";
-import { SectionHead } from "../../components/Common/Tooltip";
-import { Badge } from "../../components/Common/Badge";
+import "./history.css";
 
-const VERDICT_FILTERS = ["ALL", "SAFE", "SUSPICIOUS", "DANGEROUS", "CRITICAL"];
+const LEVELS = ["SAFE", "SUSPICIOUS", "DANGEROUS", "CRITICAL", "UNKNOWN"];
+const CUT = 120; // longer inputs are kept only up to here
+const STACK = 5;
+const verdictOf = (h) => normalizeVerdict(h.verdict);
+const checks = (n) => `${n} ${n === 1 ? "check" : "checks"}`;
+const short = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
-function HistoryRow({ item, index, colors }) {
-    const formatted = formatHistoryItem(item);
-    const verdict = normalizeVerdict(item.verdict);
-
-    const verdictColors = {
-        SAFE: colors.green,
-        SUSPICIOUS: colors.amber,
-        DANGEROUS: colors.orange,
-        CRITICAL: colors.red,
-        UNKNOWN: colors.textMuted,
-    };
-    const vColor = verdictColors[verdict];
-
+/** A mark for every check on its day. A day is also a filter. */
+function DayStrip({ history, day, onDay }) {
+    const phone = usePhone();
+    const count = phone ? 14 : 28;
+    const days = useMemo(() => byDay(history, count), [history, count]);
     return (
-        <motion.div
-            initial={{ opacity: 0, x: -16 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 16, height: 0 }}
-            transition={{ delay: index * 0.03, duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            whileHover={{ x: 3, background: colors.accentSoft }}
-            style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 14,
-                padding: "14px 18px",
-                borderBottom: `1px solid ${colors.border}`,
-                cursor: "pointer",
-                transition: "background 0.15s ease",
-            }}
-        >
-            {/* Verdict dot */}
-            <div style={{
-                width: 8, height: 8, borderRadius: "50%",
-                background: vColor, boxShadow: "none",
-                flexShrink: 0,
-            }} />
-
-            {/* Scan type icon */}
-            <span style={{ fontSize: "1.1rem", flexShrink: 0 }}>{formatted.scanIcon}</span>
-
-            {/* Content */}
-            <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{
-                    fontFamily: "var(--font-mono)",
-                    fontSize: "0.82rem",
-                    color: colors.text,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                    marginBottom: 3,
-                }}>
-                    {formatted.displayInput}
+        <section>
+            <h2>The last {count === 28 ? "four" : "two"} weeks</h2>
+            <div className="hist-days">
+                <div className="hist-strip" role="group" aria-label="Show one day">
+                    {days.map((d) => (
+                        <button key={d.day} type="button" disabled={d.items.length === 0} aria-pressed={day === d.day} aria-label={`${dayTitle(d.day)}: ${checks(d.items.length)}`} onClick={() => onDay(day === d.day ? null : d.day)}>
+                            {d.items.slice(0, STACK).map((h) => <VerdictMark key={h.id} verdict={verdictOf(h)} size={17} />)}
+                            {d.items.length > STACK && <span>+{d.items.length - STACK}</span>}
+                        </button>
+                    ))}
                 </div>
-                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                    <span style={{ fontSize: "0.78rem", color: colors.textMuted, fontFamily: "var(--font-mono)" }}>
-                        {formatted.displayScan}
-                    </span>
-                    <span style={{ color: colors.textDim }}>·</span>
-                    <span style={{ fontSize: "0.78rem", color: colors.textMuted, fontFamily: "var(--font-mono)" }}>
-                        {formatted.displayTime}
-                    </span>
-                </div>
+                <div className="hist-axis" aria-hidden="true">{days.map((d, i) => <span key={d.day}>{i === count - 1 ? "Today" : i % 7 === 0 ? short(d.day) : ""}</span>)}</div>
             </div>
-
-            {/* Verdict badge */}
-            <Badge
-                variant={
-                    verdict === "SAFE" ? "green" :
-                        verdict === "SUSPICIOUS" ? "amber" :
-                            verdict === "DANGEROUS" ? "red" :
-                                verdict === "CRITICAL" ? "red" : "muted"
-                }
-                size="sm"
-            >
-                {verdict}
-            </Badge>
-
-            {/* Risk score */}
-            {item.riskScore > 0 && (
-                <span style={{
-                    fontFamily: "var(--font-accent)",
-                    fontSize: "0.78rem",
-                    fontWeight: 700,
-                    color: vColor,
-                    minWidth: 32,
-                    textAlign: "right",
-                }}>
-                    {item.riskScore}
-                </span>
-            )}
-        </motion.div>
+        </section>
     );
 }
 
-export default function History() {
-    const { colors } = useTheme();
-    const { setCursor, resetCursor } = useCursor();
-    const { history, clearHistory } = useScanHistory();
-    const [search, setSearch] = useState("");
-    const [filter, setFilter] = useState("ALL");
-
-    const filtered = useMemo(() => {
-        let result = history;
-
-        if (filter !== "ALL") {
-            result = result.filter((h) => normalizeVerdict(h.verdict) === filter);
-        }
-
-        if (search.trim()) {
-            const q = search.toLowerCase();
-            result = result.filter((h) =>
-                (h.input ?? "").toLowerCase().includes(q)
-            );
-        }
-
-        return result;
-    }, [history, filter, search]);
-
-    const filterCounts = useMemo(() => {
-        const counts = { ALL: history.length };
-        for (const level of ["SAFE", "SUSPICIOUS", "DANGEROUS", "CRITICAL"]) {
-            counts[level] = history.filter((h) => normalizeVerdict(h.verdict) === level).length;
-        }
-        return counts;
-    }, [history]);
-
-    const filterColors = {
-        ALL: colors.accent,
-        SAFE: colors.green,
-        SUSPICIOUS: colors.amber,
-        DANGEROUS: colors.orange,
-        CRITICAL: colors.red,
-    };
-
+function Entry({ item, onNavigate, onRemove }) {
+    const [open, setOpen] = useState(false);
+    const v = verdictOf(item);
+    const when = new Date(item.timestamp);
+    const known = !Number.isNaN(when.getTime());
+    const cut = (item.input ?? "").length >= CUT;
+    const again = item.input && !cut && ["message", "url", "domain"].includes(item.scanType);
     return (
-        <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.4 }}
-            style={{
-                padding: "28px var(--pad) 60px",
-                maxWidth: 1120,
-                minHeight: "100vh",
-            }}
-        >
-            <SectionHead
-                label="Investigation Log"
-                title="Scan History"
-                page
-                sub="Every investigation you've run, stored locally on this device."
-            />
-
-            {/* Search + filters */}
-            <div style={{ marginTop: 28, marginBottom: 16 }}>
-                <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search scan history..."
-                    style={{
-                        width: "100%",
-                        padding: "12px 16px",
-                        background: colors.bgInput,
-                        color: colors.text,
-                        border: `1px solid ${colors.border}`,
-                        borderRadius: 10,
-                        fontFamily: "var(--font-mono)",
-                        fontSize: "0.85rem",
-                        outline: "none",
-                        marginBottom: 12,
-                    }}
-                />
-
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                    {VERDICT_FILTERS.map((f) => (
-                        <motion.button
-                            key={f}
-                            onClick={() => setFilter(f)}
-                            onMouseEnter={() => setCursor(CURSOR_STATES.INTERACTIVE, f)}
-                            onMouseLeave={resetCursor}
-                            whileHover={{ scale: 1.04 }}
-                            whileTap={{ scale: 0.96 }}
-                            style={{
-                                padding: "6px 14px",
-                                borderRadius: 8,
-                                border: `1px solid ${filter === f ? filterColors[f] + "50" : colors.border}`,
-                                background: filter === f ? `${filterColors[f]}15` : "transparent",
-                                cursor: "pointer",
-                                fontSize: "0.78rem",
-                                fontFamily: "var(--font-accent)",
-                                fontWeight: 600,
-                                color: filter === f ? filterColors[f] : colors.textMuted,
-                            }}
-                        >
-                            {f} <span>({filterCounts[f] ?? 0})</span>
-                        </motion.button>
-                    ))}
-
-                    {history.length > 0 && (
-                        <motion.button
-                            onClick={clearHistory}
-                            whileHover={{ scale: 1.04 }}
-                            whileTap={{ scale: 0.96 }}
-                            style={{
-                                marginLeft: "auto",
-                                padding: "6px 14px",
-                                borderRadius: 8,
-                                border: `1px solid ${colors.border}`,
-                                background: "transparent",
-                                cursor: "pointer",
-                                fontSize: "0.78rem",
-                                color: colors.textMuted,
-                                fontFamily: "var(--font-mono)",
-                            }}
-                        >
-                            Clear All
-                        </motion.button>
-                    )}
-                </div>
-            </div>
-
-            {/* List */}
-            <div style={{
-                background: colors.bgCard,
-                border: `1px solid ${colors.border}`,
-                borderRadius: 10,
-                overflow: "hidden",
-            }}>
-                {filtered.length === 0 ? (
-                    <div style={{
-                        padding: "60px 20px",
-                        textAlign: "center",
-                        color: colors.textDim,
-                    }}>
-                        <div style={{ fontSize: "2rem", marginBottom: 12 }}><Glyph e="📭" /></div>
-                        <div style={{ fontFamily: "var(--font-body)", fontSize: "0.88rem", color: colors.textMuted }}>
-                            {history.length === 0
-                                ? "No scans yet. Run an investigation to see it here."
-                                : "No scans match your filters."}
-                        </div>
+        <li>
+            <button type="button" className="hist-row" aria-expanded={open} onClick={() => setOpen(!open)}>
+                <span><VerdictMark verdict={v} />{VERDICT[v].word}</span>
+                <span>{item.input || "No text kept"}</span>
+                <span>{KIND[item.scanType] ?? item.scanType}</span>
+                <span>{known && when.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</span>
+            </button>
+            {open && (
+                <div className="ns-lit hist-open">
+                    <p>{item.input || "No text was kept for this check."}{cut && "…"}</p>
+                    <dl className="ns-facts">
+                        <div><dt>When</dt><dd>{known ? when.toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short" }) : "Unknown"}</dd></div>
+                        {item.riskScore > 0 && <div><dt>Risk score</dt><dd>{item.riskScore} of 100</dd></div>}
+                        {item.confidence > 0 && <div><dt>Confidence</dt><dd>{item.confidence}%</dd></div>}
+                    </dl>
+                    {cut && <p className="look-hint">Only the first {CUT} characters are kept.</p>}
+                    <div className="hist-actions">
+                        {again && <button type="button" className="ns-btn" onClick={() => { handOff("/scanner", item.input, item.scanType === "domain" ? "url" : item.scanType); onNavigate("/scanner"); }}>Check it again</button>}
+                        <button type="button" className="ns-link" onClick={onRemove}>Remove from history</button>
                     </div>
-                ) : (
-                    <AnimatePresence>
-                        {filtered.map((item, i) => (
-                            <HistoryRow key={item.id} item={item} index={i} colors={colors} />
-                        ))}
-                    </AnimatePresence>
-                )}
+                </div>
+            )}
+        </li>
+    );
+}
+
+/** Save a copy, or delete everything after a second, plain question. */
+function Keep({ history, onClear }) {
+    const [sure, setSure] = useState(false);
+    const save = () => {
+        const url = URL.createObjectURL(new Blob([`\uFEFF${toCsv(history)}`], { type: "text/csv" }));
+        Object.assign(document.createElement("a"), { href: url, download: "sentinel-history.csv" }).click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+    return (
+        <section>
+            <h2>Keep or delete</h2>
+            <p className="ns-quiet look-hint">This list lives only in this browser, up to 50 checks. Clearing your browsing data also clears it.</p>
+            {sure ? (
+                <div className="hist-keep" role="group" aria-label="Delete history">
+                    <b>Delete all {checks(history.length)}? This cannot be undone.</b>
+                    <button type="button" className="ns-btn" onClick={() => { onClear(); setSure(false); }}>Delete all</button>
+                    <button type="button" className="ns-link" onClick={() => setSure(false)}>Keep them</button>
+                </div>
+            ) : (
+                <div className="hist-keep">
+                    <button type="button" className="ns-btn" data-quiet="" onClick={save}>Save as a spreadsheet</button>
+                    <button type="button" className="ns-link" onClick={() => setSure(true)}>Delete all</button>
+                </div>
+            )}
+        </section>
+    );
+}
+
+export default function History({ onNavigate }) {
+    const { history, removeAt, clearHistory } = useScanHistory();
+    const [search, setSearch] = useState("");
+    const [level, setLevel] = useState("");
+    const [day, setDay] = useState(null);
+
+    const counts = useMemo(() => Object.fromEntries(LEVELS.map((l) => [l, history.filter((h) => verdictOf(h) === l).length])), [history]);
+    const shown = useMemo(() => {
+        const q = search.trim().toLowerCase();
+        return history.filter((h) => (!level || verdictOf(h) === level) && (!q || (h.input ?? "").toLowerCase().includes(q)) && (day === null || new Date(h.timestamp).setHours(0, 0, 0, 0) === day));
+    }, [history, level, search, day]);
+
+    if (history.length === 0) {
+        return (
+            <>
+                <VerdictHead scale={false} title="Nothing checked yet">
+                    <p>Every message, link and file you check is listed here, in this browser only. Nobody else can see it.</p>
+                    <div className="look-again"><PageLink to="/scanner" onNavigate={onNavigate} className="ns-btn">Check something</PageLink></div>
+                </VerdictHead>
+            </>
+        );
+    }
+    const bad = counts.DANGEROUS + counts.CRITICAL;
+    const narrowed = shown.length !== history.length;
+    return (
+        <>
+            <VerdictHead scale={false} title={bad ? `${bad} of ${history.length} ${history.length === 1 ? "check was" : "checks were"} dangerous` : `${checks(history.length)}, none dangerous`}>
+                <p>{counts.SAFE} safe, {counts.SUSPICIOUS} suspicious{counts.UNKNOWN > 0 && `, ${counts.UNKNOWN} without a verdict`}. Kept in this browser only.</p>
+            </VerdictHead>
+            <div className="ns-work">
+                <DayStrip history={history} day={day} onDay={setDay} />
+                <section>
+                    <h2>{day === null ? "All checks" : dayTitle(day)}</h2>
+                    <div className="hist-tools">
+                        <label className="hist-search">Find<input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Part of the text or address" /></label>
+                        <div className="ns-chips" role="group" aria-label="Verdict">
+                            <button type="button" aria-pressed={!level} onClick={() => setLevel("")}>All</button>
+                            {LEVELS.filter((l) => counts[l] > 0).map((l) => <button key={l} type="button" aria-pressed={level === l} onClick={() => setLevel(level === l ? "" : l)}>{VERDICT[l].word} {counts[l]}</button>)}
+                        </div>
+                        <span role="status" className="ns-quiet">{narrowed && `${shown.length} of ${history.length} shown`}</span>
+                        {narrowed && <button type="button" className="ns-link" onClick={() => { setSearch(""); setLevel(""); setDay(null); }}>Show all</button>}
+                    </div>
+                    {shown.length === 0 && <p className="ns-quiet hist-group">No check matches this.</p>}
+                    {dayGroups(shown).map((g) => (
+                        <div key={g.day} className="hist-group">
+                            {day === null && <h3>{g.title}</h3>}
+                            <ul className="hist-list">{g.items.map((h) => <Entry key={h.id} item={h} onNavigate={onNavigate} onRemove={() => removeAt(history.indexOf(h))} />)}</ul>
+                        </div>
+                    ))}
+                </section>
+                <Keep history={history} onClear={clearHistory} />
             </div>
-        </motion.div>
+        </>
     );
 }

@@ -1,7 +1,10 @@
 // The head of a result. The verdict is a place on a horizon, and the horizon is
 // the edge of the work below it. Without a verdict, the three places are empty.
 
+import { useContext } from "react";
 import { useSize } from "../../hooks/useSize";
+import Object3D from "../Object3D";
+import { PageObject } from "../Object3D/page";
 import { VERDICT } from "./verdicts";
 import "./evidence.css";
 
@@ -59,9 +62,13 @@ function Horizon({ verdict, scale, width: w, height: h }) {
 
 export default function VerdictHead({ verdict = null, scale = true, title, children }) {
     const [ref, { width, height }] = useSize();
+    // The page's object stands on the horizon until a verdict takes its place.
+    const object = useContext(PageObject);
+    const stands = object && !verdict;
     return (
-        <section className="ns-head" ref={ref}>
-            {width > 0 && <Horizon verdict={verdict} scale={scale} width={width} height={height} />}
+        <section className="ns-head" ref={ref} data-object={stands ? "" : undefined}>
+            {width > 0 && <Horizon verdict={verdict} scale={scale && !stands} width={width} height={height} />}
+            {stands && <div className="ns-head-object"><Object3D key={object} name={object} sizes="(max-width: 1000px) 190px, 400px" eager /></div>}
             <div className="ns-head-words" aria-live="polite">
                 <h1>{title}</h1>
                 {children}

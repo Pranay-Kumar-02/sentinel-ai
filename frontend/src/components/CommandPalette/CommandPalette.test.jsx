@@ -29,7 +29,7 @@ const press = (key) => act(() => { input().dispatchEvent(new KeyboardEvent("keyd
 describe("CommandPalette", () => {
     it("lists every tool and action", () => {
         expect(labels().length).toBeGreaterThanOrEqual(24);
-        expect(labels()).toEqual(expect.arrayContaining(["Command Center", "Secret Scanner", "Sentinel Score", "Settings", "Switch theme", "Open AI Copilot"]));
+        expect(labels()).toEqual(expect.arrayContaining(["Command Center", "Secret Scanner", "Sentinel Score", "Settings", "Switch theme", "Open Copilot"]));
     });
     it("finds a tool by another word for it", () => {
         type("spf");

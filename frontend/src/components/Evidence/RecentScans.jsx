@@ -2,13 +2,12 @@
 
 import { useScanHistory } from "../../hooks/useLocalStorage";
 import { timeAgo } from "../../utils/helpers";
+import { KIND } from "../../utils/records";
 import { normalizeVerdict } from "../../utils/riskCalculator";
 import PageLink from "../Shell/PageLink";
 import VerdictMark from "./VerdictMark";
 import { VERDICT } from "./verdicts";
 import "./evidence.css";
-
-const KIND = { message: "Message", url: "Link", domain: "Domain", email: "Email", screenshot: "Screenshot", qr: "QR code", pdf: "PDF", docx: "Word file" };
 
 export default function RecentScans({ limit = 5, onNavigate }) {
     const { history } = useScanHistory();

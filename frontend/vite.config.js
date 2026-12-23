@@ -12,7 +12,17 @@ const commitTag = {
   },
 }
 
+// Fetches the main font with the page instead of after the styles.
+const preloadFonts = {
+  name: 'preload-fonts',
+  transformIndexHtml(html, { bundle }) {
+    return Object.keys(bundle ?? {})
+      .filter((f) => /(archivo-latin-standard-normal)-[^/]*\.woff2$/.test(f))
+      .map((f) => ({ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `/${f}`, crossorigin: true }, injectTo: 'head' }))
+  },
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), commitTag],
+  plugins: [react(), commitTag, preloadFonts],
 })

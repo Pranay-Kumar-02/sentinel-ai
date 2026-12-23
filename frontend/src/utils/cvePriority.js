@@ -3,10 +3,10 @@
 export const TIER_ORDER = ["act", "attend", "track_closely", "track"];
 
 export const TIER_STYLE = {
-    act: { label: "Act now", color: "red", soft: "redSoft" },
-    attend: { label: "Attend", color: "orange", soft: "orangeSoft" },
-    track_closely: { label: "Track closely", color: "amber", soft: "amberSoft" },
-    track: { label: "Track", color: "textMuted", soft: "bgSurface" },
+    act: { label: "Act now", why: "Being used in attacks, by CISA’s records. Patch or isolate these today." },
+    attend: { label: "Attend", why: "Likely to be attacked: a high forecast, a public exploit that can be automated, or critical and open to anyone on the network." },
+    track_closely: { label: "Track closely", why: "High score or a higher forecast than most, without signs of attacks yet." },
+    track: { label: "Track", why: "No signs of attacks and no high score in the sources checked." },
 };
 
 export function tierStyle(tier) {

@@ -11,6 +11,25 @@ const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : "");
 const tone = (severity) => (["critical", "high"].includes(severity) ? "high" : severity === "medium" ? "medium" : "low");
 const httpsOnly = (url) => (typeof url === "string" && url.startsWith("https://") ? url : null);
 
+const SHOWN = 5;
+
+/** Every place a finding was seen: the first five, the rest on request. */
+function Places({ list = [], count = list.length, open }) {
+    if (list.length === 0) return null;
+    const line = (p) => <li key={p.key ?? p.at}><span>{p.at}</span>{p.code && <code>{p.code}</code>}{p.note && <span>{p.note}</span>}</li>;
+    return (
+        <>
+            <ul className="ns-places">{list.slice(0, SHOWN).map(line)}</ul>
+            {list.length > SHOWN && (
+                <details open={open}>
+                    <summary>Show {count - SHOWN} more</summary>
+                    <ul className="ns-places">{list.slice(SHOWN).map(line)}{count > list.length && <li>and {count - list.length} more</li>}</ul>
+                </details>
+            )}
+        </>
+    );
+}
+
 function Finding({ f, Title = "h2" }) {
     const [analyst] = useAnalystMode();
     const link = httpsOnly(f.source_url);
@@ -21,8 +40,10 @@ function Finding({ f, Title = "h2" }) {
                 <Title>{f.title}</Title>
                 <p>{f.explanation}</p>
                 {f.recommendation && <p className="ns-do">{f.recommendation}</p>}
-                <p className="ns-meta"><b>{cap(f.severity)}</b>, {f.confidence} confidence</p>
-                <details open={analyst}>
+                {f.link && <p><a className="ns-link" href={f.link.url} target="_blank" rel="noopener noreferrer">{f.link.label}</a></p>}
+                <p className="ns-meta"><b>{cap(f.severity)}</b>{f.confidence ? `, ${f.confidence} confidence` : ""}{f.places?.length > 1 ? `, ${f.count ?? f.places.length} places` : ""}</p>
+                <Places list={f.places} count={f.count} open={analyst} />
+                {f.source && <details open={analyst}>
                     <summary>Why, and what could be wrong</summary>
                     {f.entity && <p>Found: {f.entity}</p>}
                     {f.confidence_reason && <p>{f.confidence_reason}</p>}
@@ -32,7 +53,7 @@ function Finding({ f, Title = "h2" }) {
                         {link ? <a className="ns-link" href={link} target="_blank" rel="noopener noreferrer">{f.source}</a> : f.source}
                         , checked {formatRetrieved(f.retrieved_at)}. {cap(f.category?.replaceAll("_", " "))}, ID {f.id}
                     </p>
-                </details>
+                </details>}
             </div>
         </li>
     );
@@ -93,8 +114,9 @@ function useLines(box, sheet, key) {
     return lines;
 }
 
-export default function EvidencePair({ text, label, note, findings, empty, pre = null, after = null }) {
-    const traced = useMemo(() => traceEvidence(text ?? "", findings ?? []), [text, findings]);
+/** `body` replaces the text when a page marks its own words. Its marks carry data-ends with the finding's number. */
+export default function EvidencePair({ text, body = null, code = false, label, note, findings, empty, pre = null, after = null }) {
+    const traced = useMemo(() => (body ? { findings: (findings ?? []).map((f, i) => ({ ...f, n: i + 1 })) } : traceEvidence(text ?? "", findings ?? [])), [body, text, findings]);
     const box = useRef(null);
     const sheet = useRef(null);
     const lines = useLines(box, sheet, traced);
@@ -104,8 +126,9 @@ export default function EvidencePair({ text, label, note, findings, empty, pre =
                 <div className="ns-lit" ref={sheet}>
                     <div className="ns-cap"><span>{label}</span><span>{note}</span></div>
                     {pre}
-                    {text && (
-                        <p className="ns-msg" data-long={text.length > 700} tabIndex={text.length > 700 ? 0 : undefined}>
+                    {body}
+                    {!body && text && (
+                        <p className="ns-msg" data-code={code} data-long={text.length > 700} tabIndex={text.length > 700 ? 0 : undefined}>
                             {traced.parts.map((p, i) => (p.marks.length === 0 ? p.text : (
                                 <mark key={i} data-tone={tone(p.severity)} data-ends={p.ends.join(" ")}>
                                     {p.text}{p.ends.map((n) => <sup key={n}>{n}</sup>)}

@@ -3,7 +3,7 @@
 
 import { BufferAttribute, BufferGeometry, DoubleSide, Group, InterleavedBuffer, InterleavedBufferAttribute, Mesh, MeshPhysicalMaterial } from "three";
 import { FLOOR, SIZES } from "../cloth";
-import { folded } from "./materials";
+import { folded, standIn } from "./materials";
 
 const f = (x) => Number(x).toFixed(4);
 const INKS = [[0.0050, 0.0062, 0.0074], [0.0016, 0.0105, 0.0140], [0.0170, 0.0195, 0.0220], [0.0090, 0.0104, 0.0120], [0.0100, 0.0115, 0.0132]];
@@ -68,7 +68,7 @@ function satin(share) {
 
 const net = (m) => { const o = new Uint32Array((m - 1) ** 2 * 6); for (let j = 0, k = 0; j < m - 1; j++) for (let i = 0; i < m - 1; i++, k += 6) { const a = j * m + i, b = a + m; o.set([a, b, a + 1, a + 1, b, b + 1], k); } return new BufferAttribute(o, 1); };
 
-/** Resolves once the worker has unfolded the file. */
+/** file: a promise of the packed sheets. `ready` resolves once the worker has unfolded them. */
 export function createCloths(file, onError) {
     const share = { uTime: { value: 0 }, uGust: { value: 0 }, uShow: { value: 0 }, uDim: { value: 1 }, uInks: { value: INKS.flat() } };
     share.uInks.value = Float32Array.from(INKS.flat());
@@ -92,6 +92,7 @@ export function createCloths(file, onError) {
             if (data.error) { onError(data.error); return; }
             if (data.sheets) {
                 const mesh = net(data.fine);
+                group.remove(...early);
                 data.sheets.forEach((s, i) => { cloth(s, mesh, under)[0].renderOrder = 4 - i; });
                 [cover, buffer] = cloth(data.cover, net(data.coverFine), over);
                 cover.castShadow = true; cover.renderOrder = 6;
@@ -107,7 +108,10 @@ export function createCloths(file, onError) {
             else Object.assign(veil, { on: data.on, phase: data.phase, show: data.show });
         };
     });
-    worker.postMessage({ file });
+    file.then((b) => worker.postMessage({ file: b }), () => onError("The cloth could not be loaded."));
+    // Stand-ins, so the satin can be prepared before the sheets are there.
+    const early = [under, over].map((m) => new Mesh(standIn("position", "normal"), m));
+    group.add(...early);
 
     return {
         group, veil, ready,

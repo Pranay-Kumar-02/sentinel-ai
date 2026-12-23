@@ -1,7 +1,7 @@
 // The surfaces of the lock: Three.js physical materials, lit by the studio picture,
 // with real wear from Poly Haven and engraving from marks.js.
 
-import { Color, DoubleSide, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, RepeatWrapping } from "three";
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, RepeatWrapping } from "three";
 
 export const ICE = new Color(0.26, 0.84, 1.0);
 
@@ -18,6 +18,16 @@ export function folded(material, edit) {
     };
     material.customProgramCacheKey = () => material.name;
     return material;
+}
+
+/**
+ * A shape with one point, to build a shader before its real shape is there. three.js builds a
+ * second shader for a shape with other attributes, so it needs the same ones: name them.
+ */
+export function standIn(...attributes) {
+    const g = new BufferGeometry();
+    for (const name of attributes) g.setAttribute(name, new BufferAttribute(new Float32Array(3), 3));
+    return g;
 }
 
 export function createMaterials({ wear, name, dial, paths, brush }) {

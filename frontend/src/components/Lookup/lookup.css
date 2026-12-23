@@ -1,0 +1,30 @@
+/* Lookup pages: one line in, records out. */
+
+.look-form > label { display: block; }
+.look-form input:not([type="checkbox"]) { display: block; width: 100%; padding: 30px 36px 22px; background: none; border: 0; color: var(--on-lit); font: 400 24px/1.4 var(--font-body); }
+.look-form input::placeholder { color: var(--on-lit-sub); }
+.look-form :focus-visible { outline: 3px solid var(--on-lit); outline-offset: -3px; }
+.look-form .ns-btn:focus-visible { outline-offset: 2px; }
+.look-go { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px 20px; padding: 0 36px 26px; }
+.look-option { display: flex; align-items: center; gap: 10px; min-height: 42px; margin-right: auto; cursor: pointer; }
+.look-option input { width: 18px; height: 18px; margin: 0; accent-color: var(--on-lit); }
+.look-hint { max-width: 66ch; margin: 16px 0 0; }
+.look-error { margin-bottom: 22px; padding-left: 16px; border-left: 3px solid var(--red); }
+.look-error p, .look-wait p { margin: 8px 0 0; max-width: 60ch; color: var(--text-sub); }
+.look-wait .ns-btn, .look-again { margin-top: 18px; }
+.look-again { display: flex; flex-wrap: wrap; gap: 12px; }
+.look-partial { padding-left: 16px; border-left: 3px solid var(--amber); }
+.look-partial p { margin: 6px 0 0; max-width: 78ch; color: var(--text-sub); }
+.look-tries { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 8px 0; }
+.look-tries button { min-height: 36px; }
+.look-notes { margin-top: 12px; }
+.look-notes li { max-width: 78ch; padding: 10px 0; border-top: 1px solid var(--border); color: var(--text-sub); }
+.look-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px 24px; margin: 14px 0 0; }
+.look-facts dt { color: var(--text-muted); font-size: 12.5px; }
+.look-facts dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+
+@media (max-width: 1000px) {
+  .look-form input:not([type="checkbox"]) { padding: 24px 20px 18px; font-size: 19px; }
+  .look-go { padding: 0 20px 20px; }
+}
+@media print { .look-again { display: none; } }

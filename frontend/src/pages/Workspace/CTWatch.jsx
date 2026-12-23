@@ -1,257 +1,175 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// SENTINEL AI — Certificate Transparency look-alike watch
-// Certificates whose names contain your brand, grouped by site, with passive
-// ownership triage. Backend: GET /ct/watch (core/ctwatch.py).
-// The watchlist lives in this browser (localStorage); nothing is stored server-side.
-// ─────────────────────────────────────────────────────────────────────────────
+// Certificate Watch: certificates issued for names that contain your brand,
+// and which of those sites show no sign of being yours.
 
 import { useState } from "react";
-import { motion } from "framer-motion";
-import { useTheme } from "../../hooks/useTheme";
-import { BASE_URL } from "../../utils/api";
-import { STATUS_META, defang, loadWatchlist, newSites, recordCheck, saveWatchlist } from "../../utils/ctWatch";
-import { safeHttpsUrl } from "../../utils/depsReport";
+import VerdictHead from "../../components/Evidence/VerdictHead";
+import LookupForm from "../../components/Lookup/LookupForm";
+import Waiting from "../../components/Lookup/Waiting";
+import PageLink from "../../components/Shell/PageLink";
+import { useLookup } from "../../hooks/useLookup";
+import { STATUS_META, certificateSpans, defang, loadWatchlist, newSites, recordCheck, saveWatchlist } from "../../utils/ctWatch";
+import { dayText } from "../../utils/domainReport";
+import { handOff } from "../../utils/handoff";
+import "./recon.css";
 
-function formatDate(iso) {
-    try {
-        return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-    } catch {
-        return iso;
-    }
+const FIRST = 20;
+const count = (n, one) => `${n.toLocaleString("en-US")} ${one}${n === 1 ? "" : "s"}`;
+const safeHttpsUrl = (url) => (typeof url === "string" && url.startsWith("https://") ? url : null);
+const when = (iso) => {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? "an unknown date" : d.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+};
+const day = (iso) => (iso && !Number.isNaN(Date.parse(iso)) ? dayText(Date.parse(iso)) : "unknown");
+
+function Site({ item, span, fresh, onOpen }) {
+    const link = safeHttpsUrl(item.crtsh_url);
+    const why = [...item.signals, ...item.evidence];
+    return (
+        <li data-status={item.status}>
+            <div className="ct-who">
+                <h3>{defang(item.site)}{fresh && <b className="ct-new">New since last check</b>}</h3>
+                {item.status === "inactive" && <p>{STATUS_META.inactive.label}. {STATUS_META.inactive.help}.</p>}
+                {why.length > 0 && <ul>{why.map((s) => <li key={s}>{s}</li>)}</ul>}
+                <details>
+                    <summary>{count(item.name_count, "name")} on the certificates</summary>
+                    <p>{item.names.map(defang).join(", ")}{item.name_count > item.names.length ? `, and ${(item.name_count - item.names.length).toLocaleString("en-US")} more` : ""}</p>
+                </details>
+                <p className="ct-go">
+                    <button type="button" className="ns-link" onClick={() => onOpen(item.site)}>Look up this domain</button>
+                    {link && <a className="ns-link" href={link} target="_blank" rel="noopener noreferrer">Certificates on crt.sh</a>}
+                </p>
+            </div>
+            <div className="ct-when">
+                {span && <div className="ct-span" aria-hidden="true"><i style={{ left: `${span.left}%`, width: `${span.width}%` }} /></div>}
+                <p>{day(item.first_seen)}{item.last_seen !== item.first_seen ? ` to ${day(item.last_seen)}` : ""}</p>
+                <p>{count(item.certificates, "certificate")}, {item.issuers.join(", ")}</p>
+                {item.registrar && <p>Registrar: {item.registrar}</p>}
+            </div>
+        </li>
+    );
 }
 
-export default function CTWatch() {
-    const { colors } = useTheme();
+function Result({ data, fresh, previous, onOpen }) {
+    const [all, setAll] = useState(false);
+    const review = data.items.filter((i) => i.status === "investigate" || i.status === "inactive");
+    const owned = data.items.filter((i) => i.status === "owned" || i.status === "official");
+    const { spans, from, to } = certificateSpans(review);
+    const shown = all ? review : review.slice(0, FIRST);
+    return (
+        <div className="ns-work">
+            {data.completeness !== "complete" && (
+                <section className="look-partial" role={data.completeness === "incomplete" ? "alert" : undefined}>
+                    <h2>{data.completeness === "incomplete" ? "The search did not finish" : "About how complete this is"}</h2>
+                    <p>{data.completeness_note}</p>
+                    {data.completeness === "incomplete" && data.items.length > 0 && <p>What did come back is below. It was not saved to your watchlist, because sites may be missing.</p>}
+                </section>
+            )}
+            {previous && <p>{fresh.size > 0 ? `${count(fresh.size, "new site")} to look into` : "No new sites to look into"} since your last check on {when(previous.lastChecked)}.</p>}
+            {review.length > 0 && (
+                <section className="ns-lit ct-sheet">
+                    <div className="ns-cap"><h2>No sign that these are yours, riskiest first</h2>{from && <span className="ct-axis">{day(from)} to {day(to)}</span>}</div>
+                    <ol>{shown.map((i) => <Site key={i.site} item={i} span={spans.get(i.site)} fresh={fresh.has(i.site)} onOpen={onOpen} />)}</ol>
+                    {review.length > shown.length && <p className="ct-more"><button type="button" className="ns-btn" onClick={() => setAll(true)}>Show all {review.length}</button></p>}
+                </section>
+            )}
+            {review.length === 0 && data.items.length > 0 && data.completeness !== "incomplete" && <section><h2>Nothing to look into in this data</h2><p className="ns-quiet look-hint">Every site found shows signs of being yours.</p></section>}
+            {owned.length > 0 && (
+                <section>
+                    <h2>Likely yours</h2>
+                    <details className="ct-owned">
+                        <summary>Show {count(owned.length, "site")}</summary>
+                        <ul className="look-notes">{owned.map((i) => <li key={i.site}><b>{defang(i.site)}</b> {STATUS_META[i.status].label}{i.evidence.length ? `: ${i.evidence.join("; ")}` : ""}</li>)}</ul>
+                    </details>
+                </section>
+            )}
+            <section>
+                <h2>About this search</h2>
+                <dl className="look-facts">
+                    {[["Certificates still valid", data.certificates_found.toLocaleString("en-US")], ["Newest certificate in the data", data.newest_certificate ? day(data.newest_certificate) : "None"], ["Sites", `${data.sites}: ${data.counts.investigate} to look into, ${data.counts.owned + data.counts.official} likely yours, ${data.counts.inactive} inactive`], ["Source", data.source]].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+                </dl>
+                <ul className="look-notes">{data.completeness === "complete" && data.completeness_note && <li>{data.completeness_note}</li>}{data.limitations.map((l) => <li key={l}>{l}</li>)}</ul>
+            </section>
+        </div>
+    );
+}
+
+export default function CTWatch({ onNavigate }) {
+    const { data, error, loading, startedAt, run, reset } = useLookup();
     const [target, setTarget] = useState("");
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState(null);
-    const [result, setResult] = useState(null);
     const [fresh, setFresh] = useState(new Set());
     const [previous, setPrevious] = useState(null);
     const [watchlist, setWatchlist] = useState(() => loadWatchlist());
-    const [showOwned, setShowOwned] = useState(false);
 
     async function check(value) {
-        const t = (value ?? target).trim();
-        if (!t || loading) return;
-        setTarget(t);
-        setLoading(true);
-        setError(null);
-        setResult(null);
-        setShowOwned(false);
-        try {
-            const res = await fetch(`${BASE_URL}/ct/watch?target=${encodeURIComponent(t)}`);
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(data.detail ?? `Request failed (HTTP ${res.status})`);
-            const key = data.official_domain ?? data.brand;
-            const prior = watchlist.find((w) => w.target === key);
-            setPrevious(prior ?? null);
-            setFresh(newSites(data.items, prior?.seen));
-            setResult(data);
-            // Only a completed search updates the watchlist, so a partial one can't hide sites later.
-            if (data.completeness !== "incomplete" && data.items.length > 0) {
-                const next = recordCheck(watchlist, data);
-                setWatchlist(next);
-                saveWatchlist(next);
-            }
-        } catch (err) {
-            setError(err.message || "Request failed. Is the backend running?");
-        } finally {
-            setLoading(false);
+        setTarget(value);
+        window.scrollTo({ top: 0, behavior: "instant" });
+        const answer = await run(`/ct/watch?target=${encodeURIComponent(value)}`);
+        if (!answer) return;
+        const prior = watchlist.find((w) => w.target === (answer.official_domain ?? answer.brand));
+        setPrevious(prior ?? null);
+        setFresh(newSites(answer.items, prior?.seen));
+        if (answer.completeness !== "incomplete" && answer.items.length > 0) {
+            const next = recordCheck(watchlist, answer);
+            setWatchlist(next);
+            saveWatchlist(next);
         }
     }
-
-    function removeWatch(t) {
+    function remove(t) {
         const next = watchlist.filter((w) => w.target !== t);
         setWatchlist(next);
         saveWatchlist(next);
     }
+    const open = (site) => { handOff("/osint", site); onNavigate?.("/osint"); };
 
-    const card = { background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 10, padding: "18px 20px" };
-    const mono = { fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted };
-    const body = { fontFamily: "var(--font-body)", fontSize: "0.85rem", color: colors.text };
-    const tone = (t) => ({ red: colors.red, green: colors.green, muted: colors.textMuted }[t]);
-
-    const incomplete = result?.completeness === "incomplete";
-    const review = result?.items.filter((i) => i.status === "investigate" || i.status === "inactive") ?? [];
-    const owned = result?.items.filter((i) => i.status === "owned" || i.status === "official") ?? [];
-
-    function badge(status) {
-        const m = STATUS_META[status];
+    if (data) {
+        const n = data.counts.investigate;
+        const empty = n === 0 && data.completeness === "incomplete";
         return (
-            <span title={m.help} style={{
-                fontFamily: "var(--font-accent)", fontSize: "0.78rem", fontWeight: 700,                color: tone(m.tone), border: `1px solid ${tone(m.tone)}55`,
-                borderRadius: 4, padding: "2px 8px", whiteSpace: "nowrap",
-            }}>{m.label}</span>
+            <>
+                <VerdictHead scale={false} title={empty ? "The search did not finish" : n ? `${count(n, "site")} using “${data.brand}” may not be yours` : data.completeness === "unknown" ? `Nothing came back for “${data.brand}”` : `No unexplained sites using “${data.brand}”`}>
+                    <p>{empty ? "This is not an all-clear. Try again later." : `Found in ${count(data.certificates_found, "valid certificate")}. No sign of ownership is a reason to look, not proof of harm.`}</p>
+                    <div className="look-again">
+                        <button type="button" className="ns-btn" data-quiet="" onClick={() => { reset(); setTarget(""); }}>Check another name</button>
+                        {data.completeness === "incomplete" && <button type="button" className="ns-btn" data-quiet="" onClick={() => check(target)}>Try again</button>}
+                    </div>
+                </VerdictHead>
+                <Result data={data} fresh={fresh} previous={previous} onOpen={open} />
+            </>
         );
     }
-
+    if (loading) {
+        return (
+            <>
+                <VerdictHead scale={false} title={`Searching certificates for ${target}`} />
+                <div className="ns-work"><Waiting since={startedAt} onCancel={reset}>The public search, crt.sh, is slow and often overloaded. This can take a minute.</Waiting></div>
+            </>
+        );
+    }
     return (
-        <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            style={{ padding: "28px var(--pad) 60px", maxWidth: 1120, minHeight: "100vh" }}
-        >
-            <header style={{ marginBottom: 28, textAlign: "left" }}>
-                <h1 style={{ fontFamily: "var(--font-display)", color: colors.text, margin: "0 0 10px" }}>
-                    Certificate Watch
-                </h1>
-                <p style={{ fontFamily: "var(--font-body)", fontSize: "0.95rem", color: colors.textSub, maxWidth: 580, margin: 0, lineHeight: 1.6 }}>
-                    Every trusted HTTPS certificate is published in Certificate Transparency logs. Find certificates issued
-                    for names containing your brand, and see which ones are not yours.
-                </p>
-            </header>
-
-            <form onSubmit={(e) => { e.preventDefault(); check(); }} style={{ ...card, marginBottom: 20 }}>
-                <label htmlFor="ct-target" style={{ ...mono, display: "block", marginBottom: 6 }}>
-                    Your domain (recommended, e.g. paypal.com) or brand name
-                </label>
-                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                    <input
-                        id="ct-target"
-                        value={target}
-                        onChange={(e) => setTarget(e.target.value)}
-                        placeholder="paypal.com"
-                        autoComplete="off"
-                        spellCheck={false}
-                        style={{
-                            flex: "1 1 260px", background: colors.bgSurface, color: colors.text, border: `1px solid ${colors.border}`,
-                            borderRadius: 8, padding: "9px 12px", fontFamily: "var(--font-mono)", fontSize: "0.85rem",
-                        }}
-                    />
-                    <button type="submit" disabled={loading || !target.trim()} style={{
-                        padding: "9px 18px", borderRadius: 8, border: `1px solid ${colors.accent}`, background: colors.accentSoft,
-                        color: colors.accent, fontFamily: "var(--font-body)", fontWeight: 600,
-                        cursor: loading || !target.trim() ? "not-allowed" : "pointer", opacity: loading || !target.trim() ? 0.6 : 1,
-                    }}>
-                        {loading ? "Searching…" : "Check certificates"}
-                    </button>
+        <>
+            <VerdictHead scale={false} title="See who gets certificates in your name">
+                <p>Every trusted HTTPS certificate is published. A fake site using your name leaves a trace here, often before it is used.</p>
+            </VerdictHead>
+            <div className="ns-work">
+                <div className="ns-two">
+                    <LookupForm label="Your domain, or a brand name" value={target} onChange={setTarget} onSubmit={check} placeholder="example.com" button="Search certificates" error={error} hint="A domain works better than a brand name: it lets Sentinel recognise which sites are yours. Sentinel never connects to the sites it finds." />
+                    <section>
+                        <h2>Your watchlist</h2>
+                        {watchlist.length === 0 ? <p className="ns-quiet look-hint">Names you check are kept here, in this browser. Check again later to see only what is new.</p> : (
+                            <ul className="ct-watch">
+                                {watchlist.map((w) => (
+                                    <li key={w.target}>
+                                        <button type="button" className="ns-link" onClick={() => check(w.target)} aria-label={`Check ${w.target} again`}>{w.target}</button>
+                                        <span>{w.investigate} to look into, checked {when(w.lastChecked)}</span>
+                                        <button type="button" className="icon-button" onClick={() => remove(w.target)} aria-label={`Remove ${w.target} from the watchlist`}>×</button>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                        <p className="ns-quiet look-hint">This finds your exact name. For misspellings, use <PageLink to="/typosquat" onNavigate={onNavigate} className="ns-link">Look-alike Domains</PageLink>.</p>
+                    </section>
                 </div>
-                <p style={{ ...mono, margin: "10px 0 0" }}>
-                    Passive only: public CT data from crt.sh, plus DNS and registry (RDAP) lookups. Sentinel never connects to the sites it finds.
-                </p>
-            </form>
-
-            {watchlist.length > 0 && (
-                <div style={{ ...card, marginBottom: 20, padding: "12px 16px" }}>
-                    <div style={{ ...mono, marginBottom: 8 }}>Your watchlist (saved in this browser)</div>
-                    <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", gap: 8 }}>
-                        {watchlist.map((w) => (
-                            <li key={w.target} style={{ display: "flex", alignItems: "center", border: `1px solid ${colors.border}`, borderRadius: 8, background: colors.bgSurface }}>
-                                <button type="button" onClick={() => check(w.target)} disabled={loading}
-                                    title={`Last checked ${formatDate(w.lastChecked)}`}
-                                    style={{ background: "none", border: "none", color: colors.text, padding: "6px 10px", cursor: loading ? "not-allowed" : "pointer", fontFamily: "var(--font-mono)", fontSize: "0.78rem" }}>
-                                    {w.target} <span style={{ color: w.investigate ? colors.red : colors.textMuted }}>· {w.investigate} to review</span>
-                                </button>
-                                <button type="button" onClick={() => removeWatch(w.target)} aria-label={`Remove ${w.target} from watchlist`}
-                                    style={{ background: "none", border: "none", borderLeft: `1px solid ${colors.border}`, color: colors.textMuted, padding: "6px 8px", cursor: "pointer" }}>
-                                    ×
-                                </button>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-            )}
-
-            {loading && (
-                <p role="status" style={{ ...mono, textAlign: "center" }}>
-                    Searching Certificate Transparency through crt.sh. It is slow and often overloaded, so this can take up to a minute…
-                </p>
-            )}
-            {error && <p role="alert" style={{ ...body, color: colors.red }}>{error}</p>}
-
-            {result && (
-                <section aria-label="Results" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                    <div style={card}>
-                        {incomplete ? (
-                            <div style={{ ...body, fontWeight: 700, color: colors.amber }}>Search incomplete: no results to show</div>
-                        ) : (
-                        <div style={{ ...body, fontWeight: 700 }}>
-                            {result.sites} site{result.sites === 1 ? "" : "s"} with “{result.brand}” in a certificate name
-                            · <span style={{ color: result.counts.investigate ? colors.red : colors.green }}>{result.counts.investigate} to investigate</span>
-                            {" "}· {result.counts.owned + result.counts.official} likely yours · {result.counts.inactive} inactive
-                        </div>
-                        )}
-                        <div style={{ ...mono, marginTop: 6 }}>
-                            {result.certificates_found.toLocaleString()} unexpired certificates · newest certificate in this data:{" "}
-                            <strong style={{ color: colors.textSub }}>{result.newest_certificate ?? "none"}</strong> · {result.source}
-                        </div>
-                        <div role={result.completeness === "incomplete" ? "alert" : undefined} style={{
-                            ...body, fontSize: "0.8rem", marginTop: 10, padding: "8px 10px", borderRadius: 8,
-                            border: `1px solid ${result.completeness === "complete" ? colors.border : colors.amber}`,
-                            color: result.completeness === "complete" ? colors.textSub : colors.amber,
-                        }}>
-                            {result.completeness_note}
-                        </div>
-                        {previous && (
-                            <div style={{ ...mono, marginTop: 8 }}>
-                                {fresh.size > 0 ? `${fresh.size} new site${fresh.size === 1 ? "" : "s"} to investigate` : "No new sites to investigate"} since your last check on {formatDate(previous.lastChecked)}.
-                            </div>
-                        )}
-                    </div>
-
-                    {!incomplete && <div style={card}>
-                        <h2 style={{ margin: "0 0 4px", fontFamily: "var(--font-display)", fontSize: "1rem", color: colors.text }}>To review</h2>
-                        <p style={{ ...mono, margin: "0 0 12px" }}>No ownership evidence found, highest-risk first. This is not proof a site is malicious.</p>
-                        {review.length === 0 ? (
-                            <p style={{ ...body, margin: 0 }}>Nothing to review in this data.</p>
-                        ) : (
-                            <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>
-                                {review.map((i) => {
-                                    const link = safeHttpsUrl(i.crtsh_url);
-                                    return (
-                                        <li key={i.site} style={{ padding: "10px 12px", background: colors.bgSurface, border: `1px solid ${colors.border}`, borderRadius: 8 }}>
-                                            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                                                {badge(i.status)}
-                                                {fresh.has(i.site) && <span style={{ ...mono, color: colors.amber, fontWeight: 700 }}>NEW</span>}
-                                                <span style={{ ...body, fontFamily: "var(--font-mono)", fontWeight: 700, wordBreak: "break-all" }}>{defang(i.site)}</span>
-                                                <span style={mono}>
-                                                    {i.certificates} cert{i.certificates === 1 ? "" : "s"} · {i.first_seen}{i.last_seen !== i.first_seen ? ` – ${i.last_seen}` : ""} · {i.issuers[0]}
-                                                </span>
-                                            </div>
-                                            {(i.signals.length > 0 || i.evidence.length > 0) && (
-                                                <ul style={{ margin: "6px 0 0", paddingLeft: 18, ...body, fontSize: "0.78rem", color: colors.textSub }}>
-                                                    {[...i.signals, ...i.evidence].map((s) => <li key={s}>{s}</li>)}
-                                                </ul>
-                                            )}
-                                            <div style={{ ...mono, marginTop: 6, wordBreak: "break-all" }}>
-                                                Names: {i.names.map(defang).join(", ")}{i.name_count > i.names.length ? ` (+${i.name_count - i.names.length} more)` : ""}
-                                                {link && <> · <a href={link} target="_blank" rel="noopener noreferrer" style={{ color: colors.accent }}>Certificates on crt.sh</a></>}
-                                            </div>
-                                        </li>
-                                    );
-                                })}
-                            </ol>
-                        )}
-                    </div>}
-
-                    {owned.length > 0 && (
-                        <div style={card}>
-                            <button type="button" aria-expanded={showOwned} onClick={() => setShowOwned(!showOwned)} style={{
-                                background: "none", border: "none", padding: 0, cursor: "pointer", color: colors.text,
-                                fontFamily: "var(--font-display)", fontSize: "1rem", fontWeight: 700,
-                            }}>
-                                {showOwned ? "▾" : "▸"} Likely yours ({owned.length})
-                            </button>
-                            {showOwned && (
-                                <ul style={{ listStyle: "none", margin: "12px 0 0", padding: 0, display: "flex", flexDirection: "column", gap: 4 }}>
-                                    {owned.map((i) => (
-                                        <li key={i.site} style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
-                                            {badge(i.status)}
-                                            <span style={{ ...body, fontFamily: "var(--font-mono)", fontSize: "0.8rem" }}>{defang(i.site)}</span>
-                                            <span style={mono}>{i.evidence.join("; ")}</span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
-                        </div>
-                    )}
-
-                    <ul style={{ ...mono, margin: 0, paddingLeft: 18 }}>
-                        {result.limitations.map((l) => <li key={l}>{l}</li>)}
-                    </ul>
-                </section>
-            )}
-        </motion.div>
+            </div>
+        </>
     );
 }

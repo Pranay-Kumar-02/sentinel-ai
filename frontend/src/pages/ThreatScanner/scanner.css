@@ -15,8 +15,7 @@
 .scan-go > :first-child { margin-right: auto; color: var(--on-lit-sub); }
 .scan-pick { min-height: 42px; }
 .scan-error { margin-bottom: 22px; padding-left: 16px; border-left: 3px solid var(--red); }
-.scan-error p, .scan-wait p, .scan-none p, .scan-notice { margin: 8px 0 0; max-width: 60ch; color: var(--text-sub); }
-.scan-wait .ns-btn { margin-top: 18px; }
+.scan-error p, .scan-none p, .scan-notice { margin: 8px 0 0; max-width: 60ch; color: var(--text-sub); }
 .scan-again { margin-top: 20px; }
 .scan-samples { margin: 10px 0; }
 .scan-samples button { min-height: 36px; }

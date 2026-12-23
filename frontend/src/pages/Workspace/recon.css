@@ -1,0 +1,85 @@
+/* Look-alike Domains, Certificate Watch and Breach Monitor. */
+
+:is(.twin-sheet, .ct-sheet, .leak-sheet) .ns-cap h2 { color: inherit; font: inherit; letter-spacing: 0; }
+:is(.twin-sheet, .ct-sheet, .leak-sheet) h3 { color: var(--on-lit); }
+:is(.twin-sheet, .ct-sheet, .leak-sheet) :focus-visible { outline-color: var(--on-lit); }
+
+.twin-groups { columns: 3 280px; column-gap: 40px; padding: 28px 36px 14px; }
+.twin-groups > section { margin-bottom: 26px; break-inside: avoid; }
+.twin-groups > section[data-many="true"] { break-inside: auto; }
+.twin-groups h3 { padding-bottom: 6px; border-bottom: 1px solid var(--lit-line); break-after: avoid; }
+.twin-groups h3 span { color: var(--on-lit-sub); font-weight: 400; }
+.twin-groups li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; break-inside: avoid; }
+.twin-groups li button { min-height: 32px; padding: 3px 0; background: none; border: 0; font-size: 16px; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.twin-groups li button:hover { text-decoration: underline; text-underline-offset: 5px; }
+.twin-groups li > span { color: var(--on-lit-sub); font-size: 12.5px; }
+.twin-groups li[data-live="true"] > span { color: var(--lit-high); font-weight: 700; }
+.twin-groups mark { padding: 0 1px; background: none; color: var(--lit-high); border-bottom: 2.5px solid var(--lit-high); font-weight: 700; }
+.twin-groups mark[data-gap="true"] { display: inline-block; width: 8px; height: 1em; margin: 0 1px; }
+.twin-kinds { margin-top: 12px; }
+.twin-kinds li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 18px; padding: 10px 0; border-top: 1px solid var(--border); }
+.twin-kinds li > :last-child { color: var(--text-muted); }
+
+.ct-sheet ol > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); gap: 10px 44px; padding: 20px 36px; border-top: 1px solid var(--lit-line); }
+.ct-sheet ol > li:first-child { border-top: 0; }
+.ct-sheet h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; font-size: 18px; overflow-wrap: anywhere; }
+.ct-new { color: var(--lit-high); font: 700 12.5px var(--font-body); }
+.ct-sheet p { margin: 3px 0 0; color: var(--on-lit-sub); overflow-wrap: anywhere; }
+.ct-sheet .ct-who > ul { margin: 6px 0 0; }
+.ct-sheet .ct-who > ul li { position: relative; padding-left: 16px; }
+.ct-sheet .ct-who > ul li::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 7px; height: 2px; background: var(--lit-medium); }
+.ct-sheet summary { width: fit-content; padding: 6px 0; color: var(--on-lit-sub); cursor: pointer; }
+.ct-sheet .ct-go { display: flex; flex-wrap: wrap; gap: 4px 22px; }
+.ct-go > * { min-height: 32px; line-height: 32px; }
+.ct-sheet .ct-go > * { color: var(--on-lit); text-decoration: underline; }
+.ct-span { position: relative; height: 8px; margin: 9px 0 8px; background: var(--lit-line); }
+.ct-span i { position: absolute; top: 0; bottom: 0; background: var(--on-lit); }
+.ct-sheet .ct-more { padding: 6px 36px 30px; }
+.ct-axis { text-align: right; }
+.ct-owned summary { width: fit-content; padding: 10px 0; cursor: pointer; }
+.ct-watch { margin-top: 12px; }
+.ct-watch li { display: grid; grid-template-columns: minmax(0, 1fr) auto 40px; gap: 14px; align-items: center; padding: 6px 0; border-top: 1px solid var(--border); }
+.ct-watch li > .ns-link { min-height: 40px; overflow-wrap: anywhere; }
+.ct-watch li > span { color: var(--text-muted); font-size: 12.5px; }
+
+.leak-years { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0 3px; align-items: end; padding: 34px 36px 0; }
+.leak-years > div { min-width: 0; }
+.leak-stack { display: flex; flex-wrap: wrap-reverse; align-content: flex-start; justify-content: center; gap: 2px; max-width: 58px; margin: 0 auto 6px; }
+.leak-stack i, .leak-key i { width: 10px; height: 10px; background: var(--on-lit-sub); }
+.leak-stack i[data-level="secrets"], .leak-key i[data-level="secrets"] { background: var(--lit-high); }
+.leak-years span { display: block; height: 28px; padding-top: 6px; border-top: 1px solid var(--on-lit-sub); color: var(--on-lit-sub); font-size: 12.5px; text-align: center; white-space: nowrap; }
+.leak-years span[data-shown="false"] { font-size: 0; }
+.leak-key { display: flex; flex-wrap: wrap; gap: 4px 26px; margin: 0; padding: 12px 36px 28px; }
+.leak-key span { display: flex; align-items: center; gap: 9px; }
+.leak-who { font-weight: 700; overflow-wrap: anywhere; }
+.leak-kinds { margin-top: 12px; }
+.leak-kinds li { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr) 3ch; gap: 14px; align-items: center; padding: 5px 0; }
+.leak-kinds li > span:first-child { grid-row: 1; overflow-wrap: anywhere; }
+.leak-kinds li > span:last-child { grid-column: 3; color: var(--text-sub); text-align: right; font-variant-numeric: tabular-nums; }
+.leak-kinds i { height: 6px; background: var(--text-muted); }
+.leak-kinds i[data-secret="true"] { background: var(--red); }
+.leak-group { margin-top: 30px; }
+.leak-group h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; padding-bottom: 10px; }
+.leak-group h3 span { color: var(--text-muted); font: 400 14px var(--font-body); }
+.leak-group ul { margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+.leak-group li { display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr); gap: 4px 40px; padding: 14px 0; border-top: 1px solid var(--border); }
+.leak-group h4 { margin: 0; font: 600 16px/1.35 var(--font-display); overflow-wrap: anywhere; }
+.leak-group p { margin: 2px 0 0; color: var(--text-sub); overflow-wrap: anywhere; }
+.leak-group .leak-marks { color: var(--amber); }
+.leak-types b { color: var(--text); }
+.leak-group summary { width: fit-content; padding: 6px 0; color: var(--text-muted); cursor: pointer; }
+.leak-group details p { max-width: 78ch; }
+
+@media (max-width: 1000px) {
+  .leak-years { gap: 0 2px; padding: 26px 20px 0; }
+  .leak-stack i { width: 6px; height: 6px; }
+  .leak-stack { gap: 1px; }
+  .leak-key { padding: 12px 20px 22px; }
+  .leak-group li { grid-template-columns: minmax(0, 1fr); }
+  .twin-groups { columns: 2 140px; column-gap: 24px; padding: 20px 20px 6px; }
+  .twin-groups li button { min-height: 42px; }
+  .ct-sheet ol > li { grid-template-columns: minmax(0, 1fr); padding: 18px 20px; }
+  .ct-sheet .ct-more { padding: 6px 20px 22px; }
+  .ct-watch li { grid-template-columns: minmax(0, 1fr) 40px; gap: 0 14px; }
+  .ct-watch li > span { grid-column: 1; grid-row: 2; }
+}

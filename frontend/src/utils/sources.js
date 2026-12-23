@@ -61,3 +61,15 @@ export function sourceRows({ alive, feed, feedError, sources }) {
         ["Safe Browsing", ...engine("safebrowsing")],
     ];
 }
+
+const PLAN = { ok: "Ready", pending: "Ready", not_configured: "Not set up on this server", unavailable: "No answer last time" };
+
+/** Rows for CheckRuns before a check: Sentinel's own work, and outside engines as last seen. */
+export const ready = (name) => ({ name, words: "Ready", ran: true });
+export const plannedEngine = (name, status) => ({ name, words: PLAN[status] ?? "Known after a scan", ran: ["ok", "pending"].includes(status) });
+export const plannedLinkChecks = (engines) => [
+    ready("Domain registration and hosting"),
+    ready("Look-alike of a known brand"),
+    plannedEngine("VirusTotal", engines.virustotal),
+    plannedEngine("Google Safe Browsing", engines.safebrowsing),
+];

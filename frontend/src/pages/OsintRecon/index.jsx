@@ -1,225 +1,77 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// SENTINEL AI — OsintRecon (Page)
-// Dedicated domain/URL OSINT investigation workspace.
-// ─────────────────────────────────────────────────────────────────────────────
+// OSINT Recon: what public records say about a domain, link or IP address.
 
-import Glyph from "../../components/Common/Glyph";
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { useTheme } from "../../hooks/useTheme";
-import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
-import { useAnalysis, SCAN_TYPES } from "../../hooks/useAnalysis";
-import { isUrl } from "../../utils/helpers";
-import TerminalLog from "../../components/Common/TerminalLog";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import CheckRuns from "../../components/Evidence/CheckRuns";
+import RecentScans from "../../components/Evidence/RecentScans";
+import VerdictHead from "../../components/Evidence/VerdictHead";
+import LookupForm from "../../components/Lookup/LookupForm";
+import Waiting from "../../components/Lookup/Waiting";
+import { SCAN_TYPES, useAnalysis } from "../../hooks/useAnalysis";
+import { domainHeadline } from "../../utils/domainReport";
+import { useHandoff } from "../../utils/handoff";
+import { getSources, plannedLinkChecks, subscribeSources } from "../../utils/sources";
 import DomainReport from "./DomainReport";
+import "./osint.css";
 
-const RECENT_PLACEHOLDER = [
-    "paypa1-secure.net",
-    "hdfc-alert.xyz",
-    "amazon-prize.tk",
-];
+const TRY = ["wikipedia.org", "paypa1-secure.net", "hdfc-alert.xyz", "amazon-prize.tk"];
 
-export default function OsintRecon() {
-    const { colors, gradients } = useTheme();
-    const { setCursor, resetCursor } = useCursor();
-    const { analyze, result, state, isLoading, logs, error, cancelScan } = useAnalysis();
+export default function OsintRecon({ onNavigate, onVerdict }) {
+    const { analyze, result, state, error, input, startedAt, cancelScan, reset } = useAnalysis(SCAN_TYPES.DOMAIN);
+    const { engines } = useSyncExternalStore(subscribeSources, getSources);
     const [query, setQuery] = useState("");
-    const [submittedQuery, setSubmittedQuery] = useState("");
 
-    function handleSubmit() {
-        if (!query.trim() || isLoading) return;
-        setSubmittedQuery(query.trim());
-        analyze(query.trim(), SCAN_TYPES.DOMAIN);
+    function check(value) {
+        setQuery(value);
+        window.scrollTo({ top: 0, behavior: "instant" });
+        analyze(value, SCAN_TYPES.DOMAIN);
     }
+    useHandoff("/osint", check);
 
-    function handleKeyDown(e) {
-        if (e.key === "Enter") handleSubmit();
+    const head = state === "success" && result ? domainHeadline(result) : null;
+    const verdict = head?.verdict;
+    useEffect(() => { if (verdict) onVerdict?.(verdict); }, [verdict, onVerdict]);
+
+    if (head) {
+        return (
+            <>
+                <VerdictHead verdict={verdict} title={head.title}>
+                    <p>{head.why}</p>
+                    <div className="look-again"><button type="button" className="ns-btn" data-quiet="" onClick={() => { reset(); setQuery(""); }}>Look up another</button></div>
+                </VerdictHead>
+                <DomainReport result={result} />
+            </>
+        );
     }
-
+    if (state === "loading") {
+        return (
+            <>
+                <VerdictHead title={`Looking up ${input}`} />
+                <div className="ns-work"><Waiting since={startedAt} onCancel={cancelScan}>Registries and hosting records answer at their own speed.</Waiting></div>
+            </>
+        );
+    }
     return (
-        <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.4 }}
-            style={{
-                padding: "28px var(--pad) 60px",
-                maxWidth: 1120,
-                minHeight: "100vh",
-            }}
-        >
-            {/* Header */}
-            <div style={{ marginBottom: 28, textAlign: "left" }}>
-                <h1 style={{
-                    fontFamily: "var(--font-display)",
-                    
-                    color: colors.text,
-                    margin: "0 0 10px",
-                    }}>
-                    Domain Deep Dive
-                </h1>
-                <p style={{
-                    fontFamily: "var(--font-body)",
-                    fontSize: "0.92rem",
-                    color: colors.textSub,
-                    margin: 0,
-                    maxWidth: 480,
-                    lineHeight: 1.6,
-                }}>
-                    Full domain intelligence: VirusTotal, WHOIS, IP geolocation, Safe Browsing, and typosquatting detection.
-                </p>
-            </div>
-
-            {/* Search bar */}
-            <motion.div
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.1, duration: 0.4 }}
-                style={{
-                    display: "flex",
-                    gap: 10,
-                    marginBottom: 16,
-                }}
-            >
-                <div style={{
-                    flex: 1,
-                    position: "relative",
-                    display: "flex",
-                    alignItems: "center",
-                }}>
-                    <span style={{
-                        position: "absolute",
-                        left: 16,
-                        fontSize: "1rem",
-                        color: colors.textMuted,
-                        pointerEvents: "none",
-                    }}>
-                        <Glyph e="🔍" />
-                    </span>
-                    <input
-                        type="text"
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                        onKeyDown={handleKeyDown}
-                        placeholder="Enter a domain, URL, or IP address..."
-                        style={{
-                            width: "100%",
-                            padding: "16px 16px 16px 46px",
-                            background: colors.bgInput,
-                            color: colors.text,
-                            border: `1px solid ${colors.border}`,
-                            borderRadius: 10,
-                            fontFamily: "var(--font-mono)",
-                            fontSize: "0.92rem",
-                            outline: "none",
-                        }}
-                        onFocus={(e) => {
-                            e.target.style.borderColor = colors.borderHover;
-                            e.target.style.boxShadow = `0 0 0 3px ${colors.accentSoft}`;
-                        }}
-                        onBlur={(e) => {
-                            e.target.style.borderColor = colors.border;
-                            e.target.style.boxShadow = "none";
-                        }}
-                    />
+        <>
+            <VerdictHead title="See who is behind a domain">
+                <p>Its age, its owner’s records, where it runs and whether it copies a known brand.</p>
+            </VerdictHead>
+            <div className="ns-work">
+                <div className="ns-two">
+                    <LookupForm label="Domain, link or IP address" value={query} onChange={setQuery} onSubmit={check} placeholder="example.com" button="Look it up" error={error} hint="Sentinel reads public records. It does not open the site itself." />
+                    <CheckRuns title="What will run" rows={plannedLinkChecks(engines)} />
                 </div>
-
-                <motion.button
-                    onClick={isLoading ? cancelScan : handleSubmit}
-                    onMouseEnter={() => setCursor(CURSOR_STATES.INTERACTIVE, isLoading ? "CANCEL" : "INVESTIGATE")}
-                    onMouseLeave={resetCursor}
-                    whileHover={{ scale: 1.03, y: -1 }}
-                    whileTap={{ scale: 0.97 }}
-                    disabled={!query.trim() && !isLoading}
-                    style={{
-                        padding: "0 28px",
-                        background: isLoading ? colors.bgSurface : (query.trim() ? gradients.primary : colors.bgSurface),
-                        border: isLoading ? `1px solid ${colors.red}50` : "none",
-                        borderRadius: 10,
-                        color: isLoading ? colors.red : (query.trim() ? colors.onAccent : colors.textMuted),
-                        fontFamily: "var(--font-accent)",
-                        fontSize: "0.8rem",
-                        fontWeight: 700,
-                        cursor: (query.trim() || isLoading) ? "pointer" : "not-allowed",
-                        boxShadow: query.trim() && !isLoading ? `0 8px 24px ${colors.accentGlow}` : "none",
-                        whiteSpace: "nowrap",
-                    }}
-                >
-                    {isLoading ? "Cancel" : "Investigate"}
-                </motion.button>
-            </motion.div>
-
-            {/* Quick examples (idle only) */}
-            {state === "idle" && (
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.2 }}
-                    style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 8,
-                        flexWrap: "wrap",
-                        marginBottom: 40,
-                    }}
-                >
-                    <span style={{ fontSize: "0.78rem", color: colors.textMuted, fontFamily: "var(--font-mono)" }}>
-                        Try:
-                    </span>
-                    {RECENT_PLACEHOLDER.map((ex) => (
-                        <button
-                            key={ex}
-                            onClick={() => { setQuery(ex); }}
-                            style={{
-                                padding: "3px 10px",
-                                background: colors.bgSurface,
-                                border: `1px solid ${colors.border}`,
-                                borderRadius: 4,
-                                fontSize: "0.78rem",
-                                color: colors.textSub,
-                                fontFamily: "var(--font-mono)",
-                                cursor: "pointer",
-                            }}
-                        >
-                            {ex}
-                        </button>
-                    ))}
-                </motion.div>
-            )}
-
-            {/* Results */}
-            <AnimatePresence mode="wait">
-                {state === "loading" && (
-                    <motion.div key="loading" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                        <TerminalLog logs={logs} maxHeight={300} title="OSINT ENGINE" />
-                    </motion.div>
-                )}
-
-                {state === "error" && (
-                    <motion.div
-                        key="error"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        style={{
-                            textAlign: "center", padding: "60px 20px",
-                        }}
-                    >
-                        <div style={{ fontSize: "2.5rem", marginBottom: 12 }}><Glyph e="⚠️" /></div>
-                        <div style={{ fontFamily: "var(--font-display)", fontSize: "1.1rem", fontWeight: 700, color: colors.red, marginBottom: 8 }}>
-                            Investigation Failed
-                        </div>
-                        <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8rem", color: colors.textMuted }}>
-                            {error ?? "Unable to investigate this target."}
-                        </div>
-                    </motion.div>
-                )}
-
-                {state === "success" && result && (
-                    <motion.div key="success" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                        <DomainReport result={result} query={submittedQuery} />
-                    </motion.div>
-                )}
-            </AnimatePresence>
-        </motion.div>
+                <div className="ns-two">
+                    <section>
+                        <h2>Try one</h2>
+                        <ul className="look-tries">{TRY.map((x) => <li key={x}><button type="button" className="ns-link" onClick={() => setQuery(x)}>{x}</button></li>)}</ul>
+                        <p className="ns-quiet">The last three are written the way scam names are. Each is looked up for real.</p>
+                    </section>
+                    <section>
+                        <h2>Last checked in this browser</h2>
+                        <RecentScans limit={4} onNavigate={onNavigate} />
+                    </section>
+                </div>
+            </div>
+        </>
     );
 }

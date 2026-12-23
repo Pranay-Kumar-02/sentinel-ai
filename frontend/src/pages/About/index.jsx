@@ -8,17 +8,18 @@ import { useTheme } from "../../hooks/useTheme";
 import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
 import { SectionHead } from "../../components/Common/Tooltip";
 import Counter from "../../components/Common/Counter";
+import { LIVE_TOOLS } from "../Workspace/tools";
 
 const TECH_STACK = [
-    { category: "Frontend", items: ["React", "Vite", "Framer Motion", "Zustand"] },
+    { category: "Frontend", items: ["React", "Vite", "Framer Motion", "GSAP"] },
     { category: "Backend", items: ["FastAPI", "Python 3.12", "Uvicorn", "httpx"] },
     { category: "AI / LLM", items: ["OpenRouter API", "Free open-weight models", "Prompt Engineering"] },
     { category: "OSINT", items: ["VirusTotal", "WHOIS/RDAP", "Safe Browsing", "ip-api.com"] },
 ];
 
 const PRINCIPLES = [
-    { icon: "🆓", title: "Free Forever", desc: "100% open source. Zero cost to run or use, forever." },
-    { icon: "🧠", title: "Explainable AI", desc: "Every verdict comes with full reasoning — never a black box." },
+    { icon: "🆓", title: "Free To Use", desc: "No account and no payment. The source code is on GitHub." },
+    { icon: "🧠", title: "Explainable AI", desc: "Each verdict lists its evidence, its sources and what could not be checked." },
     { icon: "🇮🇳", title: "India-Specific", desc: "Built to understand UPI scams, TRAI fraud, and local threats." },
     { icon: "🌍", title: "For Everyone", desc: "No setup, no expertise required. Plain English results." },
 ];
@@ -72,14 +73,14 @@ export default function About({ onNavigate }) {
                     color: colors.text,
                     margin: "0 0 14px",
                 }}>
-                    India's CrowdStrike — <span style={{
+                    Security checks <span style={{
                         display: "inline-block",
                         background: "var(--gradient-accent)",
                         WebkitBackgroundClip: "text",
                         WebkitTextFillColor: "transparent",
                         backgroundClip: "text",
                         color: "transparent",
-                    }}>For Everyone.</span>
+                    }}>for everyone.</span>
                 </h1>
 
                 <p style={{
@@ -90,9 +91,9 @@ export default function About({ onNavigate }) {
                     margin: "0 auto",
                     lineHeight: 1.7,
                 }}>
-                    Sentinel AI is an open-source, AI-native Cyber Threat Intelligence platform built to
-                    democratize enterprise-grade cybersecurity for individuals, students, and small businesses
-                    — completely free.
+                    Sentinel AI checks suspicious messages, links, files, emails and domains, and shows the
+                    evidence behind every result. It is free, and built for individuals, students and small
+                    businesses.
                 </p>
             </motion.div>
 
@@ -113,13 +114,11 @@ export default function About({ onNavigate }) {
                 }}
             >
                 {[
-                    { value: 10, suffix: "+", label: "Engines" },
-                    { value: 9, suffix: "", label: "Data Sources" },
+                    { value: LIVE_TOOLS.length, label: "Workspace Tools" },
                     { value: 0, prefix: "₹", label: "Cost" },
-                    { value: 100, suffix: "%", label: "Open Source" },
                 ].map((s) => (
                     <div key={s.label} style={{ textAlign: "center" }}>
-                        <Counter value={s.value} prefix={s.prefix} suffix={s.suffix} fontSize="1.8rem" color={colors.accent} />
+                        <Counter value={s.value} prefix={s.prefix} fontSize="1.8rem" color={colors.accent} />
                         <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.68rem", color: colors.textMuted, marginTop: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>
                             {s.label}
                         </div>

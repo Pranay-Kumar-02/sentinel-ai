@@ -1,20 +1,13 @@
-import { useState, useEffect } from "react";
+import { useSyncExternalStore } from "react";
 
+function subscribe(onChange) {
+    window.addEventListener("resize", onChange);
+    return () => window.removeEventListener("resize", onChange);
+}
+
+/** True while the window is narrower than `breakpoint`, which may change between renders. */
 export function useIsMobile(breakpoint = 768) {
-    const [isMobile, setIsMobile] = useState(() => {
-        if (typeof window === "undefined") return false;
-        return window.innerWidth < breakpoint;
-    });
-
-    useEffect(() => {
-        function handleResize() {
-            setIsMobile(window.innerWidth < breakpoint);
-        }
-        window.addEventListener("resize", handleResize);
-        return () => window.removeEventListener("resize", handleResize);
-    }, [breakpoint]);
-
-    return isMobile;
+    return useSyncExternalStore(subscribe, () => window.innerWidth < breakpoint, () => false);
 }
 
 export default useIsMobile;

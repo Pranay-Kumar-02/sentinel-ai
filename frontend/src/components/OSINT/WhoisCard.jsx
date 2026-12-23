@@ -115,7 +115,7 @@ export default function WhoisCard({ whois = {}, typosquatting = null }) {
                         fontFamily: "var(--font-body)",
                     }}>
                         <span style={{ fontSize: "1.2rem" }}>✓</span>
-                        No typosquatting patterns detected. Domain appears legitimate.
+                        No look-alike spelling found. This alone does not prove the domain is safe.
                     </div>
                 )}
             </div>

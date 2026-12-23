@@ -6,6 +6,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useTheme } from "../../hooks/useTheme";
+import { useAnalystMode } from "../../hooks/useLocalStorage";
 import { Badge } from "../Common/Badge";
 import { formatRetrieved } from "../../utils/time";
 
@@ -23,6 +24,7 @@ function safeLink(url) {
 }
 
 function FindingCard({ finding }) {
+    const [analyst] = useAnalystMode();
     const { colors } = useTheme();
     const link = safeLink(finding.source_url);
     const label = { fontFamily: "var(--font-mono)", fontSize: "0.66rem", color: colors.textMuted };
@@ -77,7 +79,7 @@ function FindingCard({ finding }) {
             </div>
 
             {(finding.limitations || finding.false_positive_notes) && (
-                <details style={label}>
+                <details style={label} open={analyst}>
                     <summary style={{ cursor: "pointer" }}>Limits of this evidence</summary>
                     {finding.limitations && <p style={{ margin: "6px 0 0" }}>{finding.limitations}</p>}
                     {finding.false_positive_notes && <p style={{ margin: "6px 0 0" }}>False positives: {finding.false_positive_notes}</p>}

@@ -11,63 +11,73 @@
 import { motion } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 import ModuleCard from "./ModuleCard";
+import { readScoreData } from "../../utils/scoreEngine";
+import { timeAgo } from "../../utils/helpers";
 
 const MODULES = [
     {
         id: "scanner", icon: "🔍", name: "Threat Scanner",
         description: "AI-powered analysis of messages, URLs, emails, and suspicious content. Full LLM reasoning with MITRE ATT&CK mapping.",
         status: "active", color: null,
-        stats: [{ value: "10+", label: "Engines" }, { value: "MITRE", label: "Mapped" }],
-        activity: "Last scan: 2 minutes ago", path: "/scanner", size: "large",
+        stats: [{ value: "AI", label: "And rules" }, { value: "MITRE", label: "Mapped" }],
+        activity: "last-scan", path: "/scanner", size: "large",
     },
     {
         id: "forensics", icon: "🔬", name: "Forensics Lab",
         description: "Upload screenshots, QR codes, PDFs, and documents for visual intelligence extraction and deep content analysis.",
         status: "active", color: "#14b8a6",
         stats: [{ value: "4", label: "File Types" }, { value: "OCR", label: "Powered" }],
-        activity: "QR decode ready", path: "/forensics", size: "standard",
+        activity: "Images, QR codes, PDF and DOCX", path: "/forensics", size: "standard",
     },
     {
         id: "osint", icon: "🌐", name: "OSINT Recon",
-        description: "Deep domain intelligence: VirusTotal, WHOIS, IP geolocation, Safe Browsing, typosquatting detection across 20+ sources.",
+        description: "Deep domain intelligence: VirusTotal, WHOIS, IP geolocation, Safe Browsing, and look-alike spelling detection.",
         status: "active", color: "#3b82f6",
         stats: [{ value: "5", label: "Checks/URL" }, { value: "Free", label: "APIs" }],
-        activity: "VirusTotal: 500 scans/day", path: "/osint", size: "standard",
+        activity: "Each source shows its own status", path: "/osint", size: "standard",
     },
     {
         id: "intelligence", icon: "📡", name: "Live Intelligence",
-        description: "Real-time threat feed from global IOC sources. Trending campaigns, active threat actors, and live attack patterns.",
+        description: "Malicious URLs recently reported to URLhaus (abuse.ch), with threat types, countries and severity.",
         status: "active", color: "#ec4899",
-        stats: [{ value: "LIVE", label: "Feed" }, { value: "IOC", label: "Database" }],
-        activity: "Feed streaming", path: "/intelligence", size: "large",
+        stats: [{ value: "5 min", label: "Refresh" }, { value: "URLhaus", label: "Source" }],
+        activity: "Threat map and live list", path: "/intelligence", size: "large",
     },
     {
         id: "email", icon: "📧", name: "Email Analyzer",
         description: "Raw email header forensics: SPF, DKIM, DMARC validation, hop chain tracing, BEC detection, display-name spoofing.",
         status: "active", color: "#8b5cf6",
         stats: [{ value: "SPF", label: "DKIM DMARC" }, { value: "BEC", label: "Detection" }],
-        activity: "Header parser ready", path: "/email", size: "standard",
+        activity: "Paste headers or a full email", path: "/email", size: "standard",
     },
     {
         id: "copilot", icon: "🤖", name: "AI Copilot",
         description: "Persistent AI assistant that explains threats in plain language, guides investigations, and answers security questions.",
         status: "active", color: "#7c3aed",
         stats: [{ value: "LLM", label: "Powered" }, { value: "Free", label: "Models" }],
-        activity: "Copilot ready", path: null, size: "standard",
+        activity: "Opens beside any page", path: null, size: "standard",
     },
     {
         id: "learn", icon: "🎓", name: "Security Training",
-        description: "Interactive phishing simulations, threat awareness challenges, and daily security briefings.",
-        status: "soon", color: "#f59e0b",
-        stats: [{ value: "10+", label: "Modules" }], activity: null, path: "/learn", size: "standard",
+        description: "Short lessons on phishing, scam calls, QR codes, breaches and passwords, each at four levels.",
+        status: "active", color: "#f59e0b",
+        stats: [{ value: "4", label: "Levels" }], activity: null, path: "/learn", size: "standard",
     },
     {
         id: "community", icon: "🌍", name: "Community Intel",
-        description: "Crowd-sourced threat database. Every scan contributes to a shared IOC network.",
+        description: "Planned: a shared threat database that people can choose to contribute to. Nothing is shared today.",
         status: "soon", color: "#00ff88",
-        stats: [{ value: "∞", label: "Community" }], activity: null, path: null, size: "standard",
+        stats: null, activity: null, path: null, size: "standard",
     },
 ];
+
+function lastScanText() {
+    const { history } = readScoreData();
+    const newest = history
+        .filter((h) => Number.isFinite(new Date(h.timestamp).getTime()))
+        .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0];
+    return newest ? `Last scan: ${timeAgo(newest.timestamp)}` : "No scans in this browser yet";
+}
 
 export default function ModuleCards({ onNavigate, onOpenCopilot }) {
     const { colors } = useTheme();
@@ -78,7 +88,7 @@ export default function ModuleCards({ onNavigate, onOpenCopilot }) {
     }
 
     return (
-        <div style={{ position: "relative" }}>
+        <div style={{ position: "relative", containerType: "inline-size", containerName: "modules" }}>
             <div style={{
                 position: "absolute", inset: "-20px -20px auto -20px", height: 200,
                 backgroundImage: `linear-gradient(${colors.border} 1px, transparent 1px), linear-gradient(90deg, ${colors.border} 1px, transparent 1px)`,
@@ -115,7 +125,7 @@ export default function ModuleCards({ onNavigate, onOpenCopilot }) {
                     fontFamily: "var(--font-body)", fontSize: "0.95rem", color: colors.textSub,
                     margin: 0, maxWidth: 500, lineHeight: 1.6,
                 }}>
-                    Every module is a specialized intelligence engine. Together they form a complete CTI platform.
+                    Pick the tool that fits what you have: a message, a link, a file, an email or a domain.
                 </p>
             </motion.div>
 
@@ -136,7 +146,7 @@ export default function ModuleCards({ onNavigate, onOpenCopilot }) {
                         key={module.id}
                         className={module.size === "large" ? "bento-large" : "bento-standard"}
                     >
-                        <ModuleCard {...module} index={i} onClick={() => handleClick(module)} />
+                        <ModuleCard {...module} activity={module.activity === "last-scan" ? lastScanText() : module.activity} index={i} onClick={() => handleClick(module)} />
                     </div>
                 ))}
             </div>
@@ -151,13 +161,13 @@ export default function ModuleCards({ onNavigate, onOpenCopilot }) {
                 .bento-standard {
                     grid-column: span 1;
                 }
-                @media (max-width: 1099px) and (min-width: 640px) {
-                    .bento-grid { grid-template-columns: repeat(2, 1fr) !important; }
+                @container modules (max-width: 900px) and (min-width: 521px) {
+                    .bento-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
                     .bento-large { grid-column: span 2 !important; }
                     .bento-standard { grid-column: span 1 !important; }
                 }
-                @media (max-width: 639px) {
-                    .bento-grid { grid-template-columns: 1fr !important; }
+                @container modules (max-width: 520px) {
+                    .bento-grid { grid-template-columns: minmax(0, 1fr) !important; }
                     .bento-large, .bento-standard { grid-column: span 1 !important; }
                 }
             `}</style>

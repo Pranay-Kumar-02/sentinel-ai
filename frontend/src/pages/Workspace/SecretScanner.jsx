@@ -8,6 +8,7 @@
 import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
+import { useAnalystMode } from "../../hooks/useLocalStorage";
 import { parseRepo } from "../../utils/workflowAudit";
 import { MAX_TEXT, redact, scanText } from "../../utils/secretScan";
 import { MAX_FILES, MAX_REPO_FILES, exampleText, groupFindings, loadRepoFiles, readLocalFiles, summarise } from "../../utils/secretSources";
@@ -20,6 +21,7 @@ const placeLabel = (f) => (f.file ? `${f.file}, line ${f.line}` : `Line ${f.line
 
 export default function SecretScanner() {
     const { colors } = useTheme();
+    const [analyst] = useAnalystMode();
     const fileRef = useRef(null);
     const folderRef = useRef(null);
     const [repo, setRepo] = useState("");
@@ -240,7 +242,7 @@ export default function SecretScanner() {
                                             {g.places.slice(0, SHOWN_PLACES).map(place)}
                                         </ul>
                                         {g.places.length > SHOWN_PLACES && (
-                                            <details style={{ marginTop: 4 }}>
+                                            <details style={{ marginTop: 4 }} open={analyst}>
                                                 <summary style={{ ...mono, cursor: "pointer" }}>Show more places</summary>
                                                 <ul style={{ ...mono, listStyle: "none", margin: 0, padding: 0 }}>
                                                     {g.places.slice(SHOWN_PLACES, MAX_PLACES).map(place)}

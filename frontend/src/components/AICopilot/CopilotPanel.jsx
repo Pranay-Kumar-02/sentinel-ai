@@ -156,7 +156,7 @@ export default function CopilotPanel({ isOpen, scanResult, emailResult, forensic
 
         try {
             const context = buildContext();
-            const systemPrompt = `You are Sentinel AI Copilot, an expert cybersecurity assistant embedded in the Sentinel AI platform — India's premier AI-native Cyber Threat Intelligence platform.
+            const systemPrompt = `You are Sentinel AI Copilot, an expert cybersecurity assistant embedded in the Sentinel AI platform — a Cyber Threat Intelligence platform.
 
 You help users understand:
 - Phishing, malware, social engineering, and cyber fraud

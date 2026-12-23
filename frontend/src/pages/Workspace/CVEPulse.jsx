@@ -7,6 +7,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
+import { markCheckUsed } from "../../utils/scoreEngine";
 import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
 import { BASE_URL } from "../../utils/api";
 import { feedsLine } from "../../utils/cvePriority";
@@ -385,6 +386,7 @@ export default function CVEPulse() {
             }
             const data = await res.json();
             setResult(data);
+            markCheckUsed("cve");
         } catch (err) {
             setError(err.message ?? "Failed. Make sure backend is running.");
         } finally {

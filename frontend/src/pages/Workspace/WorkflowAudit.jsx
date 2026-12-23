@@ -9,6 +9,7 @@
 import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
+import { useAnalystMode } from "../../hooks/useLocalStorage";
 import { BASE_URL } from "../../utils/api";
 import {
     EXAMPLE_WORKFLOW, MAX_FILES, MAX_FILE_BYTES, MAX_TOTAL_BYTES, VERDICT_META, isWorkflowFile, loadRepoWorkflows,
@@ -20,6 +21,7 @@ const SHOWN_LOCATIONS = 5;
 
 export default function WorkflowAudit() {
     const { colors } = useTheme();
+    const [analyst] = useAnalystMode();
     const fileRef = useRef(null);
     const [repo, setRepo] = useState("");
     const [content, setContent] = useState("");
@@ -223,7 +225,7 @@ export default function WorkflowAudit() {
                                                 ))}
                                             </ul>
                                             {count > SHOWN_LOCATIONS && (
-                                                <details style={{ marginTop: 4 }}>
+                                                <details style={{ marginTop: 4 }} open={analyst}>
                                                     <summary style={{ ...mono, cursor: "pointer" }}>Show more places</summary>
                                                     <ul style={{ ...mono, listStyle: "none", margin: 0, padding: 0 }}>
                                                         {locations.slice(SHOWN_LOCATIONS).map((l, i) => (

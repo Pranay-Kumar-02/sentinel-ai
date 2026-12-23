@@ -6,6 +6,7 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
+import { useSystemReducedMotion } from "../../hooks/useMotionReduced";
 import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
 import {
     useParticlesEnabled, useGridVisible, useAnalystMode,
@@ -16,12 +17,13 @@ import { SectionHead } from "../../components/Common/Tooltip";
 import { Badge } from "../../components/Common/Badge";
 import { api, BASE_URL } from "../../utils/api";
 
-function ToggleRow({ label, desc, value, onChange, colors }) {
+function ToggleRow({ label, desc, value, onChange, colors, disabled = false }) {
     return (
         <div style={{
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
+            gap: 16,
             padding: "14px 0",
             borderBottom: `1px solid ${colors.border}`,
         }}>
@@ -35,6 +37,10 @@ function ToggleRow({ label, desc, value, onChange, colors }) {
             </div>
 
             <motion.button
+                role="switch"
+                aria-checked={Boolean(value)}
+                aria-label={label}
+                disabled={disabled}
                 onClick={() => onChange(!value)}
                 whileTap={{ scale: 0.94 }}
                 style={{
@@ -44,7 +50,8 @@ function ToggleRow({ label, desc, value, onChange, colors }) {
                     background: value ? colors.accent : colors.bgSurface,
                     border: `1px solid ${value ? colors.accent : colors.border}`,
                     position: "relative",
-                    cursor: "pointer",
+                    cursor: disabled ? "not-allowed" : "pointer",
+                    opacity: disabled ? 0.6 : 1,
                     flexShrink: 0,
                     transition: "background 0.2s ease",
                 }}
@@ -74,6 +81,7 @@ export default function Settings() {
     const [gridOn, toggleGrid] = useGridVisible();
     const [analystMode, toggleAnalyst] = useAnalystMode();
     const [reducedMotion, toggleReduced] = useReducedMotionPref();
+    const systemReduced = useSystemReducedMotion();
     const { history, clearHistory } = useScanHistory();
 
     const [backendStatus, setBackendStatus] = useState(null);
@@ -126,7 +134,7 @@ export default function Settings() {
                     </span>
                 </div>
                 <p style={{ fontFamily: "var(--font-body)", fontSize: "0.78rem", color: colors.textMuted, margin: "0 0 18px" }}>
-                    Choose from 8 complete environments. Press <code style={{ background: colors.bgSurface, padding: "1px 6px", borderRadius: 4, fontFamily: "var(--font-mono)" }}>Ctrl+Shift+T</code> to cycle themes anytime.
+                    Choose from {themes.length} themes. Press <code style={{ background: colors.bgSurface, padding: "1px 6px", borderRadius: 4, fontFamily: "var(--font-mono)" }}>Ctrl+Shift+T</code> to cycle themes anytime.
                 </p>
                 <ThemeSwitcher />
             </motion.section>
@@ -167,15 +175,16 @@ export default function Settings() {
                 />
                 <ToggleRow
                     label="Analyst Mode"
-                    desc="Show deep technical detail instead of plain-English summaries"
+                    desc="Open the technical details in results automatically, instead of the plain-English view"
                     value={analystMode}
                     onChange={toggleAnalyst}
                     colors={colors}
                 />
                 <ToggleRow
                     label="Reduce Motion"
-                    desc="Minimize animations across the platform for accessibility"
-                    value={reducedMotion}
+                    desc={systemReduced ? "Already on: your device asks apps to reduce motion" : "Stop background effects and animations"}
+                    value={reducedMotion || systemReduced}
+                    disabled={systemReduced}
                     onChange={toggleReduced}
                     colors={colors}
                 />
@@ -321,7 +330,7 @@ export default function Settings() {
                 fontSize: "0.7rem",
                 color: colors.textDim,
             }}>
-                Sentinel AI v2.0.0 — Built by Pranay Kumar Vonamala
+                Sentinel AI, built by Pranay Kumar Vonamala
             </div>
         </motion.div>
     );

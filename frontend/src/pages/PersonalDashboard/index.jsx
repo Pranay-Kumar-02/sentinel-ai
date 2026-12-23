@@ -26,237 +26,8 @@ import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
-
-// ─────────────────────────────────────────────────────────────────────────────
-// BOOT SEQUENCE — a full-screen cinematic intro that plays once before the
-// dashboard reveals. This is the actual "wow" moment: a bare page that just
-// fades its content in reads as a webpage. A page that boots up like a
-// security system reads as a product. Skippable (click/keypress), and only
-// plays the full version once per browser session — repeat visits within
-// the same session get an instant reveal so it never becomes annoying.
-//
-// The log lines correspond to real steps this page actually performs
-// (reading scan history, preparing the breach-check channel, reading
-// device signature, compiling the score) — the pacing is deliberately
-// theatrical (those operations are near-instant in reality), the same way
-// any splash/boot screen paces real work for effect. The DATA itself stays
-// 100% real; only the reveal choreography is stylized.
-// ─────────────────────────────────────────────────────────────────────────────
-const BOOT_STEPS = [
-    "Reading local scan history...",
-    "Establishing breach-check channel...",
-    "Reading device & browser signature...",
-    "Compiling Command Ring...",
-];
-
-function BootSequence({ colors, onComplete }) {
-    const [stepIndex, setStepIndex] = useState(-1);
-    const [flashing, setFlashing] = useState(false);
-
-    useEffect(() => {
-        const perStep = 480;
-        const timers = BOOT_STEPS.map((_, i) =>
-            setTimeout(() => setStepIndex(i), 260 + i * perStep)
-        );
-        const flashTimer = setTimeout(() => setFlashing(true), 260 + BOOT_STEPS.length * perStep + 260);
-        const doneTimer = setTimeout(() => onComplete(), 260 + BOOT_STEPS.length * perStep + 700);
-
-        function skip() { onComplete(); }
-        window.addEventListener("keydown", skip);
-        window.addEventListener("click", skip, { once: true });
-
-        return () => {
-            timers.forEach(clearTimeout);
-            clearTimeout(flashTimer);
-            clearTimeout(doneTimer);
-            window.removeEventListener("keydown", skip);
-            window.removeEventListener("click", skip);
-        };
-    }, [onComplete]);
-
-    const progress = Math.min(((stepIndex + 1) / BOOT_STEPS.length) * 100, 100);
-
-    return (
-        <motion.div
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.35 }}
-            style={{
-                position: "fixed", inset: 0, zIndex: 9999,
-                background: colors.bg,
-                display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
-                overflow: "hidden", cursor: "pointer",
-            }}
-        >
-            {/* Faint moving scanline grid for atmosphere */}
-            <motion.div
-                animate={{ backgroundPositionY: [0, 40] }}
-                transition={{ duration: 1.2, repeat: Infinity, ease: "linear" }}
-                style={{
-                    position: "absolute", inset: 0, opacity: 0.05, pointerEvents: "none",
-                    backgroundImage: `repeating-linear-gradient(0deg, ${colors.accent} 0px, transparent 1px, transparent 40px)`,
-                }}
-            />
-
-            {/* Glitch-flicker title */}
-            <motion.div
-                initial={{ opacity: 0, letterSpacing: "0.4em" }}
-                animate={{ opacity: 1, letterSpacing: "0.18em" }}
-                transition={{ duration: 0.6 }}
-                style={{ position: "relative", marginBottom: 30 }}
-            >
-                <div style={{
-                    fontFamily: "var(--font-accent)", fontSize: "0.95rem", fontWeight: 800,
-                    color: colors.text, textTransform: "uppercase",
-                }}>
-                    Sentinel Security Matrix
-                </div>
-                <motion.div
-                    animate={{ opacity: [0, 0.5, 0], x: [0, -2, 2, 0] }}
-                    transition={{ duration: 0.25, repeat: 5, repeatDelay: 0.6 }}
-                    style={{
-                        position: "absolute", inset: 0, fontFamily: "var(--font-accent)", fontSize: "0.95rem",
-                        fontWeight: 800, color: colors.accent, textTransform: "uppercase", letterSpacing: "0.18em",
-                        mixBlendMode: "screen",
-                    }}
-                >
-                    Sentinel Security Matrix
-                </motion.div>
-            </motion.div>
-
-            {/* Sequential status log */}
-            <div style={{ width: 300, display: "flex", flexDirection: "column", gap: 8, marginBottom: 22 }}>
-                {BOOT_STEPS.map((step, i) => (
-                    <motion.div
-                        key={step}
-                        initial={{ opacity: 0, x: -8 }}
-                        animate={{ opacity: i <= stepIndex ? 1 : 0.15, x: 0 }}
-                        transition={{ duration: 0.3 }}
-                        style={{ display: "flex", alignItems: "center", gap: 8 }}
-                    >
-                        <span style={{
-                            width: 12, fontSize: "0.68rem", color: colors.green, fontFamily: "var(--font-mono)",
-                        }}>
-                            {i < stepIndex ? "✓" : i === stepIndex ? "…" : ""}
-                        </span>
-                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.68rem", color: colors.textMuted, letterSpacing: "0.02em" }}>
-                            {step}
-                        </span>
-                    </motion.div>
-                ))}
-            </div>
-
-            {/* Progress bar */}
-            <div style={{ width: 220, height: 2, background: colors.bgSurface, borderRadius: 999, overflow: "hidden" }}>
-                <motion.div
-                    animate={{ width: `${progress}%` }}
-                    transition={{ duration: 0.4, ease: "easeOut" }}
-                    style={{ height: "100%", background: colors.accent, boxShadow: `0 0 8px ${colors.accent}` }}
-                />
-            </div>
-
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.6rem", color: colors.textDim, marginTop: 18, letterSpacing: "0.08em" }}>
-                click or press any key to skip
-            </div>
-
-            {/* Expanding flash-wipe transition into the dashboard */}
-            <AnimatePresence>
-                {flashing && (
-                    <motion.div
-                        initial={{ scale: 0, opacity: 1 }}
-                        animate={{ scale: 40, opacity: 0 }}
-                        transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                        style={{
-                            position: "absolute", top: "50%", left: "50%", width: 20, height: 20,
-                            borderRadius: "50%", background: colors.accent,
-                            translateX: "-50%", translateY: "-50%", pointerEvents: "none",
-                        }}
-                    />
-                )}
-            </AnimatePresence>
-        </motion.div>
-    );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// 1. SCAN HISTORY ENGINE — identical logic to SentinelScore.jsx (kept in
-//    sync intentionally; see note at bottom of file about extracting this
-//    into a shared util).
-// ─────────────────────────────────────────────────────────────────────────────
-function getLocalData() {
-    try {
-        const rawHistory = localStorage.getItem("sentinel_scan_history") ?? "[]";
-        const history = JSON.parse(rawHistory);
-        const lastVisit = localStorage.getItem("sentinel_last_visit");
-        const hasCVECheck = localStorage.getItem("sentinel_cve_checked") === "true";
-        const hasTyposquat = localStorage.getItem("sentinel_typosquat_checked") === "true";
-        const hasQRScan = localStorage.getItem("sentinel_qr_scanned") === "true";
-        return { history, lastVisit, hasCVECheck, hasTyposquat, hasQRScan };
-    } catch {
-        return { history: [], lastVisit: null, hasCVECheck: false, hasTyposquat: false, hasQRScan: false };
-    }
-}
-
-function calculateScore(data) {
-    const { history, lastVisit, hasCVECheck, hasTyposquat, hasQRScan } = data;
-    let score = 100;
-    const factors = [];
-    const now = Date.now();
-    const day = 86400000;
-    const week = 7 * day;
-
-    const lastVisitTime = lastVisit ? new Date(lastVisit).getTime() : 0;
-    const daysSinceVisit = (now - lastVisitTime) / day;
-
-    if (daysSinceVisit <= 7) { score += 5; factors.push({ type: "positive", label: "Active this week", points: +5 }); }
-
-    const recentScans = history.filter(h => (now - new Date(h.timestamp).getTime()) < week * 4);
-    if (recentScans.length >= 10) { score += 5; factors.push({ type: "positive", label: "Regular scanning habit", points: +5 }); }
-
-    const recentVerdicts = recentScans.map(h => h.verdict?.toUpperCase());
-    const allClean = recentVerdicts.length > 0 && recentVerdicts.every(v => v === "SAFE" || v === "CLEAN");
-    if (allClean && recentVerdicts.length >= 3) { score += 10; factors.push({ type: "positive", label: "All recent scans clean", points: +10 }); }
-
-    if (hasCVECheck) { score += 5; factors.push({ type: "positive", label: "CVE monitoring active", points: +5 }); }
-    if (hasTyposquat) { score += 5; factors.push({ type: "positive", label: "Domain protection active", points: +5 }); }
-    if (hasQRScan) { score += 5; factors.push({ type: "positive", label: "QR safety awareness", points: +5 }); }
-
-    const criticalCount = history.filter(h => h.verdict?.toUpperCase() === "CRITICAL").length;
-    const dangerousCount = history.filter(h => h.verdict?.toUpperCase() === "DANGEROUS").length;
-    const suspiciousCount = history.filter(h => h.verdict?.toUpperCase() === "SUSPICIOUS").length;
-
-    if (criticalCount > 0) { const d = Math.min(criticalCount * 15, 30); score -= d; factors.push({ type: "negative", label: `${criticalCount} critical threat(s) in history`, points: -d }); }
-    if (dangerousCount > 0) { const d = Math.min(dangerousCount * 10, 20); score -= d; factors.push({ type: "negative", label: `${dangerousCount} dangerous threat(s) in history`, points: -d }); }
-    if (suspiciousCount > 0) { const d = Math.min(suspiciousCount * 5, 15); score -= d; factors.push({ type: "negative", label: `${suspiciousCount} suspicious item(s) in scans`, points: -d }); }
-
-    if (history.length === 0) { score -= 10; factors.push({ type: "negative", label: "No scans performed yet", points: -10 }); }
-    else if (daysSinceVisit > 30) { score -= 10; factors.push({ type: "negative", label: "Inactive for 30+ days", points: -10 }); }
-    else if (daysSinceVisit > 7) { score -= 5; factors.push({ type: "negative", label: "Inactive this week", points: -5 }); }
-
-    if (!hasCVECheck) { score -= 5; factors.push({ type: "negative", label: "No CVE monitoring", points: -5 }); }
-    if (!hasTyposquat) { score -= 5; factors.push({ type: "negative", label: "No domain protection", points: -5 }); }
-
-    score = Math.max(0, Math.min(100, score));
-
-    const grade =
-        score >= 90 ? { label: "A+", color: "green" } :
-            score >= 80 ? { label: "A", color: "green" } :
-                score >= 70 ? { label: "B", color: "teal" } :
-                    score >= 60 ? { label: "C", color: "amber" } :
-                        score >= 40 ? { label: "D", color: "orange" } :
-                            { label: "F", color: "red" };
-
-    return {
-        score, grade, factors,
-        stats: {
-            totalScans: history.length,
-            criticalFound: criticalCount,
-            dangerousFound: dangerousCount,
-            suspiciousFound: suspiciousCount,
-            safeFound: history.filter(h => h.verdict?.toUpperCase() === "SAFE" || h.verdict?.toUpperCase() === "CLEAN").length,
-            daysSinceVisit: Math.floor(daysSinceVisit),
-        },
-    };
-}
+import { useMotionReduced } from "../../hooks/useMotionReduced";
+import { MIN_SCANS_FOR_SCORE, calculateScore, readScoreData } from "../../utils/scoreEngine";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 2. PASSWORD BREACH CHECK — HIBP k-anonymity, unchanged from v1.
@@ -410,35 +181,12 @@ function RiskParticleField({ colorHex }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Count-up number.
-// ─────────────────────────────────────────────────────────────────────────────
-function useCountUp(target, duration = 1500, delay = 500) {
-    const [value, setValue] = useState(0);
-    useEffect(() => {
-        let raf;
-        const start = performance.now() + delay;
-        function tick(now) {
-            const elapsed = now - start;
-            if (elapsed < 0) { raf = requestAnimationFrame(tick); return; }
-            const t = Math.min(elapsed / duration, 1);
-            const eased = 1 - Math.pow(1 - t, 3);
-            setValue(Math.round(eased * target));
-            if (t < 1) raf = requestAnimationFrame(tick);
-        }
-        raf = requestAnimationFrame(tick);
-        return () => cancelAnimationFrame(raf);
-    }, [target, duration, delay]);
-    return value;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Command Ring v2 — bigger, tick marks (computed inside the SAME rotated
 // <svg> as the arc so no coordinate-frame math is needed), breathing glow
 // halo, one-shot radar sweep on mount, end-cap dot.
 // ─────────────────────────────────────────────────────────────────────────────
 function CommandRing({ score, grade, colors }) {
     const gradeColor = colors[grade.color] ?? colors.accent;
-    const displayScore = useCountUp(score);
     const [sweepDone, setSweepDone] = useState(false);
 
     const SIZE = 320;
@@ -551,7 +299,7 @@ function CommandRing({ score, grade, colors }) {
                     transition={{ delay: 0.6, type: "spring", stiffness: 260, damping: 20 }}
                     style={{ fontFamily: "var(--font-accent)", fontSize: "4rem", fontWeight: 900, color: gradeColor, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}
                 >
-                    {displayScore}
+                    {score}
                 </motion.div>
                 <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.68rem", color: colors.textMuted, letterSpacing: "0.08em" }}>/ 100</div>
                 <motion.div
@@ -585,7 +333,7 @@ function SignalStrip({ pillarScores, colors, gradeColor }) {
                 transition={{ delay: 1.6, duration: 0.5 }}
                 style={{ width: 1, height: 28, background: `linear-gradient(to bottom, ${gradeColor}80, transparent)`, transformOrigin: "top" }}
             />
-            <div style={{ display: "flex", gap: 14, marginTop: 4 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 14, marginTop: 4 }}>
                 {items.map((item, i) => (
                     <motion.div
                         key={item.label}
@@ -743,30 +491,17 @@ function CheckRow({ label, pass, detail, colors, neutral, optional }) {
 // ─────────────────────────────────────────────────────────────────────────────
 // MAIN PAGE
 // ─────────────────────────────────────────────────────────────────────────────
-export default function PersonalDashboard() {
+export default function PersonalDashboard({ onNavigate }) {
     const { colors } = useTheme();
     const { setCursor, resetCursor } = useCursor();
+    const reduced = useMotionReduced();
 
-    // Full cinematic boot only plays once per browser session — repeat
-    // visits (e.g. navigating away and back) get an instant reveal so the
-    // intro never becomes something the user has to sit through repeatedly.
-    const [booted, setBooted] = useState(() => sessionStorage.getItem("sentinel_dashboard_booted") === "true");
-    const handleBootComplete = useCallback(() => {
-        sessionStorage.setItem("sentinel_dashboard_booted", "true");
-        setBooted(true);
-    }, []);
-
-    const [scanResult, setScanResult] = useState(null);
-    const [deviceChecks, setDeviceChecks] = useState([]);
+    const [scanResult] = useState(() => calculateScore(readScoreData()));
+    const [deviceChecks] = useState(getDeviceChecks);
     const [pwInput, setPwInput] = useState("");
     const [pwChecking, setPwChecking] = useState(false);
     const [pwResult, setPwResult] = useState(null);
     const [pwError, setPwError] = useState(null);
-
-    useEffect(() => {
-        setScanResult(calculateScore(getLocalData()));
-        setDeviceChecks(getDeviceChecks());
-    }, []);
 
     const handlePasswordCheck = useCallback(async () => {
         if (!pwInput) return;
@@ -784,40 +519,17 @@ export default function PersonalDashboard() {
     }, [pwInput]);
 
     const pillarScores = useMemo(() => {
-        const scanScore = scanResult ? scanResult.score : 0;
+        const scanScore = scanResult.ready ? scanResult.score : "—";
         const deviceScore = deviceChecks.length
-            ? Math.round((deviceChecks.filter(c => c.pass || c.neutral).length / deviceChecks.length) * 100)
-            : 0;
-        const passwordScore = pwResult == null ? "—" : pwResult.breached ? 20 : 100;
+            ? `${deviceChecks.filter(c => c.pass || c.neutral).length} of ${deviceChecks.length} OK`
+            : "—";
+        const passwordScore = pwResult == null ? "Not checked" : pwResult.breached ? "In a leak" : "No leak found";
         return { scan: scanScore, device: deviceScore, password: passwordScore };
     }, [scanResult, deviceChecks, pwResult]);
 
-    // Boot sequence takes priority over the data-loading spinner — scan
-    // data loads synchronously within the same tick, so by the time the
-    // boot sequence's flash-wipe fires, scanResult is already populated.
-    // This ordering means the fancy intro is what plays, never a bare spinner.
-    if (!booted) {
-        return (
-            <AnimatePresence>
-                <BootSequence colors={colors} onComplete={handleBootComplete} />
-            </AnimatePresence>
-        );
-    }
-
-    if (!scanResult) {
-        return (
-            <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <motion.div
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 0.9, ease: "linear", repeat: Infinity }}
-                    style={{ width: 32, height: 32, borderRadius: "50%", border: `2px solid ${colors.border}`, borderTopColor: colors.accent }}
-                />
-            </div>
-        );
-    }
-
-    const gradeColor = colors[scanResult.grade.color] ?? colors.accent;
+    const gradeColor = colors[scanResult.grade?.color] ?? colors.accent;
     const negatives = scanResult.factors.filter(f => f.type === "negative");
+    const { daysSinceScan } = scanResult.stats;
 
     const containerVariants = { hidden: {}, show: { transition: { staggerChildren: 0.09, delayChildren: 0.15 } } };
 
@@ -825,7 +537,7 @@ export default function PersonalDashboard() {
         <div style={{ position: "relative", minHeight: "100vh", padding: "88px 32px 60px", overflow: "hidden" }}>
             <div style={{ position: "absolute", inset: 0, zIndex: 0, overflow: "hidden" }}>
                 <GlowOrbs colors={colors} gradeColor={gradeColor} />
-                <RiskParticleField colorHex={gradeColor} />
+                {!reduced && <RiskParticleField colorHex={gradeColor} />}
             </div>
 
             <div style={{ position: "relative", zIndex: 1, maxWidth: 1100, margin: "0 auto" }}>
@@ -854,7 +566,7 @@ export default function PersonalDashboard() {
                         initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }}
                         style={{ fontFamily: "var(--font-body)", fontSize: "0.95rem", color: colors.textSub, maxWidth: 560, margin: "0 auto", lineHeight: 1.6 }}
                     >
-                        Three real signals, live: your scan history, a breach check against real leaked-password data, and your current browser's hardening status.
+                        Three signals: your scan history, a breach check against real leaked-password data, and your current browser's hardening status.
                     </motion.p>
                 </motion.div>
 
@@ -864,7 +576,24 @@ export default function PersonalDashboard() {
                     transition={{ delay: 0.1, type: "spring", stiffness: 200, damping: 22 }}
                     style={{ marginBottom: 20 }}
                 >
-                    <CommandRing score={scanResult.score} grade={scanResult.grade} colors={colors} />
+                    {scanResult.ready ? (
+                        <CommandRing score={scanResult.score} grade={scanResult.grade} colors={colors} />
+                    ) : (
+                        <div style={{ textAlign: "center", maxWidth: 420, margin: "0 auto 24px", padding: 24, background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 18 }}>
+                            <h2 style={{ fontFamily: "var(--font-display)", fontSize: "1.1rem", fontWeight: 700, color: colors.text, margin: "0 0 8px" }}>
+                                Not enough activity yet
+                            </h2>
+                            <p style={{ fontFamily: "var(--font-body)", fontSize: "0.85rem", color: colors.textSub, lineHeight: 1.6, margin: "0 0 16px" }}>
+                                {scanResult.stats.totalScans} of {MIN_SCANS_FOR_SCORE} scans done. Your score appears after {MIN_SCANS_FOR_SCORE}. The password and browser checks below work now.
+                            </p>
+                            <button
+                                onClick={() => onNavigate?.("/scanner")}
+                                style={{ padding: "10px 20px", borderRadius: 8, cursor: "pointer", background: colors.accentSoft, border: `1px solid ${colors.borderHover}`, color: colors.accent, fontFamily: "var(--font-body)", fontSize: "0.85rem", fontWeight: 600 }}
+                            >
+                                Run a scan
+                            </button>
+                        </div>
+                    )}
                     <SignalStrip pillarScores={pillarScores} colors={colors} gradeColor={gradeColor} />
                 </motion.div>
 
@@ -877,15 +606,15 @@ export default function PersonalDashboard() {
                     <PillarCard title="Scan History Health" icon="🛰️" accentColor={colors.accent} colors={colors}>
                         <motion.div variants={containerVariants} initial="hidden" animate="show">
                             <CheckRow colors={colors} label="Total scans logged" pass detail={`${scanResult.stats.totalScans} scans in your local history`} neutral />
-                            <CheckRow colors={colors} label="Clean results" pass detail={`${scanResult.stats.safeFound} scans came back safe`} />
+                            <CheckRow colors={colors} label="Clean results" pass neutral={scanResult.stats.safeFound === 0} detail={scanResult.stats.totalScans === 0 ? "No scans yet" : `${scanResult.stats.safeFound} of ${scanResult.stats.totalScans} scans found no threat`} />
                             {scanResult.stats.criticalFound > 0 && (
                                 <CheckRow colors={colors} label="Critical threats" pass={false} detail={`${scanResult.stats.criticalFound} critical verdict(s) found`} />
                             )}
                             {scanResult.stats.dangerousFound > 0 && (
                                 <CheckRow colors={colors} label="Dangerous threats" pass={false} detail={`${scanResult.stats.dangerousFound} dangerous verdict(s) found`} />
                             )}
-                            <CheckRow colors={colors} label="Recency" pass={scanResult.stats.daysSinceVisit <= 7}
-                                detail={scanResult.stats.daysSinceVisit === 0 ? "Active today" : `Last active ${scanResult.stats.daysSinceVisit} day(s) ago`} />
+                            <CheckRow colors={colors} label="Recency" neutral={daysSinceScan === null} pass={daysSinceScan !== null && daysSinceScan <= 7}
+                                detail={daysSinceScan === null ? "No scans yet" : daysSinceScan === 0 ? "Last scan today" : `Last scan ${daysSinceScan} day${daysSinceScan === 1 ? "" : "s"} ago`} />
                         </motion.div>
                     </PillarCard>
 
@@ -903,7 +632,7 @@ export default function PersonalDashboard() {
                                 onMouseEnter={() => setCursor(CURSOR_STATES.TEXT)}
                                 onMouseLeave={resetCursor}
                                 style={{
-                                    flex: 1, padding: "9px 12px", borderRadius: 8,
+                                    flex: 1, minWidth: 0, padding: "9px 12px", borderRadius: 8,
                                     background: colors.bgSurface, border: `1px solid ${colors.border}`,
                                     color: colors.text, fontFamily: "var(--font-mono)", fontSize: "0.78rem", outline: "none",
                                 }}
@@ -1019,10 +748,3 @@ export default function PersonalDashboard() {
         </div>
     );
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// NOTE: calculateScore()/getLocalData() are still duplicated from
-// SentinelScore.jsx on purpose (drop-in without touching that file). Say
-// the word and I'll extract both into src/utils/scoreEngine.js so the two
-// pages can never drift out of sync.
-// ─────────────────────────────────────────────────────────────────────────────

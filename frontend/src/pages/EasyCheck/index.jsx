@@ -16,6 +16,7 @@
 import { useState, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
+import { useAnalystMode } from "../../hooks/useLocalStorage";
 import { useAnalysis, SCAN_TYPES } from "../../hooks/useAnalysis";
 import {
     normalizeVerdict,
@@ -135,7 +136,8 @@ export default function EasyCheck() {
 
     const [mode, setMode] = useState("text"); // "text" | "image"
     const [text, setText] = useState("");
-    const [showDetails, setShowDetails] = useState(false);
+    const [analyst] = useAnalystMode();
+    const [showDetails, setShowDetails] = useState(analyst);
     const [speaking, setSpeaking] = useState(false);
     const fileInputRef = useRef(null);
 

@@ -1,271 +1,63 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// SENTINEL AI — About (Page)
-// Platform story, mission, technology, and founder credit.
-// ─────────────────────────────────────────────────────────────────────────────
+// About: what Sentinel is for, how it reaches a verdict, its limits and who made it.
 
-import Glyph from "../../components/Common/Glyph";
-import { motion } from "framer-motion";
-import { useTheme } from "../../hooks/useTheme";
-import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
-import { SectionHead } from "../../components/Common/Tooltip";
-import Counter from "../../components/Common/Counter";
+import VerdictHead from "../../components/Evidence/VerdictHead";
+import Steps from "../../components/Lookup/Steps";
+import PageLink from "../../components/Shell/PageLink";
 import { LIVE_TOOLS } from "../Workspace/tools";
+import "../../components/Lookup/lookup.css";
+import "./about.css";
 
-const TECH_STACK = [
-    { category: "Frontend", items: ["React", "Vite", "Framer Motion", "GSAP"] },
-    { category: "Backend", items: ["FastAPI", "Python 3.12", "Uvicorn", "httpx"] },
-    { category: "AI / LLM", items: ["OpenRouter API", "Free open-weight models", "Prompt Engineering"] },
-    { category: "OSINT", items: ["VirusTotal", "WHOIS/RDAP", "Safe Browsing", "ip-api.com"] },
-];
-
+const REPO = "https://github.com/Pranay-Kumar-02/sentinel-ai";
 const PRINCIPLES = [
-    { icon: "💳", title: "Free To Use", desc: "No account and no payment. The source code is on GitHub." },
-    { icon: "🧠", title: "Explainable AI", desc: "Each verdict lists its evidence, its sources and what could not be checked." },
-    { icon: "📍", title: "India-Specific", desc: "Built to understand UPI scams, TRAI fraud, and local threats." },
-    { icon: "🌍", title: "For Everyone", desc: "No setup, no expertise required. Plain English results." },
+    ["Free to use", "No account and no payment. The source code is on GitHub."],
+    ["Explained", "Each verdict lists its evidence, its sources and what could not be checked."],
+    ["Made for India too", "It knows UPI scams, KYC messages and calls that claim to be from TRAI."],
+    ["For everyone", "Nothing to install and no expertise needed. Plain English results."],
 ];
+const HOW = [
+    "Rules look for known scam patterns and point to the exact words.",
+    "Public sources are asked about the links, domains and files.",
+    "An AI model weighs the text, when the server has one set up.",
+    "The verdict shows every finding, its source and the checks that did not run.",
+];
+const LIMITS = [
+    ["It can be wrong", "A safe result means nothing known was found. It is not a promise."],
+    ["Sources can be down", "Public services have limits and outages. The page says so when one did not answer."],
+    ["It never acts for you", "Sentinel does not delete, block, report or run anything."],
+];
+const STACK = [
+    ["In your browser", "React and Vite"],
+    ["On the server", "Python with FastAPI"],
+    ["AI", "Free open-weight models through OpenRouter"],
+    ["Public sources", "VirusTotal, Safe Browsing, URLhaus, RDAP, crt.sh, NVD, CISA KEV, EPSS, OSV.dev, Have I Been Pwned"],
+];
+
+const List = ({ rows }) => <dl className="about-list">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
 
 export default function About({ onNavigate }) {
-    const { colors, gradients } = useTheme();
-    const { setCursor, resetCursor } = useCursor();
-
     return (
-        <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.4 }}
-            style={{
-                padding: "28px var(--pad) 80px",
-                maxWidth: 1120,
-                minHeight: "100vh",
-            }}
-        >
-            {/* Hero */}
-            <motion.div
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                style={{ textAlign: "left", marginBottom: 56 }}
-            >
-                <h1 style={{
-                    fontFamily: "var(--font-display)",
-                    
-                    color: colors.text,
-                    margin: "0 0 14px",
-                }}>
-                    Security checks <span style={{
-                        display: "inline-block",
-                        background: "var(--gradient-accent)",
-                        WebkitBackgroundClip: "text",
-                        WebkitTextFillColor: "transparent",
-                        backgroundClip: "text",
-                        color: "transparent",
-                    }}>for everyone.</span>
-                </h1>
-
-                <p style={{
-                    fontFamily: "var(--font-body)",
-                    fontSize: "1rem",
-                    color: colors.textSub,
-                    maxWidth: 560,
-                    margin: 0,
-                    lineHeight: 1.7,
-                }}>
-                    Sentinel AI checks suspicious messages, links, files, emails and domains, and shows the
-                    evidence behind every result. It is free, and built for individuals, students and small
-                    businesses.
-                </p>
-            </motion.div>
-
-            {/* Stats strip */}
-            <motion.div
-                initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
-                    gap: 24,
-                    padding: "28px",
-                    background: colors.bgCard,
-                    border: `1px solid ${colors.border}`,
-                    borderRadius: 10,
-                    marginBottom: 56,
-                }}
-            >
-                {[
-                    { value: LIVE_TOOLS.length, label: "Workspace Tools" },
-                    { value: 0, prefix: "₹", label: "Cost" },
-                ].map((s) => (
-                    <div key={s.label} style={{ textAlign: "center" }}>
-                        <Counter value={s.value} prefix={s.prefix} fontSize="1.8rem" color={colors.accent} />
-                        <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted, marginTop: 6, }}>
-                            {s.label}
-                        </div>
-                    </div>
-                ))}
-            </motion.div>
-
-            {/* Principles */}
-            <SectionHead label="Philosophy" title="Why Sentinel AI Exists" />
-            <div style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                gap: 16,
-                marginTop: 28,
-                marginBottom: 56,
-            }}>
-                {PRINCIPLES.map((p, i) => (
-                    <motion.div
-                        key={p.title}
-                        initial={{ opacity: 0, y: 20 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ delay: i * 0.08 }}
-                        style={{
-                            background: colors.bgCard,
-                            border: `1px solid ${colors.border}`,
-                            borderRadius: 10,
-                            padding: 20,
-                        }}
-                    >
-                        <div style={{ fontSize: "1.6rem", marginBottom: 10 }}><Glyph e={p.icon} /></div>
-                        <div style={{ fontFamily: "var(--font-display)", fontSize: "0.92rem", fontWeight: 700, color: colors.text, marginBottom: 6 }}>
-                            {p.title}
-                        </div>
-                        <div style={{ fontFamily: "var(--font-body)", fontSize: "0.8rem", color: colors.textSub, lineHeight: 1.6 }}>
-                            {p.desc}
-                        </div>
-                    </motion.div>
-                ))}
+        <>
+            <VerdictHead scale={false} title="Security checks for everyone">
+                <p>Sentinel AI checks suspicious messages, links, files, emails and domains, and shows the evidence behind every result. It is free, and built for individuals, students and small businesses.</p>
+                <div className="look-again">
+                    <PageLink to="/scanner" onNavigate={onNavigate} className="ns-btn">Check something</PageLink>
+                    <PageLink to="/workspace" onNavigate={onNavigate} className="ns-btn" data-quiet="">See all {LIVE_TOOLS.length} tools</PageLink>
+                </div>
+            </VerdictHead>
+            <div className="ns-work">
+                <div className="ns-two">
+                    <section><h2>Why it exists</h2><List rows={PRINCIPLES} /></section>
+                    <Steps title="How it reaches a verdict" items={HOW} />
+                </div>
+                <div className="ns-two">
+                    <section><h2>What it cannot do</h2><List rows={LIMITS} /></section>
+                    <section><h2>What it is made with</h2><List rows={STACK} /></section>
+                </div>
+                <section className="ns-lit about-who">
+                    <div><h2>Pranay Kumar Vonamala</h2><p>Creator and architect. B.Tech CSE, VIT Vellore.</p></div>
+                    <a className="ns-btn" href={REPO} target="_blank" rel="noopener noreferrer">Source code on GitHub</a>
+                </section>
             </div>
-
-            {/* Tech stack */}
-            <SectionHead label="Under The Hood" title="Technology Stack" />
-            <div style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                gap: 16,
-                marginTop: 28,
-                marginBottom: 56,
-            }}>
-                {TECH_STACK.map((cat, i) => (
-                    <motion.div
-                        key={cat.category}
-                        initial={{ opacity: 0, y: 20 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ delay: i * 0.08 }}
-                        style={{
-                            background: colors.bgSurface,
-                            border: `1px solid ${colors.border}`,
-                            borderRadius: 10,
-                            padding: 16,
-                        }}
-                    >
-                        <div style={{
-                            fontFamily: "var(--font-accent)",
-                            fontSize: "0.78rem",
-                            color: colors.accent,
-                            marginBottom: 10,
-                        }}>
-                            {cat.category}
-                        </div>
-                        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                            {cat.items.map((item) => (
-                                <div key={item} style={{
-                                    fontFamily: "var(--font-mono)",
-                                    fontSize: "0.78rem",
-                                    color: colors.textSub,
-                                }}>
-                                    {item}
-                                </div>
-                            ))}
-                        </div>
-                    </motion.div>
-                ))}
-            </div>
-
-            {/* Founder credit */}
-            <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                style={{
-                    textAlign: "center",
-                    padding: "32px",
-                    background: colors.bgCard,
-                    border: `1px solid ${colors.border}`,
-                    borderRadius: 10,
-                }}
-            >
-                <div style={{
-                    width: 56, height: 56, borderRadius: "50%",
-                    background: gradients.primary,
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                    fontSize: "1.4rem", margin: "0 auto 14px",
-                    color: colors.onAccent, fontFamily: "var(--font-accent)", fontWeight: 700,
-                }}>
-                    PV
-                </div>
-                <div style={{ fontFamily: "var(--font-display)", fontSize: "1rem", fontWeight: 700, color: colors.text, marginBottom: 4 }}>
-                    Pranay Kumar Vonamala
-                </div>
-                <div style={{ fontFamily: "var(--font-body)", fontSize: "0.8rem", color: colors.textMuted, marginBottom: 16 }}>
-                    B.Tech CSE — VIT Vellore · Creator & Architect
-                </div>
-                <div style={{ display: "flex", gap: 10, justifyContent: "center" }}>
-                    {["GitHub", "Email"].map((link) => (
-                        <motion.span
-                            key={link}
-                            onMouseEnter={() => setCursor(CURSOR_STATES.INTERACTIVE, link.toUpperCase())}
-                            onMouseLeave={resetCursor}
-                            whileHover={{ scale: 1.05 }}
-                            style={{
-                                padding: "6px 16px",
-                                background: colors.accentSoft,
-                                border: `1px solid ${colors.borderHover}`,
-                                borderRadius: 4,
-                                fontSize: "0.78rem",
-                                color: colors.accent,
-                                fontFamily: "var(--font-body)",
-                                cursor: "pointer",
-                            }}
-                        >
-                            {link}
-                        </motion.span>
-                    ))}
-                </div>
-            </motion.div>
-
-            {/* CTA */}
-            <motion.div
-                initial={{ opacity: 0 }}
-                whileInView={{ opacity: 1 }}
-                viewport={{ once: true }}
-                style={{ textAlign: "center", marginTop: 40 }}
-            >
-                <motion.button
-                    onClick={() => onNavigate?.("/scanner")}
-                    onMouseEnter={() => setCursor(CURSOR_STATES.INTERACTIVE, "ENTER")}
-                    onMouseLeave={resetCursor}
-                    whileHover={{ scale: 1.03, y: -2 }}
-                    whileTap={{ scale: 0.97 }}
-                    style={{
-                        padding: "14px 36px",
-                        background: gradients.primary,
-                        border: "none",
-                        borderRadius: 10,
-                        color: colors.onAccent,
-                        fontFamily: "var(--font-accent)",
-                        fontSize: "0.82rem",
-                        fontWeight: 700,
-                        cursor: "pointer",
-                        boxShadow: `0 8px 32px ${colors.accentGlow}`,
-                    }}
-                >
-                    Start Investigating →
-                </motion.button>
-            </motion.div>
-        </motion.div>
+        </>
     );
 }

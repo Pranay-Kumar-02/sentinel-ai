@@ -1,79 +1,33 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// SENTINEL AI — PriorityBlock
-// Why a CVE got its priority: each reason with its source and date, plus the
-// KEV action, EPSS score and CISA SSVC assessment behind it.
-// ─────────────────────────────────────────────────────────────────────────────
+// Why a flaw got its priority: each reason with its source and date, then the
+// KEV, EPSS and SSVC records behind it. Sits on the lit surface.
 
-import { useTheme } from "../../hooks/useTheme";
 import { pctFloor, tierStyle } from "../../utils/cvePriority";
+import "./cve.css";
 
 export function TierBadge({ tier }) {
-    const { colors } = useTheme();
-    const t = tierStyle(tier);
-    const color = colors[t.color] ?? colors.textMuted;
     return (
-        <span style={{
-            fontFamily: "var(--font-accent)", fontSize: "0.78rem", fontWeight: 700, color,
-            background: colors[t.soft] ?? colors.bgSurface, border: `1px solid ${color}40`,
-            padding: "1px 8px", borderRadius: 4,        }}>
-            {t.label}
+        <span className="tier" data-tier={tier}>
+            <i aria-hidden="true" />{tierStyle(tier).label}
         </span>
     );
 }
 
 export default function PriorityBlock({ priority }) {
-    const { colors } = useTheme();
     if (!priority) return null;
-    const label = { fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted };
-    const value = { fontFamily: "var(--font-body)", fontSize: "0.78rem", color: colors.text };
-
+    const { kev, epss, ssvc } = priority;
     return (
-        <section aria-label="Priority" style={{
-            padding: "12px 14px", background: colors.bgSurface, border: `1px solid ${colors.border}`,
-            borderRadius: 10, marginBottom: 14, display: "flex", flexDirection: "column", gap: 10,
-        }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <TierBadge tier={priority.tier} />
-                <span style={label}>Why this priority</span>
-            </div>
-            <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 4 }}>
-                {priority.reasons.map((r, i) => (
-                    <li key={i} style={value}>
-                        {r.text}
-                        {r.source && (
-                            <span style={{ ...label, marginLeft: 6 }}>
-                                — {r.source}{r.date ? `, ${r.date}` : ""}
-                            </span>
-                        )}
-                    </li>
-                ))}
+        <section aria-label="Priority">
+            <h4>Why it is marked “{tierStyle(priority.tier).label}”</h4>
+            <ul className="flaw-why">
+                {priority.reasons.map((r) => <li key={r.text}>{r.text}{r.source && <span> {r.source}{r.date ? `, ${r.date}` : ""}</span>}</li>)}
             </ul>
-
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
-                {priority.kev && (
-                    <div>
-                        <div style={label}>CISA KEV</div>
-                        <div style={value}>Added {priority.kev.date_added}{priority.kev.due_date ? ` · federal due date ${priority.kev.due_date}` : ""}</div>
-                        {priority.kev.required_action && <div style={{ ...label, marginTop: 2 }}>{priority.kev.required_action}</div>}
-                    </div>
-                )}
-                <div>
-                    <div style={label}>EPSS (30-day exploitation probability)</div>
-                    <div style={value}>
-                        {priority.epss
-                            ? `${pctFloor(priority.epss.score)} · percentile ${pctFloor(priority.epss.percentile)} · ${priority.epss.date}`
-                            : "Not scored by EPSS"}
-                    </div>
-                </div>
-                {priority.ssvc && (
-                    <div>
-                        <div style={label}>CISA SSVC ({priority.ssvc.assessed_at})</div>
-                        <div style={value}>
-                            Exploitation {priority.ssvc.exploitation ?? "—"} · automatable {priority.ssvc.automatable ?? "—"} · impact {priority.ssvc.technical_impact ?? "—"}
-                        </div>
-                    </div>
-                )}
-            </div>
+            <dl className="flaw-facts">
+                {kev && <div><dt>On CISA’s exploited list</dt><dd>Added {kev.date_added}{kev.due_date ? `. US agencies had to fix it by ${kev.due_date}` : ""}</dd></div>}
+                {kev?.ransomware === "Known" && <div><dt>Ransomware</dt><dd>Used in known campaigns</dd></div>}
+                <div><dt>Chance of attack in 30 days (EPSS)</dt><dd>{epss ? `${pctFloor(epss.score)}, higher than ${pctFloor(epss.percentile)} of all flaws. Model of ${epss.date}` : "Not scored"}</dd></div>
+                {ssvc && <div><dt>CISA’s assessment{ssvc.assessed_at ? `, ${ssvc.assessed_at}` : ""}</dt><dd>Exploitation: {ssvc.exploitation ?? "not stated"}. Can be automated: {ssvc.automatable ?? "not stated"}. Impact: {ssvc.technical_impact ?? "not stated"}</dd></div>}
+            </dl>
+            {kev?.required_action && <p className="flaw-do"><b>What CISA requires.</b> {kev.required_action}</p>}
         </section>
     );
 }

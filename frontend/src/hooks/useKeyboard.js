@@ -208,7 +208,6 @@ export function useModifierKeys() {
  * @param {() => void} handlers.goHome
  * @param {() => void} handlers.toggleCopilot
  * @param {() => void} handlers.toggleSidebar
- * @param {() => void} handlers.toggleTheme
  * @param {() => void} handlers.openForensics
  * @param {() => void} handlers.openOSINT
  * @param {() => void} handlers.openHistory
@@ -222,7 +221,6 @@ export function useSentinelShortcuts(handlers = {}) {
         goHome,
         toggleCopilot,
         toggleSidebar,
-        toggleTheme,
         openForensics,
         openOSINT,
         openHistory,
@@ -238,7 +236,6 @@ export function useSentinelShortcuts(handlers = {}) {
     if (goHome) shortcuts["ctrl+shift+h"] = goHome;
     if (toggleCopilot) shortcuts["ctrl+shift+a"] = toggleCopilot;
     if (toggleSidebar) shortcuts["ctrl+b"] = toggleSidebar;
-    if (toggleTheme) shortcuts["ctrl+shift+t"] = toggleTheme;
     if (openForensics) shortcuts["ctrl+shift+f"] = openForensics;
     if (openOSINT) shortcuts["ctrl+shift+o"] = openOSINT;
     if (openHistory) shortcuts["ctrl+h"] = openHistory;
@@ -314,7 +311,6 @@ export const SHORTCUT_LABELS = [
     { shortcut: "Ctrl+Shift+O", label: "OSINT Recon", group: "Navigation" },
     { shortcut: "Ctrl+H", label: "Scan History", group: "Navigation" },
     { shortcut: "Ctrl+Shift+A", label: "Toggle AI Copilot", group: "Interface" },
-    { shortcut: "Ctrl+Shift+T", label: "Cycle Theme", group: "Interface" },
     { shortcut: "Ctrl+Enter", label: "Run New Scan", group: "Actions" },
     { shortcut: "Escape", label: "Close / Cancel", group: "Actions" },
 ];

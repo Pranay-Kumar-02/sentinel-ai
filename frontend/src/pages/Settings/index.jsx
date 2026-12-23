@@ -1,331 +1,77 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// SENTINEL AI — Settings (Page)
-// Platform configuration: theme, preferences, backend status, about info.
-// ─────────────────────────────────────────────────────────────────────────────
+// Settings: how results open, motion, the server, and the data kept in this browser.
 
-import Glyph from "../../components/Common/Glyph";
-import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import { useTheme } from "../../hooks/useTheme";
+import { useCallback, useEffect, useState } from "react";
+import VerdictHead from "../../components/Evidence/VerdictHead";
+import PageLink from "../../components/Shell/PageLink";
+import { useAnalystMode, useReducedMotionPref, useScanHistory } from "../../hooks/useLocalStorage";
 import { useSystemReducedMotion } from "../../hooks/useMotionReduced";
-import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
-import {
-    useParticlesEnabled, useGridVisible, useAnalystMode,
-    useReducedMotionPref, useScanHistory,
-} from "../../hooks/useLocalStorage";
-import ThemeSwitcher from "../../components/TopBar/ThemeSwitcher";
-import { SectionHead } from "../../components/Common/Tooltip";
-import { Badge } from "../../components/Common/Badge";
-import { api, BASE_URL } from "../../utils/api";
+import { BASE_URL, api } from "../../utils/api";
+import "./settings.css";
 
-function ToggleRow({ label, desc, value, onChange, colors, disabled = false }) {
+function Switch({ label, desc, on, onChange, disabled }) {
     return (
-        <div style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 16,
-            padding: "14px 0",
-            borderBottom: `1px solid ${colors.border}`,
-        }}>
-            <div>
-                <div style={{ fontFamily: "var(--font-body)", fontSize: "0.86rem", fontWeight: 600, color: colors.text, marginBottom: 3 }}>
-                    {label}
-                </div>
-                <div style={{ fontFamily: "var(--font-body)", fontSize: "0.78rem", color: colors.textMuted }}>
-                    {desc}
-                </div>
-            </div>
-
-            <motion.button
-                role="switch"
-                aria-checked={Boolean(value)}
-                aria-label={label}
-                disabled={disabled}
-                onClick={() => onChange(!value)}
-                whileTap={{ scale: 0.94 }}
-                style={{
-                    width: 44,
-                    height: 24,
-                    borderRadius: 4,
-                    background: value ? colors.accent : colors.bgSurface,
-                    border: `1px solid ${value ? colors.accent : colors.border}`,
-                    position: "relative",
-                    cursor: disabled ? "not-allowed" : "pointer",
-                    opacity: disabled ? 0.6 : 1,
-                    flexShrink: 0,
-                    transition: "background 0.2s ease",
-                }}
-            >
-                <motion.div
-                    animate={{ x: value ? 21 : 2 }}
-                    transition={{ type: "spring", stiffness: 500, damping: 30 }}
-                    style={{
-                        position: "absolute",
-                        top: 2,
-                        width: 18,
-                        height: 18,
-                        borderRadius: "50%",
-                        background: "#fff",
-                        boxShadow: "0 2px 6px rgba(0,0,0,0.3)",
-                    }}
-                />
-            </motion.button>
-        </div>
+        <label className="set-row">
+            <span><b>{label}</b>{desc}</span>
+            <input type="checkbox" role="switch" checked={Boolean(on)} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+        </label>
     );
 }
 
-export default function Settings() {
-    const { colors, themeId, themes } = useTheme();
-    const { setCursor, resetCursor } = useCursor();
-    const [particlesOn, toggleParticles] = useParticlesEnabled();
-    const [gridOn, toggleGrid] = useGridVisible();
-    const [analystMode, toggleAnalyst] = useAnalystMode();
-    const [reducedMotion, toggleReduced] = useReducedMotionPref();
-    const systemReduced = useSystemReducedMotion();
+export default function Settings({ onNavigate }) {
+    const [analyst, setAnalyst] = useAnalystMode();
+    const [reduced, setReduced] = useReducedMotionPref();
+    const system = useSystemReducedMotion();
     const { history, clearHistory } = useScanHistory();
+    const [server, setServer] = useState("asking");
+    const [sure, setSure] = useState(false);
 
-    const [backendStatus, setBackendStatus] = useState(null);
-    const [checking, setChecking] = useState(false);
-
-    async function checkBackend() {
-        setChecking(true);
-        const alive = await api.isBackendAlive();
-        setBackendStatus(alive);
-        setChecking(false);
-    }
-
-    useEffect(() => { checkBackend(); }, []);
+    const ask = useCallback(() => api.isBackendAlive().then((ok) => setServer(ok ? "online" : "no answer")), []);
+    useEffect(() => { ask(); }, [ask]);
 
     return (
-        <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.4 }}
-            style={{
-                padding: "28px var(--pad) 60px",
-                maxWidth: 1120,
-                minHeight: "100vh",
-            }}
-        >
-            <SectionHead
-                label="Configuration"
-                title="Settings"
-                page
-                sub="Customize your Sentinel AI experience — themes, preferences, and platform status."
-            />
-
-            {/* Theme Section */}
-            <motion.section
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.1 }}
-                style={{
-                    background: colors.bgCard,
-                    border: `1px solid ${colors.border}`,
-                    borderRadius: 10,
-                    padding: 24,
-                    marginTop: 32,
-                }}
-            >
-                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-                    <span style={{ fontSize: "1rem" }}><Glyph e="🎨" /></span>
-                    <span style={{ fontFamily: "var(--font-display)", fontSize: "1rem", fontWeight: 700, color: colors.text }}>
-                        Theme
-                    </span>
-                </div>
-                <p style={{ fontFamily: "var(--font-body)", fontSize: "0.78rem", color: colors.textMuted, margin: "0 0 18px" }}>
-                    Choose from {themes.length} themes. Press <code style={{ background: colors.bgSurface, padding: "1px 6px", borderRadius: 4, fontFamily: "var(--font-mono)" }}>Ctrl+Shift+T</code> to cycle themes anytime.
-                </p>
-                <ThemeSwitcher />
-            </motion.section>
-
-            {/* Preferences Section */}
-            <motion.section
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.15 }}
-                style={{
-                    background: colors.bgCard,
-                    border: `1px solid ${colors.border}`,
-                    borderRadius: 10,
-                    padding: 24,
-                    marginTop: 16,
-                }}
-            >
-                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 18 }}>
-                    <span style={{ fontSize: "1rem" }}><Glyph e="⚙️" /></span>
-                    <span style={{ fontFamily: "var(--font-display)", fontSize: "1rem", fontWeight: 700, color: colors.text }}>
-                        Preferences
-                    </span>
-                </div>
-
-                <ToggleRow
-                    label="Background Effects"
-                    desc="Moving particles and pointer trail. Off by default, so results stay easy to read"
-                    value={particlesOn}
-                    onChange={toggleParticles}
-                    colors={colors}
-                />
-                <ToggleRow
-                    label="Hex Grid"
-                    desc="Animated hexagon pattern behind the page"
-                    value={gridOn}
-                    onChange={toggleGrid}
-                    colors={colors}
-                />
-                <ToggleRow
-                    label="Analyst Mode"
-                    desc="Open the technical details in results automatically, instead of the plain-English view"
-                    value={analystMode}
-                    onChange={toggleAnalyst}
-                    colors={colors}
-                />
-                <ToggleRow
-                    label="Reduce Motion"
-                    desc={systemReduced ? "Already on: your device asks apps to reduce motion" : "Stop background effects and animations"}
-                    value={reducedMotion || systemReduced}
-                    disabled={systemReduced}
-                    onChange={toggleReduced}
-                    colors={colors}
-                />
-            </motion.section>
-
-            {/* Platform Status Section */}
-            <motion.section
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 }}
-                style={{
-                    background: colors.bgCard,
-                    border: `1px solid ${colors.border}`,
-                    borderRadius: 10,
-                    padding: 24,
-                    marginTop: 16,
-                }}
-            >
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <span style={{ fontSize: "1rem" }}><Glyph e="📡" /></span>
-                        <span style={{ fontFamily: "var(--font-display)", fontSize: "1rem", fontWeight: 700, color: colors.text }}>
-                            Platform Status
-                        </span>
-                    </div>
-                    <motion.button
-                        onClick={checkBackend}
-                        onMouseEnter={() => setCursor(CURSOR_STATES.INTERACTIVE, "REFRESH")}
-                        onMouseLeave={resetCursor}
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
-                        style={{
-                            padding: "5px 12px",
-                            background: colors.bgSurface,
-                            border: `1px solid ${colors.border}`,
-                            borderRadius: 6,
-                            cursor: "pointer",
-                            fontSize: "0.78rem",
-                            color: colors.textSub,
-                            fontFamily: "var(--font-mono)",
-                        }}
-                    >
-                        {checking ? "Checking..." : "↻ Refresh"}
-                    </motion.button>
-                </div>
-
-                <div style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 10,
-                    padding: "14px 16px",
-                    background: backendStatus ? colors.greenSoft : colors.redSoft,
-                    border: `1px solid ${backendStatus ? colors.green : colors.red}30`,
-                    borderRadius: 10,
-                }}>
-                    <div style={{ position: "relative" }}>
-                        <div style={{
-                            width: 8, height: 8, borderRadius: "50%",
-                            background: backendStatus ? colors.green : colors.red,
-                        }} />
-                    </div>
+        <>
+            <VerdictHead scale={false} title="Settings">
+                <p>Saved in this browser. Changes apply at once.</p>
+            </VerdictHead>
+            <div className="ns-work">
+                <div className="ns-two">
+                    <section>
+                        <h2>Reading and motion</h2>
+                        <div className="set-rows">
+                            <Switch label="Analyst mode" desc="Results open with their technical details already showing" on={analyst} onChange={setAnalyst} />
+                            <Switch label="Reduce motion" desc={system ? "On, because your device asks for it" : "Nothing slides, fades or draws itself"} on={reduced || system} disabled={system} onChange={setReduced} />
+                        </div>
+                    </section>
                     <div>
-                        <div style={{
-                            fontFamily: "var(--font-body)", fontSize: "0.84rem", fontWeight: 600,
-                            color: backendStatus ? colors.green : colors.red,
-                        }}>
-                            {backendStatus === null ? "Checking connection..." : backendStatus ? "Backend Connected" : "Backend Offline"}
-                        </div>
-                        <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>
-                            {BASE_URL}
-                        </div>
+                        <section>
+                            <h2>Server</h2>
+                            <dl className="ns-facts set-facts">
+                                <div><dt>Status</dt><dd><span role="status">{server[0].toUpperCase() + server.slice(1)}</span></dd></div>
+                                <div><dt>Address</dt><dd>{BASE_URL}</dd></div>
+                            </dl>
+                            <div className="set-actions"><button type="button" className="ns-btn" data-quiet="" disabled={server === "asking"} onClick={() => { setServer("asking"); ask(); }}>Check again</button></div>
+                            <p className="ns-quiet look-hint">After a quiet time the server sleeps. The first answer can take about a minute.</p>
+                        </section>
+                        <section className="set-next">
+                            <h2>Your checks</h2>
+                            <p className="ns-quiet look-hint">{history.length === 0 ? "None are kept in this browser." : `${history.length} ${history.length === 1 ? "is" : "are"} kept in this browser only.`}</p>
+                            {history.length > 0 && (sure ? (
+                                <div className="set-actions" role="group" aria-label="Delete checks">
+                                    <b>Delete {history.length === 1 ? "it" : `all ${history.length}`}? This cannot be undone.</b>
+                                    <button type="button" className="ns-btn" onClick={() => { clearHistory(); setSure(false); }}>Delete</button>
+                                    <button type="button" className="ns-link" onClick={() => setSure(false)}>Keep</button>
+                                </div>
+                            ) : (
+                                <div className="set-actions">
+                                    <PageLink to="/history" onNavigate={onNavigate} className="ns-link">Open Scan History</PageLink>
+                                    <button type="button" className="ns-link" onClick={() => setSure(true)}>Delete all</button>
+                                </div>
+                            ))}
+                        </section>
                     </div>
                 </div>
-            </motion.section>
-
-            {/* Data Section */}
-            <motion.section
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.25 }}
-                style={{
-                    background: colors.bgCard,
-                    border: `1px solid ${colors.border}`,
-                    borderRadius: 10,
-                    padding: 24,
-                    marginTop: 16,
-                }}
-            >
-                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
-                    <span style={{ fontSize: "1rem" }}><Glyph e="🗄️" /></span>
-                    <span style={{ fontFamily: "var(--font-display)", fontSize: "1rem", fontWeight: 700, color: colors.text }}>
-                        Local Data
-                    </span>
-                </div>
-
-                <div style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    padding: "10px 0",
-                }}>
-                    <div>
-                        <div style={{ fontFamily: "var(--font-body)", fontSize: "0.84rem", color: colors.text }}>
-                            Scan History
-                        </div>
-                        <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>
-                            {history.length} saved scans
-                        </div>
-                    </div>
-                    <motion.button
-                        onClick={clearHistory}
-                        whileHover={{ scale: 1.04 }}
-                        whileTap={{ scale: 0.96 }}
-                        style={{
-                            padding: "7px 14px",
-                            background: colors.redSoft,
-                            border: `1px solid ${colors.red}30`,
-                            borderRadius: 8,
-                            cursor: "pointer",
-                            fontSize: "0.75rem",
-                            color: colors.red,
-                            fontFamily: "var(--font-body)",
-                            fontWeight: 500,
-                        }}
-                    >
-                        Clear History
-                    </motion.button>
-                </div>
-            </motion.section>
-
-            {/* Version footer */}
-            <div style={{
-                textAlign: "center",
-                marginTop: 32,
-                fontFamily: "var(--font-mono)",
-                fontSize: "0.78rem",
-                color: colors.textDim,
-            }}>
-                Sentinel AI, built by Pranay Kumar Vonamala
+                <p className="ns-quiet">Sentinel AI, built by Pranay Kumar Vonamala</p>
             </div>
-        </motion.div>
+        </>
     );
 }

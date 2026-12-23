@@ -82,9 +82,9 @@ export function calculateScore(data, now = Date.now()) {
 
     let score = 100;
     const factors = [];
-    const add = (points, label, desc, action) => {
+    const add = (points, label, desc, action, path) => {
         score += points;
-        factors.push({ type: points > 0 ? "positive" : "negative", label, points, desc, action });
+        factors.push({ type: points > 0 ? "positive" : "negative", label, points, desc, action, path });
     };
 
     const recent = history.filter((h) => now - new Date(h.timestamp).getTime() < 28 * DAY);
@@ -96,38 +96,38 @@ export function calculateScore(data, now = Date.now()) {
         add(10, "All recent scans clean", `${recentVerdicts.length} recent scans found no threat`);
     }
     if (hasCVECheck) add(5, "Vulnerability check used", "You searched CVE Pulse in this browser");
-    if (hasTyposquat) add(5, "Look-alike domain check used", "You checked a domain with Typosquat Watchdog");
+    if (hasTyposquat) add(5, "Look-alike domain check used", "You searched for look-alike domains");
     if (hasQRScan) add(5, "QR check used", "You checked a QR code with QR Safe Scanner");
 
     const { criticalFound, dangerousFound, suspiciousFound } = stats;
     if (criticalFound) {
         add(-Math.min(criticalFound * 15, 30), "Critical threats encountered",
             `${plural(criticalFound, "critical result")} in your scan history`,
-            "Review your scan history and avoid the sources of critical threats");
+            "Review your scan history and avoid the sources of critical threats", "/history");
     }
     if (dangerousFound) {
         add(-Math.min(dangerousFound * 10, 20), "Dangerous threats encountered",
             `${plural(dangerousFound, "dangerous result")} in your scan history`,
-            "Avoid the senders and sites behind your dangerous results");
+            "Avoid the senders and sites behind your dangerous results", "/history");
     }
     if (suspiciousFound) {
         add(-Math.min(suspiciousFound * 5, 15), "Suspicious content found",
             `${plural(suspiciousFound, "suspicious result")} in your scan history`,
-            "Check suspicious senders through a contact you already trust");
+            "Check suspicious senders through a contact you already trust", "/history");
     }
 
     if (days !== null && days > 30) {
-        add(-10, "No scans for 30+ days", `Your last scan was ${days} days ago`, "Scan the next message or link you are unsure about");
+        add(-10, "No scans for 30+ days", `Your last scan was ${days} days ago`, "Scan the next message or link you are unsure about", "/scanner");
     } else if (days !== null && days > 7) {
-        add(-5, "No scans this week", `Your last scan was ${days} days ago`, "Scan the next message or link you are unsure about");
+        add(-5, "No scans this week", `Your last scan was ${days} days ago`, "Scan the next message or link you are unsure about", "/scanner");
     }
     if (!hasCVECheck) {
-        add(-5, "No vulnerability check yet", "CVE Pulse has not been used in this browser",
-            "Open Workspace, then CVE Pulse, and search for software you use");
+        add(-5, "No vulnerability check yet", "CVE Pulse has not been used in this browser yet",
+            "Search CVE Pulse for software you use", "/cve");
     }
     if (!hasTyposquat) {
-        add(-5, "No look-alike domain check yet", "Typosquat Watchdog has not been used in this browser",
-            "Open Workspace, then Typosquat Watchdog, and check your domain");
+        add(-5, "No look-alike domain check yet", "Not used in this browser yet",
+            "Look for domains that imitate yours", "/typosquat");
     }
 
     score = Math.max(0, Math.min(100, score));

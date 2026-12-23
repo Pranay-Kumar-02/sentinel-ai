@@ -1,0 +1,183 @@
+/* The frame: black glass with its corners cut out, and a tool page as one folder pulled out and
+   opened. The colours are in colors.css. The home page adds pages/CommandCenter/home.css. */
+
+:root {
+  --ice: #9be7f1; --ice-line: rgba(155, 231, 241, 0.42); --line: rgba(200, 225, 235, 0.09);
+  --grain: url("./assets/grain.png");
+  --edge: 10px; --curve: 22px; --round-lit: 24px;
+}
+:root body { font-size: 14.5px; }
+
+/* As weak as the rules they replace, so a component can still set its own headings. */
+:where(:root) .ns-app :where(h1, h2, h3) { font-stretch: 100%; font-weight: 480; letter-spacing: -0.03em; }
+:where(:root) .ns-app :where([data-home="false"] .ns-work h2) { font-size: 25px; }
+:root .ns-app .ns-lit .ns-btn { background: var(--ns-strong); color: var(--ns-on-strong); }
+
+/* ── The bar: two corners cut into the panel, and a pill ─── */
+
+@media (min-width: 1001px) {
+  :root .ns-app {
+    .ns-main { padding-top: var(--edge); }
+    .ns-bar { justify-content: space-between; gap: 0; padding: 0; background: none; border: 0; pointer-events: none; }
+    .ns-bar > * { pointer-events: auto; }
+    .ns-bar::before { content: ""; position: absolute; inset: 0 0 auto; height: var(--edge); background: var(--bg); }
+    :is(.ns-brand, .ns-bar-end) { position: relative; display: flex; align-items: center; height: 100%; background: var(--bg); }
+    .ns-brand { padding: 0 26px 0 28px; border-bottom-right-radius: var(--curve); }
+    .ns-bar-end { gap: 14px; padding: 0 20px 0 22px; border-bottom-left-radius: var(--curve); }
+    :is(.ns-brand, .ns-bar-end)::before, :is(.ns-brand, .ns-bar-end)::after { content: ""; position: absolute; width: var(--curve); height: var(--curve); pointer-events: none; }
+    .ns-brand::before { top: var(--edge); left: 100%; background: radial-gradient(circle at 100% 100%, transparent calc(var(--curve) - 0.5px), var(--bg) var(--curve)); }
+    .ns-brand::after { top: 100%; left: var(--edge); background: radial-gradient(circle at 100% 100%, transparent calc(var(--curve) - 0.5px), var(--bg) var(--curve)); }
+    .ns-bar-end::before { top: var(--edge); right: 100%; background: radial-gradient(circle at 0 100%, transparent calc(var(--curve) - 0.5px), var(--bg) var(--curve)); }
+    .ns-bar-end::after { top: 100%; right: var(--edge); background: radial-gradient(circle at 0 100%, transparent calc(var(--curve) - 0.5px), var(--bg) var(--curve)); }
+
+    .ns-modes { align-self: auto; gap: 2px; margin-top: calc(var(--edge) + 12px); padding: 5px; background: rgba(7, 9, 10, 0.78); backdrop-filter: blur(18px); border: 1px solid var(--line); border-radius: 99px; }
+    .ns-modes a { height: 36px; padding: 0 16px; border-radius: 99px; color: var(--text); }
+    .ns-modes a:hover { background: rgba(200, 225, 235, 0.1); }
+    .ns-modes a[aria-current] { background: linear-gradient(#253035, #161d20); box-shadow: inset 0 1px 0 rgba(200, 225, 235, 0.2); }
+    .ns-modes a::after { display: none; }
+    .ns-ask { width: 192px; margin: 0; background: none; border-radius: 99px; }
+    .ns-ask kbd { display: none; }
+    .ns-actions { margin: 0; }
+    .ns-pop { top: calc(100% + 14px); }
+  }
+}
+@media (max-width: 1279px) and (min-width: 1001px) {
+  :root .ns-app {
+    .ns-ask { width: 40px; padding: 0 10px; }
+    .ns-ask span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+  }
+}
+
+/* Menus, search and the Copilot are cut from the same sheet. */
+:root :is(.ns-pop, .cop, .palette) { background: linear-gradient(170deg, #151b1e, #0b0e10 70%); border-color: var(--lit-line); border-radius: 22px; box-shadow: inset 0 1px 0 rgba(200, 225, 235, 0.12), 0 40px 90px -30px #000; }
+:root .ns-more { padding: 8px; }
+:root .ns-more > * { border-radius: 14px; }
+:root :is(.ns-more > :hover, .ns-more > [aria-current], .ns-alerts li > button:hover) { background: rgba(200, 225, 235, 0.07); }
+:root .palette input { background: none; border-bottom: 1px solid var(--lit-line); }
+:root .palette input:focus-visible { outline: 0; border-bottom-color: var(--ice); }
+
+/* ── A tool page: one folder, pulled out and opened ──────── */
+
+:root .ns-app[data-home="false"] {
+  --pad: clamp(32px, 4vw, 64px);
+  --deep: #0f1416; --a: rgba(70, 150, 166, 0.2);
+  &[data-mode="recon"] { --deep: #0c1519; --a: rgba(64, 140, 180, 0.2); }
+  &[data-mode="exposure"] { --deep: #12161a; --a: rgba(130, 156, 172, 0.17); }
+  &[data-mode="records"] { --deep: #0b1414; --a: rgba(74, 160, 150, 0.18); }
+
+  .ns-main { display: flex; flex-direction: column; padding: calc(var(--bar) + 36px) var(--edge) calc(var(--strip) + var(--edge)); }
+
+  /* Its tabs: the open tool's tab is part of the folder. */
+  .ns-tools { position: relative; z-index: 1; flex: none; gap: 2px; margin: 0; padding: 0 34px; }
+  .ns-tools a { position: relative; height: 50px; padding: 13px 20px 0; border-radius: 18px 18px 0 0; font-size: 16px; letter-spacing: -0.015em; }
+  .ns-tools a:hover { background: rgba(200, 225, 235, 0.05); }
+  .ns-tools a:focus-visible { outline-offset: -5px; }
+  .ns-tools a[aria-current] { background: linear-gradient(rgba(200, 225, 235, 0.08), transparent), var(--deep); }
+  .ns-tools a[aria-current]::before, .ns-tools a[aria-current]::after { content: ""; position: absolute; bottom: 0; width: 18px; height: 18px; }
+  .ns-tools a[aria-current]::before { right: 100%; background: radial-gradient(circle at 0 0, transparent 17.5px, var(--deep) 18px); }
+  .ns-tools a[aria-current]::after { left: 100%; background: radial-gradient(circle at 100% 0, transparent 17.5px, var(--deep) 18px); }
+
+  .ns-page { position: relative; isolation: isolate; flex: 1; border-radius: 30px; overflow: clip; box-shadow: inset 0 1px 0 rgba(200, 225, 235, 0.13), inset 0 0 0 1px var(--line);
+    background: radial-gradient(900px 640px at 86% 0, var(--a), transparent), linear-gradient(var(--deep), #080a0c 760px); animation: s2-open 0.5s var(--out); }
+  /* Fine grain keeps the long gradients free of bands. */
+  .ns-page::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.45; background: var(--grain) 0 0 / 128px; pointer-events: none; }
+  .ns-page-wait { padding: 72px var(--pad); }
+
+  /* The head: big words, and the object under its lamp. */
+  .s2-head { position: relative; padding: clamp(44px, 6.4vh, 76px) var(--pad) 34px; }
+  .s2-head h1 { max-width: 13em; font-size: clamp(40px, 4.7vw, 84px); font-weight: 420; letter-spacing: -0.052em; line-height: 0.98; }
+  .ns-head-words { max-width: min(860px, 56vw); }
+  .ns-head-words p { max-width: 50ch; margin-top: 20px; color: var(--text-sub); font-size: 17px; text-wrap: pretty; }
+  .s2-object { position: absolute; z-index: -1; top: 0; right: clamp(0px, 2.6vw, 56px); width: clamp(360px, 37vw, 600px); animation: s2-object 0.8s var(--out);
+    background: radial-gradient(44% 8% at 50% 88%, rgba(0, 0, 0, 0.75), transparent), radial-gradient(50% 12% at 50% 88%, rgba(120, 205, 220, 0.13), transparent), radial-gradient(50% 50% at 50% 48%, rgba(120, 205, 220, 0.17), transparent); }
+
+  /* The verdict: a lamp, and a steel bar with three slots. */
+  .s2-head[data-lit]::before { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: 620px; background: radial-gradient(640px 440px at calc(100% - var(--pad) - 120px) 150px, color-mix(in srgb, var(--tone) 17%, transparent), transparent); pointer-events: none; }
+  .s2-lamp { position: absolute; top: clamp(34px, 5vh, 60px); right: calc(var(--pad) + 10px); display: grid; place-items: center; width: clamp(170px, 16vw, 236px); aspect-ratio: 1; border-radius: 50%; animation: s2-object 0.6s var(--out);
+    background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--tone) 24%, #0a0d0f), #07090a 62%) content-box, conic-gradient(from 210deg, #1b2326, #75838a 9%, #2a3438 21%, #10161a 38%, #56636a 52%, #1b2326 66%, #0e1316 82%, #39464b 93%, #1b2326) border-box; padding: 13px;
+    box-shadow: inset 0 0 0 1px rgba(200, 225, 235, 0.16), 0 30px 60px -24px #000, 0 0 90px -20px color-mix(in srgb, var(--tone) 55%, transparent); }
+  .s2-lamp::after { content: ""; position: absolute; inset: 13px; border-radius: 50%; box-shadow: inset 0 6px 18px #000, inset 0 -1px 0 rgba(200, 225, 235, 0.2); }
+  .s2-lamp svg { width: 62%; overflow: visible; }
+  .s2-lamp path { fill: var(--tone); stroke: var(--tone); stroke-width: 1.6; stroke-linejoin: round; filter: drop-shadow(0 0 5px var(--tone)); }
+  .s2-slots { display: grid; grid-template-columns: repeat(3, 1fr); width: min(640px, 56vw); margin-top: 38px; padding: 5px; border-radius: 99px; background: linear-gradient(#030405, #0b0f11); box-shadow: inset 0 2px 5px #000, 0 1px 0 rgba(200, 225, 235, 0.14); gap: 5px; margin-bottom: 26px; }
+  .s2-slots span { position: relative; height: 9px; border-radius: 99px; background: linear-gradient(#1a2225, #12181b); color: var(--text-sub); font-size: 13px; line-height: 64px; text-align: center; }
+  .s2-slots span[data-on="true"] { background: var(--tone); box-shadow: 0 0 22px color-mix(in srgb, var(--tone) 70%, transparent); color: var(--text); font-size: 14.5px; font-weight: 600; }
+
+  .ns-work { padding: 0 var(--pad) 76px; background: none; }
+  .ns-work > * + * { margin-top: 64px; }
+
+  /* A sheet of dark glass for what is typed in and what is found. */
+  .ns-lit { background: linear-gradient(165deg, rgba(26, 34, 37, 0.86), rgba(7, 9, 10, 0.92) 58%); box-shadow: inset 0 0 0 1px var(--lit-line), inset 0 1px 0 rgba(200, 225, 235, 0.14), 0 40px 70px -40px #000; }
+  form.ns-lit:focus-within { box-shadow: inset 0 0 0 1px var(--ice-line), inset 0 1px 0 rgba(200, 225, 235, 0.2), 0 0 70px -30px rgba(110, 215, 232, 0.5), 0 40px 70px -40px #000; }
+
+  /* Live Threats: its map fills the top of the folder. */
+  .intel-now { max-width: min(560px, 40vw); padding-top: clamp(44px, 6.4vh, 76px); }
+  .intel-now h1 { font-size: clamp(40px, 4.4vw, 78px); font-weight: 420; letter-spacing: -0.052em; line-height: 0.98; }
+  .intel-now p { color: var(--text-sub); font-size: 17px; }
+
+  .tool-cards { gap: 10px; }
+  .tool-cards a { border-color: var(--line); border-radius: 24px; background: radial-gradient(72% 46% at 50% -6%, rgba(155, 231, 241, 0.12), transparent), linear-gradient(170deg, rgba(20, 26, 29, 0.72), rgba(6, 8, 9, 0.82)); }
+  .tool-cards a:hover { border-color: var(--ice-line); background: radial-gradient(70% 46% at 50% 34%, rgba(120, 205, 220, 0.22), transparent), linear-gradient(165deg, #17262b, #0b1215 72%); }
+
+  .ns-run li[data-ran="false"]::before { background: repeating-linear-gradient(135deg, var(--text-muted) 0 1.5px, var(--deep) 1.5px 3.5px); }
+}
+@keyframes s2-open { from { opacity: 0; transform: translateY(14px); } }
+@keyframes s2-object { from { opacity: 0; transform: translateY(26px) scale(0.95); } }
+
+@media (min-width: 1001px) {
+  /* What someone types into stands beside the object. What explains it runs along
+     the full width below, as one row. */
+  :root .ns-app[data-home="false"] .s2-head[data-object] + .ns-work:has(:is(.ns-pair, .ns-two, .cve-search) form, > :first-child :is(.about-list, .set-rows, .score-plain, .spot)) {
+    > :nth-child(1 of .ns-pair, .ns-two), > section:first-child .ns-pair {
+      display: block;
+      > :first-child { width: min(860px, 57%); min-height: calc(37vw - 236px); }
+      > :last-child { margin-top: 52px; }
+      > div:last-child:has(> section + section) { display: grid; grid-template-columns: 1fr 1fr; gap: 0 64px; }
+      > div:last-child > section + section { margin-top: 0; }
+      > :last-child :is(.ns-steps, .tool-list, .twin-kinds, .score-plain) { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 36px; margin-top: 18px; }
+      > :last-child :is(.tool-list, .twin-kinds, .score-plain) > * { border: 0; border-top: 1px solid var(--border); padding: 14px 0; }
+      > :last-child .ns-run { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-top: 20px; }
+      > :last-child .ns-run li { grid-template-columns: 1fr; align-content: start; gap: 2px; padding: 28px 20px 0 0; }
+      > :last-child .ns-run li::before { position: absolute; top: 4px; left: 0; }
+      > :last-child .ns-run li:not(:last-child)::after { top: 9px; left: 22px; right: 10px; width: auto; height: 1px; }
+      > :last-child .ns-run li > :last-child { max-width: none; text-align: left; }
+    }
+    /* Learn asks its question right under the message. */
+    > section:first-child .ns-pair { > :first-child { min-height: 0; } > div + div { margin-top: 32px; } }
+    > .cve-search { width: min(860px, 57%); min-height: calc(37vw - 200px); }
+  }
+  :root .ns-app[data-home="false"] {
+    .s2-head[data-object]:last-child { min-height: 37vw; }
+    /* A long box gets shorter on a low window, so its button stays in view. */
+    .scan-form textarea[rows="12"] { height: clamp(150px, calc(100vh - 646px), 420px); }
+    /* A page that starts with a wide list gives the object its own height. */
+    .s2-head[data-object]:has(+ .ns-work):not(:has(+ .ns-work :is(.ns-pair, .ns-two, .cve-search) form, + .ns-work > :first-child :is(.about-list, .set-rows, .score-plain, .spot))) { min-height: 28vw; .s2-object { width: 28vw; right: 4vw; } }
+  }
+}
+
+/* ── Smaller screens ─────────────────────────────────────── */
+
+@media (max-width: 1000px) {
+  :root { --edge: 8px; }
+  :root .ns-app .ns-bar { background: var(--bg); border: 0; }
+  :root .ns-app[data-home="false"] {
+    --pad: 16px;
+    .ns-main { padding-top: calc(var(--bar) + 8px); }
+    .ns-tools { padding: 0 18px; }
+    .ns-page { border-radius: 26px; }
+    .s2-head { padding: 34px var(--pad) 26px; }
+    /* No room beside the headline, so the object and the lamp stand above it. */
+    .s2-head:is([data-object], [data-lit]) { padding-top: 14px; }
+    .s2-object { position: relative; right: auto; width: clamp(168px, 26vw, 240px); }
+    .s2-lamp { position: relative; top: auto; right: auto; width: 96px; margin: 14px 0 24px; }
+    .s2-lamp::after { inset: 7px; }
+    .s2-head[data-lit]::before { background: radial-gradient(420px 320px at 68px 76px, color-mix(in srgb, var(--tone) 17%, transparent), transparent); }
+    .intel-now { max-width: none; padding-top: 34px; }
+    .intel-now h1 { font-size: clamp(36px, 10.4vw, 72px); }
+    .s2-head h1 { font-size: clamp(36px, 10.4vw, 72px); }
+    .ns-head-words { max-width: none; }
+    .ns-work { padding-bottom: 44px; }
+    .s2-slots { width: auto; margin-top: 28px; }
+  }
+}
+@media print { .s2-object, .s2-lamp { display: none; } }

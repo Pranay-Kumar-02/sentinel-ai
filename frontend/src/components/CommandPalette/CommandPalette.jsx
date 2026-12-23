@@ -19,14 +19,15 @@ const TOOLS = [
     ...NAV_FOOTER.map((p) => ({ ...p, group: "More" })),
 ].map((p) => ({ id: p.path, path: p.path, label: p.label, desc: p.desc ?? "", keys: KEYS[p.path], group: p.group, words: `${p.label} ${p.tab ?? ""} ${p.desc ?? ""} ${p.group} ${ALSO[p.path] ?? ""}`.toLowerCase() }));
 const ACTIONS = [
-    { id: "theme", action: "theme", label: "Switch theme", desc: "", keys: "Ctrl Shift T", group: "Actions", words: "switch theme colour color nebula cyber" },
-    { id: "copilot", action: "copilot", label: "Open AI Copilot", desc: "Ask about a threat or a result", keys: "Ctrl Shift A", group: "Actions", words: "open ai copilot chat ask" },
+    { id: "copilot", action: "copilot", label: "Open Copilot", desc: "Ask about a threat or a result", keys: "Ctrl Shift A", group: "Actions", words: "open ai copilot chat ask" },
 ];
+
+const ALL = [...TOOLS, ...ACTIONS];
 
 function results(query) {
     const q = query.trim().toLowerCase();
-    if (!q) return [...TOOLS, ...ACTIONS];
-    const found = [...TOOLS, ...ACTIONS].filter((c) => q.split(/\s+/).every((w) => c.words.includes(w)));
+    if (!q) return ALL;
+    const found = ALL.filter((c) => q.split(/\s+/).every((w) => c.words.includes(w)));
     const seen = detectInput(query);
     const check = { id: "check", check: seen, label: `Check this as ${seen.what}`, desc: `Opens ${seen.tool}`, group: "Check" };
     // A tool's name finds the tool first; anything else is taken as something to check.

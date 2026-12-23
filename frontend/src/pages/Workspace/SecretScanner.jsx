@@ -1,272 +1,169 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// SENTINEL AI — Secret Scanner
-// Find passwords, API keys and private keys in text, files or a public
-// repository. Everything runs in this browser tab (utils/secretScan.js): there
-// is no backend call, and results only ever hold a masked preview.
-// ─────────────────────────────────────────────────────────────────────────────
+// Secret Scanner: passwords, API keys and private keys in text, files or a
+// public repository. Everything runs in this browser tab (utils/secretScan.js):
+// there is no server call, and results only ever hold a masked preview.
 
-import { useRef, useState } from "react";
-import { motion } from "framer-motion";
-import { useTheme } from "../../hooks/useTheme";
-import { useAnalystMode } from "../../hooks/useLocalStorage";
-import { parseRepo } from "../../utils/workflowAudit";
+import { useMemo, useState } from "react";
+import EvidencePair, { FindingList } from "../../components/Evidence/EvidencePair";
+import VerdictHead from "../../components/Evidence/VerdictHead";
+import SourceForm from "../../components/Lookup/SourceForm";
+import Steps from "../../components/Lookup/Steps";
+import Waiting from "../../components/Lookup/Waiting";
+import { useTask } from "../../hooks/useLookup";
+import { copyText } from "../../utils/clipboard";
+import { RULES } from "../../utils/secretRules";
 import { MAX_TEXT, redact, scanText } from "../../utils/secretScan";
 import { MAX_FILES, MAX_REPO_FILES, exampleText, groupFindings, loadRepoFiles, readLocalFiles, summarise } from "../../utils/secretSources";
+import { parseRepo } from "../../utils/workflowAudit";
+import "./tools.css";
 
-const SEVERITY_TONE = { high: "red", medium: "amber", low: "muted" };
-const SHOWN_PLACES = 5;
+const TABS = [{ id: "text", label: "Text" }, { id: "files", label: "Files or a folder" }, { id: "repo", label: "Public repository" }];
 const MAX_PLACES = 200;
+const MAX_SHOWN = 20000;
+const SHARED = [
+    "Revoke or change the secret first. Deleting the file is not enough: copies and Git history keep it.",
+    "Check the account for activity you do not recognise.",
+    "Put the new secret somewhere outside the code, such as an environment variable or a secret manager.",
+];
+const LIMITS = "Sentinel does not test whether a secret still works. Git history and private repositories are not checked. On labelled public code it found about two in three real credentials, so treat a clean result as a good sign, not proof.";
 
-const placeLabel = (f) => (f.file ? `${f.file}, line ${f.line}` : `Line ${f.line}`);
+const asFinding = (g) => ({
+    id: g.key, severity: g.severity, title: g.name, explanation: g.revoke.text, link: g.revoke.url ? { url: g.revoke.url, label: `Open ${new URL(g.revoke.url).hostname}` } : null,
+    recommendation: g.note, count: g.places.length,
+    places: g.places.slice(0, MAX_PLACES).map((f) => ({ key: `${f.file}:${f.start}`, at: f.file ? `${f.file}, line ${f.line}` : `Line ${f.line}`, code: f.preview, note: f.reason })),
+});
+
+/** The pasted text with each secret replaced by its name. The secrets are cut out before anything is drawn. */
+function SafeText({ pieces, long }) {
+    return (
+        <div className="ns-msg" data-code="true" data-long={long} tabIndex={long ? 0 : undefined}>
+            {pieces.map((p, i) => (typeof p === "string" ? p : <mark key={i} data-tone={p.severity} data-ends={p.n}>{p.name} removed<sup>{p.n}</sup></mark>))}
+        </div>
+    );
+}
+
+function cut(text, findings, groups) {
+    const pieces = [];
+    let pos = 0;
+    for (const f of [...findings].sort((a, b) => a.start - b.start)) {
+        pieces.push(text.slice(pos, f.start), { name: f.name, severity: f.severity, n: groups.findIndex((g) => g.places.includes(f)) + 1 });
+        pos = f.end;
+    }
+    pieces.push(text.slice(pos));
+    let left = MAX_SHOWN;
+    return pieces.map((p) => { if (typeof p !== "string") return p; const s = p.slice(0, Math.max(0, left)); left -= p.length; return s; });
+}
+
+function Result({ data }) {
+    const [copied, setCopied] = useState("");
+    const list = useMemo(() => data.groups.map(asFinding), [data]);
+    const urgent = data.findings.some((f) => f.severity !== "low");
+    const notes = [
+        ...(data.skipped > 0 ? [`${data.skipped} ${data.skipped === 1 ? "file was" : "files were"} not checked: images, installed packages, lock files, files over 2 MB, and anything past the limit (${MAX_REPO_FILES} for a repository, ${MAX_FILES} from your computer).`] : []),
+        ...(data.partial ? ["GitHub returned only part of this repository’s file list, so some files were not considered."] : []),
+        LIMITS,
+    ];
+    const copy = async () => setCopied(await copyText(data.safe) ? "Copied. Read it through before you share it." : "Your browser blocked copying. Select the text instead.");
+    return (
+        <div className="ns-work">
+            {data.safe && (
+                <EvidencePair
+                    body={<SafeText pieces={data.pieces} long={data.safe.length > 700} />} label="Your text with the secrets removed" note={data.safe.length > MAX_SHOWN ? "The start of it" : ""} findings={list}
+                    after={<div className="look-again"><button type="button" className="ns-btn" data-quiet="" onClick={copy}>Copy the safe version</button><span role="status" className="ns-quiet">{copied || "Only what was found is removed."}</span></div>}
+                />
+            )}
+            {(urgent || (!data.safe && list.length > 0)) && (
+                <div className={data.safe ? "" : "ns-two"}>
+                    {!data.safe && <section><h2>What was found</h2><FindingList findings={list} /></section>}
+                    {urgent && <Steps title="If any of this was shared or published" items={SHARED} />}
+                </div>
+            )}
+            <section>
+                <h2>How this was checked</h2>
+                <ul className="tool-notes">{notes.map((n) => <li key={n}>{n}</li>)}</ul>
+            </section>
+        </div>
+    );
+}
 
 export default function SecretScanner() {
-    const { colors } = useTheme();
-    const [analyst] = useAnalystMode();
-    const fileRef = useRef(null);
-    const folderRef = useRef(null);
-    const [repo, setRepo] = useState("");
+    const { data, error, loading, startedAt, run, reset } = useTask();
+    const [tab, setTab] = useState("text");
     const [content, setContent] = useState("");
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState(null);
-    const [result, setResult] = useState(null);
-    const [copied, setCopied] = useState("");
+    const [repo, setRepo] = useState("");
 
-    function reject(message) {
-        setResult(null);
-        setError(message);
-    }
-
-    // `load` returns {label, files, skipped, partial}; every source goes through here.
-    async function run(load) {
-        if (loading) return;
-        setLoading(true);
-        setError(null);
-        setResult(null);
-        setCopied("");
-        try {
+    /** `load` returns {label, files, skipped, partial}; every source goes through here. */
+    function scan(load) {
+        window.scrollTo({ top: 0, behavior: "instant" });
+        run(async (signal) => {
             const { label, files, skipped = 0, partial = false, pasted = false } = await load();
-            if (!files.length) throw new Error("There are no text files to check there.");
+            if (!files.length) throw new Error("There are no text files to check there");
             const findings = [];
-            for (let i = 0; i < files.length; i++) {
+            for (let i = 0; i < files.length && !signal.aborted; i++) {
                 findings.push(...scanText(files[i].text, files[i].name));
                 if (i % 20 === 19) await new Promise((r) => setTimeout(r)); // keep the page responsive
             }
-            setResult({ label, findings, checked: files.length, skipped, partial, safe: pasted && findings.length ? redact(files[0].text, findings) : null });
-        } catch (err) {
-            setError(err.message || "The check could not be finished.");
-        } finally {
-            setLoading(false);
-        }
+            const groups = groupFindings(findings);
+            const show = pasted && findings.length > 0;
+            return { label, findings, groups, checked: files.length, skipped, partial, safe: show ? redact(files[0].text, findings) : null, pieces: show ? cut(files[0].text, findings, groups) : null };
+        });
     }
-
-    function checkText(e) {
-        e.preventDefault();
-        if (!content.trim()) return;
-        if (content.length > MAX_TEXT) {
-            reject("That is more than 2 MB of text. Save it as smaller files and choose those instead.");
-            return;
-        }
-        run(async () => ({ label: "Pasted text", files: [{ name: "", text: content }], pasted: true }));
+    function checkText() {
+        if (content.length > MAX_TEXT) reset("That is more than 2 MB of text. Save it as smaller files and choose those instead");
+        else scan(async () => ({ label: "Your text", files: [{ name: "", text: content }], pasted: true }));
     }
-
-    function checkRepo(e) {
-        e.preventDefault();
-        const name = parseRepo(repo);
-        if (!name) {
-            reject("Enter a repository as owner/name or a github.com link.");
-            return;
-        }
-        run(async () => ({ label: name, ...(await loadRepoFiles(name)) }));
+    function checkRepo(value) {
+        const name = parseRepo(value);
+        if (!name) reset("Enter a repository as owner/name or a github.com link");
+        else scan(async () => ({ label: name, ...(await loadRepoFiles(name)) }));
     }
+    const pick = (list) => scan(async () => ({ label: list.length === 1 ? list[0].name : "Your files", ...(await readLocalFiles(list)) }));
 
-    function pickFiles(e) {
-        const files = [...(e.target.files ?? [])];
-        e.target.value = "";
-        if (files.length) run(async () => ({ label: files.length === 1 ? files[0].name : "Your files", ...(await readLocalFiles(files)) }));
+    if (data) {
+        return (
+            <>
+                <VerdictHead scale={false} title={summarise(data.findings).label}>
+                    <p>{data.findings.length > 0 && `${data.findings.length} ${data.findings.length === 1 ? "place" : "places"} in total. `}{data.checked === 1 ? `Checked: ${data.label === "Your text" ? "the text you pasted" : data.label}.` : `Checked: ${data.checked} files, ${data.label}.`}{data.findings.length === 0 && " This does not prove there are none. A password with no label next to it cannot be recognised."}</p>
+                    <div className="look-again"><button type="button" className="ns-btn" data-quiet="" onClick={() => { reset(); setContent(""); }}>Check something else</button></div>
+                </VerdictHead>
+                <Result data={data} />
+            </>
+        );
     }
-
-    async function copySafe() {
-        try {
-            await navigator.clipboard.writeText(result.safe);
-            setCopied("Copied. Read it through before you share it.");
-        } catch {
-            setCopied("Your browser blocked copying. Select the text below instead.");
-        }
+    if (loading) {
+        return (
+            <>
+                <VerdictHead scale={false} title="Looking for secrets" />
+                <div className="ns-work"><Waiting since={startedAt} onCancel={() => reset()} local>Large folders and repositories take a few seconds.</Waiting></div>
+            </>
+        );
     }
-
-    const card = { background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 10, padding: "18px 20px" };
-    const mono = { fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted };
-    const body = { fontFamily: "var(--font-body)", fontSize: "0.85rem", color: colors.text, lineHeight: 1.55 };
-    const tone = (t) => ({ red: colors.red, amber: colors.amber, muted: colors.textMuted }[t]);
-    const h2 = { margin: "0 0 10px", fontFamily: "var(--font-display)", fontSize: "1rem", color: colors.text };
-    const field = {
-        boxSizing: "border-box", background: colors.bgSurface, color: colors.text, border: `1px solid ${colors.border}`,
-        borderRadius: 8, padding: "10px 12px", fontFamily: "var(--font-mono)", fontSize: "0.8rem",
-    };
-    const primary = (off) => ({
-        padding: "9px 18px", borderRadius: 8, border: `1px solid ${colors.accent}`, background: colors.accentSoft,
-        color: colors.accent, fontFamily: "var(--font-body)", fontWeight: 600, cursor: off ? "not-allowed" : "pointer", opacity: off ? 0.6 : 1,
-    });
-    const secondary = {
-        padding: "9px 14px", borderRadius: 8, border: `1px solid ${colors.border}`, background: "transparent",
-        color: colors.text, fontFamily: "var(--font-body)", cursor: "pointer",
-    };
-
-    const meta = result ? summarise(result.findings) : null;
-    const groups = result ? groupFindings(result.findings) : [];
-    const place = (f) => (
-        <li key={`${f.file}:${f.start}`} style={{ marginTop: 3, wordBreak: "break-word" }}>
-            {placeLabel(f)}: <code style={{ color: colors.text }}>{f.preview}</code> {f.reason}
-        </li>
-    );
-
+    const mode = { text: "text", files: "files", repo: "line" }[tab];
     return (
-        <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            style={{ padding: "28px var(--pad) 60px", maxWidth: 1120, minHeight: "100vh" }}
-        >
-            <header style={{ marginBottom: 28, textAlign: "left" }}>
-                <h1 style={{ fontFamily: "var(--font-display)", color: colors.text, margin: "0 0 10px" }}>
-                    Secret Scanner
-                </h1>
-                <p style={{ fontFamily: "var(--font-body)", fontSize: "0.95rem", color: colors.textSub, maxWidth: 600, margin: 0, lineHeight: 1.6 }}>
-                    Find passwords, API keys and private keys before you share a file, publish code or paste a log into an
-                    AI chat, and see how to revoke the ones that already leaked.
-                </p>
-            </header>
-
-            <div style={{ ...card, marginBottom: 20 }}>
-                <form onSubmit={checkText}>
-                    <label htmlFor="ss-text" style={{ ...mono, display: "block", marginBottom: 6 }}>Text, code or a log</label>
-                    <textarea id="ss-text" value={content} onChange={(e) => setContent(e.target.value)} rows={8} spellCheck={false} autoComplete="off"
-                        placeholder="Paste it here" style={{ ...field, width: "100%", resize: "vertical", lineHeight: 1.5 }} />
-                    <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginTop: 10 }}>
-                        <button type="submit" disabled={loading || !content.trim()} style={primary(loading || !content.trim())}>
-                            Check text
-                        </button>
-                        <button type="button" disabled={loading} onClick={() => fileRef.current?.click()} style={secondary}>Choose files</button>
-                        <button type="button" disabled={loading} onClick={() => folderRef.current?.click()} style={secondary}>Choose a folder</button>
-                        <input ref={fileRef} type="file" multiple aria-label="Files to check" onChange={pickFiles} style={{ display: "none" }} />
-                        <input ref={folderRef} type="file" webkitdirectory="" aria-label="Folder to check" onChange={pickFiles} style={{ display: "none" }} />
-                        <button type="button" onClick={() => { setContent(exampleText()); setResult(null); setError(null); }}
-                            style={{ background: "none", border: "none", color: colors.textSub, cursor: "pointer", fontFamily: "var(--font-body)", fontSize: "0.8rem", textDecoration: "underline" }}>
-                            Load an example
-                        </button>
-                    </div>
-                </form>
-
-                <form onSubmit={checkRepo} style={{ marginTop: 18 }}>
-                    <label htmlFor="ss-repo" style={{ ...mono, display: "block", marginBottom: 6 }}>Or a public GitHub repository</label>
-                    <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                        <input id="ss-repo" value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="owner/name"
-                            autoComplete="off" spellCheck={false} style={{ ...field, flex: "1 1 240px", minWidth: 0 }} />
-                        <button type="submit" disabled={loading || !repo.trim()} style={primary(loading || !repo.trim())}>
-                            Check repository
-                        </button>
-                    </div>
-                </form>
-                <p style={{ ...mono, margin: "12px 0 0" }}>
-                    Your text and files are checked inside this browser tab and are never sent to Sentinel or anyone else.
-                    Public repositories are read directly from GitHub, up to {MAX_REPO_FILES} files.
-                </p>
+        <>
+            <VerdictHead scale={false} title="Find leaked keys before someone else does">
+                <p>Check a file, a log or your code for passwords, API keys and private keys before you share it. See how to revoke what already leaked.</p>
+            </VerdictHead>
+            <div className="ns-work">
+                <div className="ns-two">
+                    <SourceForm
+                        key={tab} tabs={TABS} tab={tab} onTab={(t) => { setTab(t); if (error) reset(); }} mode={mode} error={error}
+                        label={{ text: "Text, code or a log", files: "Drop files here, or choose them.", repo: "Repository on GitHub" }[tab]}
+                        value={tab === "repo" ? repo : content} onChange={tab === "repo" ? setRepo : setContent} onSubmit={tab === "repo" ? checkRepo : checkText}
+                        placeholder={tab === "repo" ? "owner/name" : "Paste it here"} button={tab === "repo" ? "Check repository" : "Check text"}
+                        onFiles={tab === "repo" ? undefined : pick} picks={tab === "files" ? [{ label: "Choose files", multiple: true }, { label: "Choose a folder", folder: true }] : []}
+                        sample={tab === "text" ? { label: "Load an example", onClick: () => setContent(exampleText()) } : undefined}
+                        hint={tab === "repo" ? `Read straight from GitHub by your browser, up to ${MAX_REPO_FILES} files.` : "Checked inside this browser tab. Nothing is sent to Sentinel or anyone else."}
+                    />
+                    <section>
+                        <h2>What it knows</h2>
+                        <ul className="tool-list">
+                            <li><b>{RULES.length} kinds of key</b><span>From GitHub, AWS, Google, Slack, Stripe and others, by their exact format</span></li>
+                            <li><b>Private keys and signed tokens</b><span>With a note when a token has already expired</span></li>
+                            <li><b>Passwords in settings, addresses and commands</b><span>Placeholders and examples are left out</span></li>
+                        </ul>
+                    </section>
+                </div>
             </div>
-
-            {loading && <p role="status" style={{ ...mono, textAlign: "center" }}>Checking for secrets…</p>}
-            {error && <p role="alert" style={{ ...body, color: colors.red }}>{error}</p>}
-
-            {result && meta && (
-                <section aria-label="Result" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                    <div role="status" style={{ ...card, borderColor: `${tone(meta.tone)}80` }}>
-                        <div style={{ fontFamily: "var(--font-display)", fontSize: "1.35rem", fontWeight: 600, color: tone(meta.tone) }}>
-                            {meta.label}
-                        </div>
-                        <p style={{ ...body, margin: "6px 0 0", overflowWrap: "anywhere" }}>
-                            {result.checked === 1 ? `${result.label} checked.` : `${result.label}: ${result.checked} files checked.`}
-                            {result.findings.length === 0 && " This does not prove there are none: a password with no label next to it cannot be recognised."}
-                        </p>
-                        {result.skipped > 0 && (
-                            <p style={{ ...mono, color: colors.amber, margin: "8px 0 0" }}>
-                                {result.skipped} file{result.skipped === 1 ? " was" : "s were"} not checked: images, installed packages, lock files, files
-                                over 2 MB, and anything past the limit ({MAX_REPO_FILES} for a repository, {MAX_FILES} from your computer).
-                            </p>
-                        )}
-                        {result.partial && (
-                            <p style={{ ...mono, color: colors.amber, margin: "8px 0 0" }}>GitHub returned only part of this repository&apos;s file list, so some files were not considered.</p>
-                        )}
-                    </div>
-
-                    {result.findings.some((f) => f.severity !== "low") && (
-                        <div style={card}>
-                            <h2 style={h2}>If any of this was shared or published</h2>
-                            <ol style={{ ...body, margin: 0, paddingLeft: 20 }}>
-                                <li>Revoke or change the secret first. Deleting the file is not enough: copies and Git history keep it.</li>
-                                <li>Check the account for activity you do not recognise.</li>
-                                <li>Put the new secret somewhere outside the code, such as an environment variable or a secret manager.</li>
-                            </ol>
-                        </div>
-                    )}
-
-                    {groups.length > 0 && (
-                        <div style={card}>
-                            <h2 style={h2}>What was found, most serious first</h2>
-                            <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
-                                {groups.map((g) => (
-                                    <li key={g.key} style={{ padding: "10px 12px", background: colors.bgSurface, border: `1px solid ${colors.border}`, borderRadius: 8 }}>
-                                        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                                            <span style={{
-                                                fontFamily: "var(--font-accent)", fontSize: "0.78rem", fontWeight: 700,                                                color: tone(SEVERITY_TONE[g.severity]),
-                                                border: `1px solid ${tone(SEVERITY_TONE[g.severity])}55`, borderRadius: 4, padding: "2px 8px",
-                                            }}>{g.severity}</span>
-                                            <span style={{ ...body, fontWeight: 700 }}>{g.name}</span>
-                                            {g.places.length > 1 && <span style={mono}>{g.places.length} places</span>}
-                                        </div>
-                                        <p style={{ ...body, margin: "6px 0 0", fontSize: "0.8rem" }}>
-                                            <strong>Fix:</strong> {g.revoke.text}{" "}
-                                            {g.revoke.url && (
-                                                <a href={g.revoke.url} target="_blank" rel="noopener noreferrer" style={{ color: colors.accent }}>
-                                                    Open {new URL(g.revoke.url).hostname}
-                                                </a>
-                                            )}
-                                        </p>
-                                        <ul style={{ ...mono, listStyle: "none", margin: "8px 0 0", padding: 0 }}>
-                                            {g.places.slice(0, SHOWN_PLACES).map(place)}
-                                        </ul>
-                                        {g.places.length > SHOWN_PLACES && (
-                                            <details style={{ marginTop: 4 }} open={analyst}>
-                                                <summary style={{ ...mono, cursor: "pointer" }}>Show more places</summary>
-                                                <ul style={{ ...mono, listStyle: "none", margin: 0, padding: 0 }}>
-                                                    {g.places.slice(SHOWN_PLACES, MAX_PLACES).map(place)}
-                                                    {g.places.length > MAX_PLACES && <li>and {g.places.length - MAX_PLACES} more</li>}
-                                                </ul>
-                                            </details>
-                                        )}
-                                        {g.note && <div style={{ ...mono, marginTop: 6 }}>Note: {g.note}</div>}
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                    )}
-
-                    {result.safe && (
-                        <div style={card}>
-                            <h2 style={h2}>Your text with the secrets removed</h2>
-                            <pre tabIndex={0} aria-label="Text with secrets removed" style={{ ...field, margin: 0, maxHeight: 260, overflow: "auto", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-                                {result.safe.slice(0, 20000)}
-                            </pre>
-                            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginTop: 10 }}>
-                                <button type="button" onClick={copySafe} style={secondary}>Copy safe version</button>
-                                <span role="status" style={mono}>{copied || "Only what was found above is removed."}</span>
-                            </div>
-                        </div>
-                    )}
-
-                    <p style={{ ...mono, margin: 0 }}>
-                        Sentinel does not test whether a secret still works. Git history and private repositories are not checked.
-                        On labelled public code it found about two in three real credentials, so treat a clean result as a good sign, not proof.
-                    </p>
-                </section>
-            )}
-        </motion.div>
+        </>
     );
 }

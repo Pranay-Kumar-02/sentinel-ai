@@ -28,3 +28,32 @@
   .look-go { padding: 0 20px 20px; }
 }
 @media print { .look-again { display: none; } }
+
+/* The sheet that takes a line, a text or files. */
+.look-source[data-over="true"] { outline: 3px dashed var(--accent); outline-offset: 4px; }
+.look-tabs { display: flex; flex-wrap: wrap; gap: 2px 4px; padding: 10px 24px; border-bottom: 1px solid var(--lit-line); }
+.look-tabs button { min-height: 36px; padding: 0 12px; background: none; border: 0; border-radius: var(--round); color: var(--on-lit-sub); cursor: pointer; }
+.look-tabs button:hover { color: var(--on-lit); }
+.look-tabs button[aria-pressed="true"] { background: var(--on-lit); color: var(--lit); }
+.look-tabs + .ns-cap { border-bottom: 0; padding-bottom: 0; }
+.look-source > :is(textarea, input) { display: block; width: 100%; padding: 26px 36px 22px; background: none; border: 0; color: var(--on-lit); font: 400 15px/1.7 var(--font-mono); resize: vertical; }
+.look-source > input { font: 400 24px/1.4 var(--font-body); }
+.look-tabs + .ns-cap + :is(textarea, input) { padding-top: 12px; }
+.look-source :is(textarea, input)::placeholder { color: var(--on-lit-sub); }
+.look-source :focus-visible { outline-color: var(--on-lit); }
+.look-source > :is(textarea, input):focus-visible { outline: 3px solid var(--on-lit); outline-offset: -3px; }
+.look-drop { min-height: 150px; margin: 0; padding: 30px 36px; font-size: 20px; }
+.look-sample { margin-right: auto; }
+.look-sample, .look-pick { min-height: 42px; }
+.look-ask { margin: 0; padding: 4px 36px 20px; border: 0; }
+.look-ask legend { padding: 0 0 6px; color: var(--on-lit-sub); font-size: 12.5px; }
+.look-ask label { display: flex; align-items: center; gap: 12px; min-height: 36px; cursor: pointer; }
+.look-ask input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--on-lit); }
+@media (max-width: 1000px) {
+  .look-tabs { padding: 8px 10px; }
+  .look-tabs button, .look-ask label { min-height: 42px; }
+  .look-source > :is(textarea, input), .look-drop { padding: 20px; }
+  .look-source > input { font-size: 19px; }
+  .look-ask { padding: 0 20px 16px; }
+  .look-drop { min-height: 100px; font-size: 17px; }
+}

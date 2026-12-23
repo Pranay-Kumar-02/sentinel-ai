@@ -1,392 +1,173 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// SENTINEL AI — Intelligence (Page)
-// Live global threat intelligence — full ThreatMap, LiveFeed, ThreatTicker,
-// and trending campaign analytics. The "Live India Threat Intelligence Feed"
-// module from the project roadmap (Phase 9).
-// ─────────────────────────────────────────────────────────────────────────────
+// Live Threats: malware links just reported to URLhaus, as a map, a timeline
+// and a table of the same reports.
 
-import { useMemo } from "react";
-import { motion } from "framer-motion";
-import { useTheme } from "../../hooks/useTheme";
+import { Fragment, useMemo, useState } from "react";
+import PageLink from "../../components/Shell/PageLink";
+import { usePhone } from "../../hooks/usePhone";
 import { useThreatFeed } from "../../hooks/useThreatFeed";
-import { SectionHead } from "../../components/Common/Tooltip";
-import { Badge } from "../../components/Common/Badge";
-import Counter from "../../components/Common/Counter";
-import ThreatMap from "../../components/ThreatMap/LazyThreatMap";
-import LiveFeed from "../../components/ThreatFeed/LiveFeed";
-import ThreatTicker from "../../components/ThreatFeed/ThreatTicker";
-import { countryFlag, formatCountry } from "../../utils/formatters";
-import { groupBy, sortBy } from "../../utils/helpers";
+import { feedHeadline, feedRows, meaningOf, severityWord } from "../../utils/feedReport";
+import { handOff } from "../../utils/handoff";
+import { countryName, feedView, shortDay } from "../../utils/watch";
+import Arrivals from "./Arrivals";
+import FlatMap from "./FlatMap";
+import "../../components/Lookup/lookup.css";
+import "./intel.css";
 
-// ── Trending campaign card ────────────────────────────────────────────────────
+const LEVELS = ["CRITICAL", "HIGH", "MEDIUM", "LOW"];
 
-function CampaignCard({ type, count, severity, index, colors }) {
-    const severityColors = {
-        CRITICAL: colors.red,
-        HIGH: colors.orange,
-        MEDIUM: colors.amber,
-        LOW: colors.blue,
-    };
-    const color = severityColors[severity] ?? colors.accent;
-
+function Details({ row, onNavigate }) {
+    const [first] = row.list;
+    const facts = [
+        ["Reported", `${row.at ? `${shortDay(row.at)}, ` : ""}${row.time} UTC`],
+        ["Server is in", countryName(row.country)],
+        ["Address", first.ip && first.ip !== row.host ? first.ip : null],
+        ["State when reported", row.state],
+        ["Severity", severityWord(row.severity)],
+        ["Confidence", Number.isFinite(first.confidence) ? `${first.confidence}%` : null],
+        ["Likely technique", first.mitre ? `MITRE ${first.mitre}` : null],
+        ["Sector", first.sector && first.sector !== "Unclassified" ? first.sector : null],
+    ].filter(([, v]) => v);
     return (
-        <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={{ delay: index * 0.06, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-            style={{
-                background: colors.bgCard,
-                border: `1px solid ${colors.border}`,
-                borderRadius: 10,
-                padding: "16px 18px",
-                position: "relative",
-                overflow: "hidden",
-            }}
-        >
-            <div style={{
-                position: "absolute",
-                top: 0, left: 0, bottom: 0,
-                width: 3,
-                background: color,
-            }} />
-
-            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 8 }}>
-                <span style={{
-                    fontFamily: "var(--font-body)",
-                    fontSize: "0.86rem",
-                    fontWeight: 600,
-                    color: colors.text,
-                }}>
-                    {type}
-                </span>
-                <Badge
-                    variant={severity === "CRITICAL" ? "red" : severity === "HIGH" ? "amber" : "blue"}
-                    size="xs"
-                >
-                    {severity}
-                </Badge>
+        <>
+            <h2>{row.type}</h2>
+            <p>{row.host}</p>
+            <dl className="ns-facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+            {meaningOf(row.type) && <p>{meaningOf(row.type)}</p>}
+            <div className="intel-go">
+                <PageLink to="/osint" className="ns-link" onNavigate={(to) => { handOff("/osint", row.host); onNavigate(to); }}>Look up this server</PageLink>
+                {row.list.filter((i) => /^https:\/\/urlhaus\.abuse\.ch\//.test(i.reference ?? "")).slice(0, 5).map((i, n, all) => (
+                    <a key={i.id} className="ns-link" href={i.reference} target="_blank" rel="noopener noreferrer">URLhaus record{all.length > 1 ? ` ${n + 1}` : ""}</a>
+                ))}
             </div>
-
-            <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-                <span style={{
-                    fontFamily: "var(--font-accent)",
-                    fontSize: "1.6rem",
-                    fontWeight: 600,
-                    color,
-                }}>
-                    {count}
-                </span>
-                <span style={{
-                    fontFamily: "var(--font-mono)",
-                    fontSize: "0.78rem",
-                    color: colors.textMuted,
-                }}>
-                    incidents today
-                </span>
-            </div>
-        </motion.div>
+            {row.list.length > 5 && <p>{row.list.length - 5} more records of this server are on URLhaus.</p>}
+        </>
     );
 }
 
-// ── Top targeted sector row ───────────────────────────────────────────────────
+export default function Intelligence({ onNavigate }) {
+    const { feed, error, isPaused, pause, resume } = useThreatFeed({ maxItems: 100, intervalMs: 20_000 });
+    const [type, setType] = useState(null);
+    const [level, setLevel] = useState("");
+    const [place, setPlace] = useState(null);
+    const [open, setOpen] = useState(null);
+    const phone = usePhone();
 
-function SectorBar({ sector, pct, index, colors }) {
-    return (
-        <motion.div
-            initial={{ opacity: 0, x: -12 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: index * 0.06 }}
-            style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}
-        >
-            <span style={{
-                fontFamily: "var(--font-body)",
-                fontSize: "0.78rem",
-                color: colors.textSub,
-                width: 90,
-                flexShrink: 0,
-            }}>
-                {sector}
-            </span>
-            <div style={{ flex: 1, height: 6, background: colors.bgSurface, borderRadius: 4, overflow: "hidden" }}>
-                <motion.div
-                    initial={{ width: 0 }}
-                    whileInView={{ width: `${pct}%` }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 1, ease: [0.34, 1.56, 0.64, 1], delay: index * 0.06 + 0.2 }}
-                    style={{
-                        height: "100%",
-                        background: "var(--gradient-primary)",
-                        borderRadius: 4,
-                    }}
-                />
-            </div>
-            <span style={{
-                fontFamily: "var(--font-mono)",
-                fontSize: "0.78rem",
-                color: colors.accent,
-                width: 36,
-                textAlign: "right",
-                flexShrink: 0,
-            }}>
-                {pct}%
-            </span>
-        </motion.div>
-    );
-}
-
-// ── Main page ──────────────────────────────────────────────────────────────────
-
-export default function Intelligence() {
-    const { colors } = useTheme();
-    const { feed, stats, error } = useThreatFeed({ maxItems: 60, intervalMs: 3000 });
-
-    // Zeros would read as "no threats" when the feed simply failed to load.
-    const noData = Boolean(error) && feed.length === 0;
-
-    // Derive trending campaign types from live feed
-    const campaigns = useMemo(() => {
-        const grouped = groupBy(feed, "type");
-        const list = Object.entries(grouped).map(([type, items]) => {
-            const order = { LOW: 0, MEDIUM: 1, HIGH: 2, CRITICAL: 3 };
-            const maxSeverity = items.reduce(
-                (max, i) => (order[i.severity] > order[max] ? i.severity : max),
-                "LOW"
-            );
-            return { type, count: items.length, severity: maxSeverity };
-        });
-        return sortBy(list, "count", "desc").slice(0, 6);
-    }, [feed]);
-
-    // Derive top targeted sectors
-    const sectors = useMemo(() => {
-        const grouped = groupBy(feed, "sector");
-        const total = feed.length || 1;
-        const list = Object.entries(grouped).map(([sector, items]) => ({
-            sector,
-            pct: Math.round((items.length / total) * 100),
-        }));
-        return sortBy(list, "pct", "desc").slice(0, 5);
-    }, [feed]);
-
-    // Derive top countries
-    const topCountries = useMemo(() => {
-        const grouped = groupBy(feed, "country");
-        const list = Object.entries(grouped).map(([country, items]) => ({
-            country,
-            count: items.length,
-        }));
-        return sortBy(list, "count", "desc").slice(0, 6);
-    }, [feed]);
+    const view = useMemo(() => feedView(feed), [feed]);
+    const rows = useMemo(() => feedRows(feed), [feed]);
+    const shown = rows.filter((r) => (!type || r.type === type) && (!level || r.list.some((i) => i.severity === level)) && (!place || countryName(r.country) === place));
+    const some = feed.length > 0;
+    const off = /not configured/i.test(error ?? "");
+    const head = some ? feedHeadline(feed)
+        : off ? { title: "The live feed is not set up", words: "This server has no URLhaus key, so it has no reports to show. The key is free from auth.abuse.ch and goes in the server’s settings." }
+            : error ? { title: "The feed did not answer", words: `${error.replace(/\.$/, "")}. Sentinel tries again by itself every 20 seconds.` }
+                : { title: "Asking for the latest reports", words: "URLhaus is a public list of links that serve malware." };
+    const card = place ? rows.find((r) => countryName(r.country) === place) : null;
+    const levels = LEVELS.map((s) => [s, feed.filter((i) => i.severity === s).length]).filter(([, n]) => n > 0);
+    const filtered = Boolean(type || level || place);
 
     return (
-        <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.4 }}
-        >
-            {/* Ticker right below topbar */}
-            <div style={{ marginTop: 12 }}>
-                <ThreatTicker height={36} />
-            </div>
+        <>
+            <section className="intel">
+                <FlatMap places={view.places} chosen={place} onChoose={setPlace}>{card}</FlatMap>
+                <div className="intel-now" role="status">
+                    <h1>{head.title}</h1>
+                    <p>{head.words}</p>
+                    {some && error && <p className="intel-stale">The last refresh failed, so these may be out of date. {error}</p>}
+                </div>
+                {card && <aside className="ns-lit intel-card" aria-label={`Newest report in ${place}`}><Details row={card} onNavigate={onNavigate} /></aside>}
+            </section>
 
-            <div style={{
-                padding: "28px var(--pad) 60px",
-                maxWidth: 1400,
-                }}>
-                <SectionHead
-                    label="Live Intelligence"
-                    title="Global Threat Feed"
-                page
-                    sub="Malicious URLs recently reported to URLhaus (abuse.ch), refreshed every five minutes."
-                />
-
-                {/* Top stats */}
-                <div style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
-                    gap: 16,
-                    margin: "32px 0",
-                }}>
-                    {[
-                        { value: stats.total, label: "URLs In Feed", color: colors.accent },
-                        { value: stats.critical, label: "Critical", color: colors.red },
-                        { value: stats.high, label: "High", color: colors.orange },
-                        { value: stats.medium, label: "Medium", color: colors.amber },
-                    ].map((s, i) => (
-                        <motion.div
-                            key={s.label}
-                            initial={{ opacity: 0, scale: 0.92 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ delay: i * 0.08 }}
-                            style={{
-                                background: colors.bgCard,
-                                border: `1px solid ${colors.border}`,
-                                borderRadius: 10,
-                                padding: "16px 18px",
-                                textAlign: "center",
-                            }}
-                        >
-                            {noData ? (
-                                <span style={{
-                                    fontFamily: "var(--font-accent)",
-                                    fontSize: "1.7rem",
-                                    fontWeight: 700,
-                                    lineHeight: 1,
-                                    display: "inline-block",
-                                    color: colors.textMuted,
-                                }}>
-                                    —
-                                </span>
-                            ) : (
-                                <Counter value={s.value} fontSize="1.7rem" color={s.color} />
-                            )}
-                            <div style={{
-                                fontFamily: "var(--font-mono)",
-                                fontSize: "0.78rem",
-                                color: colors.textMuted,
-                                marginTop: 6,
-                            }}>
-                                {s.label}
+            <div className="ns-work intel-work">
+                {some && (
+                    <section>
+                        <div className="ns-title-row">
+                            <h2>When each report arrived</h2>
+                            <span className="ns-quiet">UTC{rows[0]?.at ? `, ${shortDay(rows[0].at)}` : ""}. Times are when URLhaus listed the link.</span>
+                        </div>
+                        <Arrivals items={feed} />
+                    </section>
+                )}
+                {some && (
+                    <section>
+                        <div className="ns-title-row">
+                            <h2>Reports</h2>
+                            <button type="button" className="quiet-button" onClick={isPaused ? resume : pause}>{isPaused ? "Resume updates" : "Pause updates"}</button>
+                        </div>
+                        <div className="ns-filters intel-filters">
+                            <div className="ns-chips" role="group" aria-label="Malware">
+                                <button type="button" aria-pressed={!type} onClick={() => setType(null)}>All {feed.length}</button>
+                                {view.types.map((t) => <button key={t.type} type="button" aria-pressed={type === t.type} onClick={() => setType(type === t.type ? null : t.type)}>{t.type} {t.count}</button>)}
                             </div>
-                        </motion.div>
-                    ))}
-                </div>
-
-                {/* Map + Live feed */}
-                <div
-                    className="intel-page-grid"
-                    style={{
-                        display: "grid",
-                        gridTemplateColumns: "minmax(0, 1.4fr) minmax(0, 1fr)",
-                        gap: 20,
-                        marginBottom: 32,
-                    }}
-                >
-                    <ThreatMap height={460} maxNodes={20} />
-                    <LiveFeed maxHeight={460} maxItems={40} />
-                </div>
-
-                {/* Trending campaigns + sectors */}
-                <div
-                    className="intel-page-grid"
-                    style={{
-                        display: "grid",
-                        gridTemplateColumns: "minmax(0, 1.3fr) minmax(0, 1fr)",
-                        gap: 20,
-                    }}
-                >
-                    {/* Trending campaigns */}
-                    <div>
-                        <h2 style={{
-                            fontFamily: "var(--font-display)",
-                            fontSize: "1rem",
-                            fontWeight: 700,
-                            color: colors.text,
-                            margin: "0 0 14px",
-                        }}>
-                            Trending Attack Types
-                        </h2>
-                        <div style={{
-                            display: "grid",
-                            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-                            gap: 12,
-                        }}>
-                            {campaigns.map((c, i) => (
-                                <CampaignCard key={c.type} {...c} index={i} colors={colors} />
-                            ))}
+                            <label className="ns-select">Severity
+                                <select value={level} onChange={(e) => setLevel(e.target.value)}>
+                                    <option value="">Any</option>
+                                    {levels.map(([s, n]) => <option key={s} value={s}>{severityWord(s)} ({n})</option>)}
+                                </select>
+                            </label>
+                            <label className="ns-select">Country
+                                <select value={place ?? ""} onChange={(e) => setPlace(e.target.value || null)}>
+                                    <option value="">Any</option>
+                                    {view.places.map((p) => <option key={p.name} value={p.name}>{p.name} ({p.count})</option>)}
+                                </select>
+                            </label>
                         </div>
+                        {shown.length === 0 ? (
+                            <p className="ns-quiet" role="status">No report matches these filters. <button type="button" className="ns-link" onClick={() => { setType(null); setLevel(""); setPlace(null); }}>Show all</button></p>
+                        ) : (
+                            <table className="ns-table intel-table">
+                                <thead><tr><th scope="col">Time</th><th scope="col">Malware</th><th scope="col">Server</th><th scope="col" className="ns-wide-only">Links</th><th scope="col" className="ns-wide-only">Country</th><th scope="col" className="ns-wide-only">State</th><th scope="col" className="ns-wide-only">Severity</th></tr></thead>
+                                <tbody>
+                                    {shown.map((r) => (
+                                        <Fragment key={r.key}>
+                                            <tr data-open={open === r.key}>
+                                                <td className="ns-quiet">{r.time}{r.fresh && <b className="intel-new">New</b>}</td>
+                                                <td>{r.type}</td>
+                                                <td>
+                                                    <button type="button" className="ns-link" aria-expanded={open === r.key} onClick={() => setOpen(open === r.key ? null : r.key)}>{r.host}</button>
+                                                    <span className="intel-sub">{[countryName(r.country), r.list.length > 1 && `${r.list.length} links`, r.state !== "Online" && r.state].filter(Boolean).join(", ")}</span>
+                                                </td>
+                                                <td className="ns-wide-only">{r.list.length}</td>
+                                                <td className="ns-wide-only">{countryName(r.country)}</td>
+                                                <td className="ns-wide-only ns-quiet">{r.state}</td>
+                                                <td className="ns-wide-only">{r.severity === "CRITICAL" && <span className="ns-diamond" aria-hidden="true" />}{severityWord(r.severity)}</td>
+                                            </tr>
+                                            {open === r.key && <tr><td colSpan={phone ? 3 : 7}><div className="ns-lit intel-more"><Details row={r} onNavigate={onNavigate} /></div></td></tr>}
+                                        </Fragment>
+                                    ))}
+                                </tbody>
+                            </table>
+                        )}
+                        <p className="ns-faint" role="status">{filtered ? `Showing ${shown.reduce((n, r) => n + r.list.length, 0)} of ${feed.length} links. ` : ""}{isPaused ? "Updates are paused." : "New reports appear by themselves. The server asks URLhaus at most every five minutes."}</p>
+                    </section>
+                )}
+                {some && (
+                    <div className="ns-two">
+                        <section>
+                            <h2>What the reports carry</h2>
+                            <ul className="intel-kinds">
+                                {view.types.map((t) => <li key={t.type}><b>{t.type}</b><span>{t.count}</span><i style={{ width: `${(t.count / view.types[0].count) * 100}%` }} aria-hidden="true" />{meaningOf(t.type) && <p>{meaningOf(t.type)}</p>}</li>)}
+                            </ul>
+                        </section>
+                        <section>
+                            <h2>Where the servers are</h2>
+                            <ul className="intel-kinds">
+                                {view.places.map((p) => <li key={p.name}><b>{p.name}</b><span>{p.count}</span><i style={{ width: `${(p.count / view.places[0].count) * 100}%` }} aria-hidden="true" /></li>)}
+                            </ul>
+                            {view.places.length === 0 && <p className="ns-quiet">No server could be placed on the map.</p>}
+                        </section>
                     </div>
-
-                    {/* Sectors + countries */}
-                    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-                        {/* Top targeted sectors */}
-                        <div style={{
-                            background: colors.bgCard,
-                            border: `1px solid ${colors.border}`,
-                            borderRadius: 10,
-                            padding: 18,
-                        }}>
-                            <h2 style={{
-                                fontFamily: "var(--font-display)",
-                                fontSize: "0.88rem",
-                                fontWeight: 700,
-                                color: colors.text,
-                                margin: "0 0 14px",
-                            }}>
-                                Top Targeted Sectors
-                            </h2>
-                            {sectors.length > 0 ? sectors.map((s, i) => (
-                                <SectorBar key={s.sector} {...s} index={i} colors={colors} />
-                            )) : (
-                                <div style={{ fontSize: "0.75rem", color: noData ? colors.textSub : colors.textDim, fontFamily: "var(--font-mono)" }}>
-                                    {noData ? "No data: feed unavailable" : "Gathering data..."}
-                                </div>
-                            )}
-                        </div>
-
-                        {/* Top origin countries */}
-                        <div style={{
-                            background: colors.bgCard,
-                            border: `1px solid ${colors.border}`,
-                            borderRadius: 10,
-                            padding: 18,
-                        }}>
-                            <h2 style={{
-                                fontFamily: "var(--font-display)",
-                                fontSize: "0.88rem",
-                                fontWeight: 700,
-                                color: colors.text,
-                                margin: "0 0 14px",
-                            }}>
-                                Threat Origin Countries
-                            </h2>
-                            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                                {topCountries.map((c, i) => (
-                                    <motion.div
-                                        key={c.country}
-                                        initial={{ opacity: 0, scale: 0.8 }}
-                                        whileInView={{ opacity: 1, scale: 1 }}
-                                        viewport={{ once: true }}
-                                        transition={{ delay: i * 0.05 }}
-                                        style={{
-                                            display: "flex",
-                                            alignItems: "center",
-                                            gap: 6,
-                                            padding: "6px 12px",
-                                            background: colors.bgSurface,
-                                            border: `1px solid ${colors.border}`,
-                                            borderRadius: 4,
-                                        }}
-                                    >
-                                        <span style={{ fontSize: "0.9rem" }}>{countryFlag(c.country)}</span>
-                                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.text }}>
-                                            {formatCountry(c.country)}
-                                        </span>
-                                        <span style={{
-                                            fontFamily: "var(--font-accent)",
-                                            fontSize: "0.78rem",
-                                            color: colors.accent,
-                                            background: colors.accentSoft,
-                                            padding: "1px 6px",
-                                            borderRadius: 4,
-                                        }}>
-                                            {c.count}
-                                        </span>
-                                    </motion.div>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                )}
+                <section className="intel-read">
+                    <h2>How to read this</h2>
+                    <ul className="look-notes">
+                        <li>A place is where the server stands, found from its address. It does not say who runs it, or who is attacked.</li>
+                        <li>Many of these are hacked home routers and websites, so their owners may be victims too.</li>
+                        <li>Severity comes from two facts: whether the link was online when reported, and whether it is on a block list. Critical means both.</li>
+                        <li>This is a small, recent sample from one source, not a count of all attacks. Do not open the addresses.</li>
+                    </ul>
+                    {!some && <p><PageLink to="/cve" onNavigate={onNavigate} className="ns-link">See the flaws attackers use now</PageLink></p>}
+                </section>
             </div>
-
-            <style>{`
-                @media (max-width: 968px) {
-                    .intel-page-grid { grid-template-columns: minmax(0, 1fr) !important; }
-                }
-            `}</style>
-        </motion.div>
+        </>
     );
 }

@@ -1,392 +1,135 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// SENTINEL AI — QR Safe Scanner (Page)
-// Upload QR code → decode → scan URL → verdict.
-// pyzbar decode (free) + VirusTotal (free tier).
-// ─────────────────────────────────────────────────────────────────────────────
+// QR Safe Scanner: read a code and check its link before anyone opens it.
 
-import Glyph from "../../components/Common/Glyph";
-import { useState, useRef, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { useTheme } from "../../hooks/useTheme";
+import { useState } from "react";
+import CheckRuns from "../../components/Evidence/CheckRuns";
+import VerdictHead from "../../components/Evidence/VerdictHead";
+import Steps from "../../components/Lookup/Steps";
+import Waiting from "../../components/Lookup/Waiting";
+import { SCAN_TYPES } from "../../hooks/useAnalysis";
+import { ask, useTask } from "../../hooks/useLookup";
+import { useHandoff, handOff } from "../../utils/handoff";
+import { describeQr } from "../../utils/qrContent";
 import { markCheckUsed } from "../../utils/scoreEngine";
-import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
-import { BASE_URL } from "../../utils/api";
+import FilePicture from "../ThreatScanner/FilePicture";
+import ScanInput from "../ThreatScanner/ScanInput";
+import "../ThreatScanner/scanner.css";
+import "./tools.css";
 
-const BACKEND = BASE_URL;
-
-const VERDICT_CONFIG = {
-    MALICIOUS: { color: "red", icon: "🚨", label: "MALICIOUS", desc: "This QR code leads to a malicious URL. Do NOT visit it." },
-    SUSPICIOUS: { color: "amber", icon: "⚠️", label: "SUSPICIOUS", desc: "Suspicious patterns detected. Proceed with extreme caution." },
-    CLEAN: { color: "green", icon: "✅", label: "CLEAN", desc: "No threats detected. URL appears safe." },
-    UNSCANNED: { color: "blue", icon: "ℹ️", label: "UNSCANNED", desc: "URL decoded but could not be scanned. Add VirusTotal API key." },
-    UNKNOWN: { color: "textMuted", icon: "❓", label: "UNKNOWN", desc: "Could not determine safety." },
+const HEAD = {
+    MALICIOUS: { verdict: "DANGEROUS", title: "Do not open this link", words: "At least one checker lists it as malicious." },
+    SUSPICIOUS: { verdict: "SUSPICIOUS", title: "Be careful with this link", words: "At least one checker finds it suspicious." },
+    CLEAN: { verdict: "SAFE", title: "No checker flagged this link", words: "New scam pages are often not listed yet, so look at the address before you open it." },
+    UNSCANNED: { verdict: "UNKNOWN", title: "The link was read, not checked", words: "The outside checkers did not run. The address is shown below so that you can judge it." },
+    UNKNOWN: { verdict: "UNKNOWN", title: "This code holds no web link", words: "There is no address to check. Below is what your phone would do with it." },
 };
 
-export default function QRSafeScanner() {
-    const { colors, gradients } = useTheme();
-    const { setCursor, resetCursor } = useCursor();
-
-    const [file, setFile] = useState(null);
-    const [preview, setPreview] = useState(null);
-    const [loading, setLoading] = useState(false);
-    const [result, setResult] = useState(null);
-    const [error, setError] = useState(null);
-    const [dragOver, setDragOver] = useState(false);
-    const fileInputRef = useRef(null);
-
-    function handleFile(f) {
-        if (!f) return;
-        if (!f.type.startsWith("image/")) {
-            setError("Please upload an image file (PNG, JPG, WEBP)");
-            return;
-        }
-        setFile(f);
-        setError(null);
-        setResult(null);
-        const reader = new FileReader();
-        reader.onload = e => setPreview(e.target.result);
-        reader.readAsDataURL(f);
-    }
-
-    function handleDrop(e) {
-        e.preventDefault();
-        setDragOver(false);
-        handleFile(e.dataTransfer.files?.[0]);
-    }
-
-    async function handleScan() {
-        if (!file || loading) return;
-        setLoading(true);
-        setError(null);
-        setResult(null);
-
-        try {
-            const formData = new FormData();
-            formData.append("file", file);
-
-            const res = await fetch(`${BACKEND}/qr/decode`, {
-                method: "POST",
-                body: formData,
-            });
-
-            const data = await res.json();
-
-            if (!res.ok) {
-                throw new Error(data.detail ?? "Scan failed");
-            }
-            if (!data.success) {
-                throw new Error(data.error ?? "No QR code found");
-            }
-
-            setResult(data);
-            markCheckUsed("qr");
-        } catch (err) {
-            setError(err.message ?? "Scan failed. Make sure backend is running and pyzbar is installed.");
-        } finally {
-            setLoading(false);
-        }
-    }
-
-    function reset() {
-        setFile(null);
-        setPreview(null);
-        setResult(null);
-        setError(null);
-    }
-
-    const overallCfg = result ? VERDICT_CONFIG[result.overall_verdict] ?? VERDICT_CONFIG.UNKNOWN : null;
-    const overallColor = overallCfg ? colors[overallCfg.color] ?? colors.accent : colors.accent;
-
+function Engines({ vt }) {
+    const quiet = Math.max(0, vt.total - vt.malicious - vt.suspicious - vt.harmless);
+    const rows = [["red", vt.malicious, "malicious"], ["amber", vt.suspicious, "suspicious"], ["ok", vt.harmless, "harmless"], ["none", quiet, "no opinion"]];
     return (
-        <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            style={{ padding: "28px var(--pad) 60px", maxWidth: 1120, minHeight: "100vh" }}
-        >
-            {/* Header */}
-            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} style={{ marginBottom: 40, textAlign: "left" }}>
-                <h1 style={{ fontFamily: "var(--font-display)", color: colors.text, margin: "0 0 10px" }}>
-                    QR Safe Scanner
-                </h1>
-                <p style={{ fontFamily: "var(--font-body)", fontSize: "0.95rem", color: colors.textSub, maxWidth: 480, margin: 0, lineHeight: 1.6 }}>
-                    Upload any QR code image. We decode it and scan the URL through VirusTotal <strong style={{ color: colors.text }}>before you visit it.</strong>
-                </p>
-            </motion.div>
+        <section>
+            <h2>What {vt.total} VirusTotal engines say</h2>
+            <div className="qr-engines" aria-hidden="true">{rows.filter(([, n]) => n > 0).map(([t, n]) => <i key={t} data-tone={t} style={{ flexGrow: n }} />)}</div>
+            <p className="ns-quiet">{rows.map(([, n, w]) => `${n} ${w}`).join(", ")}</p>
+            {vt.flagged?.length > 0 && <dl className="qr-facts">{vt.flagged.map((f) => <div key={f.engine}><dt>{f.engine}</dt><dd>{f.result || f.category}</dd></div>)}</dl>}
+            {vt.permalink?.startsWith("https://www.virustotal.com/") && <p><a className="ns-link" href={vt.permalink} target="_blank" rel="noopener noreferrer">See the VirusTotal record</a></p>}
+        </section>
+    );
+}
 
-            <div style={{ display: "grid", gridTemplateColumns: result ? "1fr 1fr" : "1fr", gap: 20 }} className="qr-grid">
-                {/* Upload zone */}
-                <div>
-                    <motion.div
-                        onDragOver={e => { e.preventDefault(); setDragOver(true); }}
-                        onDragLeave={() => setDragOver(false)}
-                        onDrop={handleDrop}
-                        onClick={() => !preview && fileInputRef.current?.click()}
-                        animate={{
-                            borderColor: dragOver ? colors.teal : preview ? colors.green : colors.border,
-                            scale: dragOver ? 1.01 : 1,
-                        }}
-                        style={{
-                            minHeight: 300,
-                            display: "flex", flexDirection: "column",
-                            alignItems: "center", justifyContent: "center",
-                            border: "2px dashed", borderRadius: 10,
-                            background: dragOver ? colors.tealSoft : colors.bgSurface,
-                            cursor: preview ? "default" : "pointer",
-                            padding: 24, position: "relative", overflow: "hidden",
-                            transition: "background 0.2s ease",
-                        }}
-                    >
-                        <input
-                            ref={fileInputRef}
-                            type="file"
-                            hidden
-                            accept="image/*"
-                            onChange={e => handleFile(e.target.files?.[0])}
-                        />
+function Item({ item, onNavigate }) {
+    const does = describeQr(item.value);
+    const { vt, gsb } = item;
+    return (
+        <div className="qr-item">
+            <section>
+                <h2>{does.what}</h2>
+                {does.facts.length > 0 && <dl className="qr-facts">{does.facts.map(([k, v], i) => <div key={i}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+                {does.advice && <p className="qr-advice">{does.advice}</p>}
+                {item.is_url && <div className="look-again"><button type="button" className="ns-btn" data-quiet="" onClick={() => { handOff("/scanner", item.value, SCAN_TYPES.URL); onNavigate("/scanner"); }}>Run the full link check</button></div>}
+            </section>
+            {vt?.available && <Engines vt={vt} />}
+            {item.is_url && (
+                <CheckRuns title="What ran" rows={[
+                    { name: "QR code reader", words: "read", ran: true },
+                    { name: "VirusTotal", ran: Boolean(vt?.available), words: vt?.available ? `${vt.malicious + vt.suspicious} of ${vt.total} flagged it` : vt?.reason ?? "did not run" },
+                    { name: "Google Safe Browsing", ran: Boolean(gsb?.available), words: gsb?.available ? (gsb.flagged ? `listed: ${gsb.threats.join(", ").replaceAll("_", " ").toLowerCase()}` : "not listed") : "did not run" },
+                ]} />
+            )}
+        </div>
+    );
+}
 
-                        <AnimatePresence mode="wait">
-                            {preview ? (
-                                <motion.div
-                                    key="preview"
-                                    initial={{ opacity: 0, scale: 0.9 }}
-                                    animate={{ opacity: 1, scale: 1 }}
-                                    style={{ textAlign: "center", width: "100%" }}
-                                >
-                                    <img
-                                        src={preview}
-                                        alt="QR Code"
-                                        style={{
-                                            maxWidth: "100%", maxHeight: 220,
-                                            objectFit: "contain", borderRadius: 10,
-                                            marginBottom: 12,
-                                            border: `2px solid ${colors.border}`,
-                                        }}
-                                    />
-                                    <div style={{ fontFamily: "var(--font-body)", fontSize: "0.82rem", color: colors.textSub, marginBottom: 8 }}>
-                                        {file.name}
-                                    </div>
-                                    <motion.button
-                                        onClick={(e) => { e.stopPropagation(); reset(); }}
-                                        whileHover={{ scale: 1.05 }}
-                                        style={{
-                                            padding: "4px 12px", background: colors.bgCard,
-                                            border: `1px solid ${colors.border}`, borderRadius: 6,
-                                            color: colors.textMuted, fontFamily: "var(--font-mono)",
-                                            fontSize: "0.78rem", cursor: "pointer",
-                                        }}
-                                    >
-                                        <Glyph e="✕" /> Remove
-                                    </motion.button>
-                                </motion.div>
-                            ) : (
-                                <motion.div
-                                    key="empty"
-                                    initial={{ opacity: 0 }}
-                                    animate={{ opacity: 1 }}
-                                    style={{ textAlign: "center" }}
-                                >
-                                    <motion.div
-                                        animate={dragOver ? { y: -8, scale: 1.15 } : { y: [0, -6, 0] }}
-                                        transition={dragOver ? {} : { duration: 2.5, repeat: Infinity }}
-                                        style={{ fontSize: "3rem", marginBottom: 14 }}
-                                    >
-                                        <Glyph e="📱" />
-                                    </motion.div>
-                                    <div style={{ fontFamily: "var(--font-body)", fontSize: "0.92rem", fontWeight: 600, color: colors.text, marginBottom: 6 }}>
-                                        Drop QR code image here
-                                    </div>
-                                    <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted, marginBottom: 14 }}>
-                                        or click to browse — PNG, JPG, WEBP
-                                    </div>
-                                    <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
-                                        {["UPI QR", "Payment QR", "Event ticket", "Suspicious link"].map(t => (
-                                            <span key={t} style={{
-                                                padding: "3px 10px", background: colors.bgCard,
-                                                border: `1px solid ${colors.border}`, borderRadius: 4,
-                                                fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted,
-                                            }}>
-                                                {t}
-                                            </span>
-                                        ))}
-                                    </div>
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
-                    </motion.div>
+function advice(verdict) {
+    if (verdict === "UNKNOWN") return ["Read what the code does above before you scan it with your phone.", "Ask the person or shop it came from if you did not expect it.", "Check that the code is not a sticker placed over another one."];
+    if (verdict === "MALICIOUS" || verdict === "SUSPICIOUS") return ["Do not open the link, and do not scan the code with your phone.", "If the code is a sticker in a public place, tell the owner. Criminals paste their own codes over real ones.", "If you already opened it and typed a password, change that password now.", "If you gave card details, call your bank."];
+    return ["Read the site name from the end: in “bank.example.com”, the owner is “example.com”.", "Be careful with codes on stickers, parking meters and unexpected letters.", "Leave the page if it asks for a password or card right away."];
+}
 
-                    {/* Scan button */}
-                    {preview && (
-                        <motion.button
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            onClick={handleScan}
-                            onMouseEnter={() => setCursor(CURSOR_STATES.INTERACTIVE, "SCAN")}
-                            onMouseLeave={resetCursor}
-                            whileHover={!loading ? { scale: 1.02, y: -1 } : {}}
-                            whileTap={!loading ? { scale: 0.98 } : {}}
-                            disabled={loading}
-                            style={{
-                                width: "100%", marginTop: 12,
-                                padding: "14px",
-                                background: loading ? colors.bgSurface : "var(--gradient-primary)",
-                                border: "none", borderRadius: 10,
-                                color: loading ? colors.textMuted : colors.onAccent,
-                                fontFamily: "var(--font-accent)", fontSize: "0.82rem",
-                                fontWeight: 700,                                cursor: loading ? "not-allowed" : "pointer",
-                                boxShadow: loading ? "none" : `0 8px 24px ${colors.accentGlow}`,
-                                display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
-                                transition: "all 0.2s ease",
-                            }}
-                        >
-                            {loading ? (
-                                <>
-                                    <motion.div
-                                        animate={{ rotate: 360 }}
-                                        transition={{ duration: 0.8, ease: "linear", repeat: Infinity }}
-                                        style={{ width: 16, height: 16, borderRadius: "50%", border: "2px solid rgba(255,255,255,0.3)", borderTopColor: "#fff" }}
-                                    />
-                                    Decoding & Scanning...
-                                </>
-                            ) : "Decode & Scan QR"}
-                        </motion.button>
-                    )}
+export default function QRSafeScanner({ onNavigate }) {
+    const { data, error, loading, startedAt, run, reset } = useTask();
+    const [file, setFile] = useState(null);
 
-                    {error && (
-                        <motion.div
-                            initial={{ opacity: 0, y: -4 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            style={{
-                                marginTop: 10, padding: "10px 14px",
-                                background: colors.redSoft, border: `1px solid ${colors.red}30`,
-                                borderRadius: 8, fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: colors.red,
-                            }}
-                        >
-                            ⚠ {error}
-                        </motion.div>
-                    )}
+    async function check(f) {
+        window.scrollTo({ top: 0, behavior: "instant" });
+        const done = await run(async (signal) => {
+            const body = new FormData();
+            body.append("file", f);
+            const answer = await ask("/qr/decode", { method: "POST", body, signal });
+            if (!answer.success) throw new Error(answer.error ?? "No QR code was found in this picture");
+            return answer;
+        });
+        if (done) markCheckUsed("qr");
+    }
+    useHandoff("/qrscanner", (value) => { if (typeof value !== "string") { setFile(value); check(value); } });
 
-                </div>
-
-                {/* Results */}
-                <AnimatePresence>
-                    {result && (
-                        <motion.div
-                            initial={{ opacity: 0, x: 20 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            exit={{ opacity: 0, x: 20 }}
-                            style={{ display: "flex", flexDirection: "column", gap: 14 }}
-                        >
-                            {/* Overall verdict */}
-                            <div style={{
-                                padding: "20px",
-                                background: colors.bgCard,
-                                border: `1px solid ${overallColor}40`,
-                                borderRadius: 10,
-                                boxShadow: "none",
-                                textAlign: "center",
-                            }}>
-                                <div style={{ fontSize: "2.5rem", marginBottom: 8 }}><Glyph e={overallCfg?.icon} /></div>
-                                <div style={{ fontFamily: "var(--font-accent)", fontSize: "1.3rem", fontWeight: 600, color: overallColor, marginBottom: 6 }}>
-                                    {overallCfg?.label}
-                                </div>
-                                <div style={{ fontFamily: "var(--font-body)", fontSize: "0.8rem", color: colors.textSub, lineHeight: 1.5 }}>
-                                    {overallCfg?.desc}
-                                </div>
+    if (data) {
+        const head = HEAD[data.overall_verdict] ?? HEAD.UNKNOWN;
+        return (
+            <>
+                <VerdictHead verdict={head.verdict} title={head.title}>
+                    <p>{head.words}</p>
+                    <div className="look-again"><button type="button" className="ns-btn" data-quiet="" onClick={() => { reset(); setFile(null); }}>Check another code</button></div>
+                </VerdictHead>
+                <div className="ns-work">
+                    {data.results.map((item, i) => (
+                        <div className="ns-two" key={i}>
+                            <div className="ns-lit">
+                                <div className="ns-cap"><span>What the code holds</span><span>{data.results.length > 1 && `Code ${i + 1} of ${data.results.length}`}</span></div>
+                                {i === 0 && <FilePicture file={file} />}
+                                <p className="qr-value">{item.value}</p>
                             </div>
-
-                            {/* Per-result details */}
-                            {result.results.map((item, i) => {
-                                const cfg = VERDICT_CONFIG[item.verdict] ?? VERDICT_CONFIG.UNKNOWN;
-                                const color = colors[cfg.color] ?? colors.accent;
-                                const soft = colors[cfg.color + "Soft"] ?? colors.accentSoft;
-
-                                return (
-                                    <div key={i} style={{
-                                        background: colors.bgCard, border: `1px solid ${colors.border}`,
-                                        borderRadius: 10, overflow: "hidden",
-                                    }}>
-                                        <div style={{ height: 3, background: color }} />
-                                        <div style={{ padding: "14px 16px" }}>
-                                            {/* Decoded value */}
-                                            <div style={{ marginBottom: 12 }}>
-                                                <div style={{ fontFamily: "var(--font-accent)", fontSize: "0.78rem", color: colors.textMuted, marginBottom: 4 }}>
-                                                    Decoded Content
-                                                </div>
-                                                <div style={{
-                                                    fontFamily: "var(--font-mono)", fontSize: "0.8rem",
-                                                    color: color, wordBreak: "break-all",
-                                                    padding: "8px 10px", background: soft,
-                                                    border: `1px solid ${color}25`, borderRadius: 6,
-                                                }}>
-                                                    {item.value}
-                                                </div>
-                                            </div>
-
-                                            {/* VirusTotal results */}
-                                            {item.vt?.available && (
-                                                <div style={{ marginBottom: 10 }}>
-                                                    <div style={{ fontFamily: "var(--font-accent)", fontSize: "0.78rem", color: colors.textMuted, marginBottom: 6 }}>
-                                                        VirusTotal
-                                                    </div>
-                                                    <div style={{ display: "flex", gap: 10 }}>
-                                                        {[
-                                                            { label: "Malicious", value: item.vt.malicious, color: colors.red },
-                                                            { label: "Suspicious", value: item.vt.suspicious, color: colors.amber },
-                                                            { label: "Clean", value: item.vt.harmless, color: colors.green },
-                                                            { label: "Total", value: item.vt.total, color: colors.textSub },
-                                                        ].map(s => (
-                                                            <div key={s.label} style={{ textAlign: "center", flex: 1 }}>
-                                                                <div style={{ fontFamily: "var(--font-accent)", fontSize: "1rem", fontWeight: 600, color: s.color }}>{s.value}</div>
-                                                                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>{s.label}</div>
-                                                            </div>
-                                                        ))}
-                                                    </div>
-
-                                                    {/* Flagged engines */}
-                                                    {item.vt.flagged?.length > 0 && (
-                                                        <div style={{ marginTop: 10 }}>
-                                                            <div style={{ fontFamily: "var(--font-accent)", fontSize: "0.78rem", color: colors.textMuted, marginBottom: 6 }}>
-                                                                Flagged by
-                                                            </div>
-                                                            <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
-                                                                {item.vt.flagged.map((f, fi) => (
-                                                                    <span key={fi} style={{
-                                                                        fontFamily: "var(--font-mono)", fontSize: "0.78rem",
-                                                                        color: colors.red, background: colors.redSoft,
-                                                                        border: `1px solid ${colors.red}25`,
-                                                                        padding: "2px 7px", borderRadius: 4,
-                                                                    }}>
-                                                                        {f.engine}
-                                                                    </span>
-                                                                ))}
-                                                            </div>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            )}
-
-                                            {/* Not scanned reason */}
-                                            {item.vt && !item.vt.available && (
-                                                <div style={{
-                                                    padding: "8px 12px", background: colors.bgSurface,
-                                                    border: `1px solid ${colors.border}`, borderRadius: 7,
-                                                    fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted,
-                                                }}>
-                                                    ℹ {item.vt.reason ?? "VirusTotal scan unavailable"}
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </motion.div>
-                    )}
-                </AnimatePresence>
+                            <Item item={item} onNavigate={onNavigate} />
+                        </div>
+                    ))}
+                    <Steps items={advice(data.overall_verdict)} />
+                </div>
+            </>
+        );
+    }
+    if (loading) {
+        return (
+            <>
+                <VerdictHead title="Reading the code" />
+                <div className="ns-work"><div className="ns-two"><div className="ns-lit"><div className="ns-cap">{file?.name}</div><FilePicture file={file} /><p className="qr-value">Sent. What it holds appears here.</p></div><Waiting since={startedAt} onCancel={() => reset()}>A link is then checked with outside services.</Waiting></div></div>
+            </>
+        );
+    }
+    return (
+        <>
+            <VerdictHead title="See where a QR code leads before you open it">
+                <p>Add a photo or screenshot of the code. Sentinel reads it and checks the link, so your phone never has to open it.</p>
+            </VerdictHead>
+            <div className="ns-work">
+                <div className="ns-two">
+                    <div>
+                        {error && <div className="look-error" role="alert"><h2>The check did not finish</h2><p>{error}. Your picture is still here.</p></div>}
+                        <ScanInput kinds={[SCAN_TYPES.QR]} scanType={SCAN_TYPES.QR} onScanTypeChange={() => {}} onSubmit={check} text="" onText={() => {}} file={file} onFile={setFile} />
+                    </div>
+                    <Steps title="Codes worth checking" items={["Payment codes on stickers, menus and parking meters.", "Codes in emails or letters you did not expect.", "A code that someone says you must scan to receive money. Scanning is for paying."]} />
+                </div>
+                <p className="ns-faint tool-limits">The picture goes to Sentinel’s server to be read. Web links in it are then sent to VirusTotal and Google Safe Browsing, if this server has keys for them.</p>
             </div>
-
-            <style>{`
-                @media (max-width: 768px) { .qr-grid { grid-template-columns: 1fr !important; } }
-            `}</style>
-        </motion.div>
+        </>
     );
 }

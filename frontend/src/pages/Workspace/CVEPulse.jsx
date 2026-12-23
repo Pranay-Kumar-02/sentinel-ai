@@ -1,692 +1,120 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// SENTINEL AI — CVE Pulse (Page)
-// Vulnerability intelligence from NIST NVD, ranked by exploitation evidence
-// (CISA KEV, FIRST EPSS, CISA SSVC) rather than CVSS alone. Free, no API key.
-// ─────────────────────────────────────────────────────────────────────────────
+// CVE Pulse: vulnerabilities in the order attackers make urgent, not in score
+// order. NVD records, ranked with CISA KEV, FIRST EPSS and CISA SSVC.
 
-import Glyph from "../../components/Common/Glyph";
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { useTheme } from "../../hooks/useTheme";
+import { useState } from "react";
+import FlawList from "../../components/CVE/FlawList";
+import PrioritizePanel from "../../components/CVE/PrioritizePanel";
+import UrgencyPlot from "../../components/CVE/UrgencyPlot";
+import VerdictHead from "../../components/Evidence/VerdictHead";
+import LookupForm from "../../components/Lookup/LookupForm";
+import Waiting from "../../components/Lookup/Waiting";
+import { useLookup } from "../../hooks/useLookup";
+import { useRecentCves } from "../../hooks/useRecentCves";
+import { feedsLine } from "../../utils/cvePriority";
 import { useHandoff } from "../../utils/handoff";
 import { markCheckUsed } from "../../utils/scoreEngine";
-import { useCursor, CURSOR_STATES } from "../../context/CursorContext";
-import { BASE_URL } from "../../utils/api";
-import { feedsLine } from "../../utils/cvePriority";
-import PriorityBlock, { TierBadge } from "../../components/CVE/PriorityBlock";
-import PrioritizePanel from "../../components/CVE/PrioritizePanel";
+import { showFlaw } from "../../utils/showFlaw";
+import { exploited } from "../../utils/watch";
 
-const BACKEND = BASE_URL;
+const POPULAR = ["Chrome", "Windows", "Apache", "WordPress", "OpenSSL", "Android", "iOS", "Linux kernel", "nginx", "PHP"];
+const DAYS = [[0, "All years"], [7, "7 days"], [30, "30 days"], [90, "90 days"]];
+const LEVELS = [["", "Any score"], ["CRITICAL", "Critical"], ["HIGH", "High"], ["MEDIUM", "Medium"], ["LOW", "Low"]];
 
-const SEVERITY_CONFIG = {
-    CRITICAL: { color: "red", bg: "redSoft", icon: "💀", order: 0 },
-    HIGH: { color: "orange", bg: "orangeSoft", icon: "🔴", order: 1 },
-    MEDIUM: { color: "amber", bg: "amberSoft", icon: "🟡", order: 2 },
-    LOW: { color: "blue", bg: "blueSoft", icon: "🔵", order: 3 },
-    NONE: { color: "textMuted", bg: "bgSurface", icon: "⚪", order: 4 },
-};
+const sources = (feeds) => feedsLine(feeds)?.replace(" · ", " and ");
 
-const POPULAR_SEARCHES = [
-    "Chrome", "Windows", "Apache", "WordPress", "OpenSSL",
-    "Android", "iOS", "Linux kernel", "nginx", "PHP",
-];
+/** The one flaw asked for by number, or the only result. NVD also returns near matches. */
+const exactOf = (d) => d.cves.find((c) => c.id === d.keyword.toUpperCase()) ?? (d.cves.length === 1 ? d.cves[0] : null);
 
-const DAY_FILTERS = [
-    { label: "Last 7 days", value: 7 },
-    { label: "Last 30 days", value: 30 },
-    { label: "Last 90 days", value: 90 },
-    { label: "All time", value: 0 },
-];
+function searchHead(d) {
+    if (d.cves.length === 0) return { title: "Nothing matches", words: `NVD has no flaw for “${d.keyword}” with these filters. Try all years and any score, or a shorter name.` };
+    const act = d.tiers?.act ?? 0;
+    const one = exactOf(d);
+    if (one) return { title: one.priority?.kev?.name ?? one.id, words: exploited([one]).length ? "Attackers are using this one. Patch it first." : "No source here reports attacks with this one." };
+    return {
+        title: act ? `${act} ${act === 1 ? "needs" : "need"} action now` : "None is known to be exploited",
+        words: `${d.total.toLocaleString("en-US")} ${d.total === 1 ? "flaw matches" : "flaws match"} “${d.keyword}” in NVD. The ${d.showing} most urgent are listed.`,
+    };
+}
 
-const SEVERITY_FILTERS = [
-    { label: "All", value: null },
-    { label: "Critical", value: "CRITICAL" },
-    { label: "High", value: "HIGH" },
-    { label: "Medium", value: "MEDIUM" },
-    { label: "Low", value: "LOW" },
-];
-
-// ── CVE Card ──────────────────────────────────────────────────────────────────
-function CVECard({ cve, index, colors }) {
-    const [expanded, setExpanded] = useState(false);
-    const cfg = SEVERITY_CONFIG[cve.severity] ?? SEVERITY_CONFIG.NONE;
-    const color = colors[cfg.color] ?? colors.accent;
-    const soft = colors[cfg.bg] ?? colors.accentSoft;
-
-    const published = cve.published
-        ? new Date(cve.published).toLocaleDateString("en-IN", { year: "numeric", month: "short", day: "numeric" })
-        : "Unknown";
-
+function Filters({ days, level, onChange }) {
     return (
-        <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.04, type: "spring", stiffness: 260, damping: 22 }}
-            onClick={() => setExpanded(e => !e)}
-            role="button"
-            tabIndex={0}
-            aria-expanded={expanded}
-            aria-label={`${cve.id}: ${expanded ? "hide" : "show"} details`}
-            onKeyDown={(e) => {
-                // Only the card itself, not links or buttons inside it.
-                if (e.target !== e.currentTarget) return;
-                if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setExpanded(v => !v); }
-            }}
-            style={{
-                background: colors.bgCard,
-                border: `1px solid ${expanded ? color + "40" : colors.border}`,
-                borderRadius: 10,
-                overflow: "hidden",
-                cursor: "pointer",
-                transition: "border-color 0.2s ease",
-                boxShadow: "none",
-            }}
-        >
-            {/* Severity bar */}
-            <div style={{ height: 3, background: color, opacity: 0.8 }} />
-
-            <div style={{ padding: "14px 18px" }}>
-                <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
-                    {/* CVSS Score */}
-                    <div style={{
-                        width: 52,
-                        height: 52,
-                        borderRadius: 10,
-                        background: soft,
-                        border: `1px solid ${color}30`,
-                        display: "flex",
-                        flexDirection: "column",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        flexShrink: 0,
-                    }}>
-                        <span style={{
-                            fontFamily: "var(--font-accent)", fontSize: "1rem",
-                            fontWeight: 600, color, lineHeight: 1,
-                        }}>
-                            {cve.score > 0 ? cve.score.toFixed(1) : "N/A"}
-                        </span>
-                        <span style={{
-                            fontFamily: "var(--font-mono)", fontSize: "0.78rem",
-                            color: colors.textMuted,                        }}>
-                            {cve.cvss?.version ? `CVSS ${cve.cvss.version}` : "CVSS"}
-                        </span>
-                    </div>
-
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 5, flexWrap: "wrap" }}>
-                            {/* CVE ID */}
-                            <span style={{
-                                fontFamily: "var(--font-mono)", fontSize: "0.82rem",
-                                fontWeight: 700, color: colors.text,
-                            }}>
-                                {cve.id}
-                            </span>
-
-                            {cve.priority && <TierBadge tier={cve.priority.tier} />}
-
-                            {/* Severity badge */}
-                            <span style={{
-                                fontFamily: "var(--font-accent)", fontSize: "0.78rem",
-                                fontWeight: 700, color,
-                                background: soft, border: `1px solid ${color}30`,
-                                padding: "1px 8px", borderRadius: 4,
-                            }}>
-                                <Glyph e={cfg.icon} /> {cve.severity}
-                            </span>
-
-                            {/* Status */}
-                            {cve.status && (
-                                <span style={{
-                                    fontFamily: "var(--font-mono)", fontSize: "0.78rem",
-                                    color: colors.textMuted, background: colors.bgSurface,
-                                    border: `1px solid ${colors.border}`,
-                                    padding: "1px 8px", borderRadius: 4,
-                                }}>
-                                    {cve.status}
-                                </span>
-                            )}
-
-                            <span style={{
-                                marginLeft: "auto",
-                                fontFamily: "var(--font-mono)", fontSize: "0.78rem",
-                                color: colors.textMuted, flexShrink: 0,
-                            }}>
-                                {published}
-                            </span>
-                        </div>
-
-                        {/* Description */}
-                        <p style={{
-                            fontFamily: "var(--font-body)", fontSize: "0.8rem",
-                            color: colors.textSub, lineHeight: 1.5, margin: 0,
-                            display: "-webkit-box",
-                            WebkitLineClamp: expanded ? "none" : 2,
-                            WebkitBoxOrient: "vertical",
-                            overflow: "hidden",
-                        }}>
-                            {cve.description}
-                        </p>
-                    </div>
-
-                    <motion.div
-                        animate={{ rotate: expanded ? 180 : 0 }}
-                        transition={{ duration: 0.2 }}
-                        style={{ color: colors.textMuted, fontSize: "0.75rem", flexShrink: 0, marginTop: 4 }}
-                    >
-                        ▼
-                    </motion.div>
-                </div>
-
-                {/* Expanded */}
-                <AnimatePresence>
-                    {expanded && (
-                        <motion.div
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: "auto", opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={{ duration: 0.28 }}
-                            style={{ overflow: "hidden" }}
-                        >
-                            <div style={{ paddingTop: 14, marginTop: 14, borderTop: `1px solid ${colors.border}` }}>
-                                <PriorityBlock priority={cve.priority} />
-                                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12, marginBottom: 14 }}>
-                                    {/* CVSS Details */}
-                                    {cve.cvss?.attack_vector && (
-                                        <div style={{ padding: "10px 12px", background: colors.bgSurface, border: `1px solid ${colors.border}`, borderRadius: 8 }}>
-                                            <div style={{ fontFamily: "var(--font-accent)", fontSize: "0.78rem", color: colors.textMuted, marginBottom: 8 }}>
-                                                CVSS v{cve.cvss.version} Details
-                                            </div>
-                                            {[
-                                                { label: "Attack Vector", value: cve.cvss.attack_vector },
-                                                { label: "Complexity", value: cve.cvss.attack_complexity },
-                                                { label: "Privileges", value: cve.cvss.privileges },
-                                                { label: "User Interaction", value: cve.cvss.user_interaction },
-                                            ].filter(r => r.value).map(({ label, value }) => (
-                                                <div key={label} style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-                                                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>{label}</span>
-                                                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.text, fontWeight: 600 }}>{value}</span>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    )}
-
-                                    {/* Impact */}
-                                    {(cve.cvss?.confidentiality || cve.cvss?.integrity || cve.cvss?.availability) && (
-                                        <div style={{ padding: "10px 12px", background: colors.bgSurface, border: `1px solid ${colors.border}`, borderRadius: 8 }}>
-                                            <div style={{ fontFamily: "var(--font-accent)", fontSize: "0.78rem", color: colors.textMuted, marginBottom: 8 }}>
-                                                Impact
-                                            </div>
-                                            {[
-                                                { label: "Confidentiality", value: cve.cvss.confidentiality },
-                                                { label: "Integrity", value: cve.cvss.integrity },
-                                                { label: "Availability", value: cve.cvss.availability },
-                                            ].filter(r => r.value).map(({ label, value }) => (
-                                                <div key={label} style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-                                                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>{label}</span>
-                                                    <span style={{
-                                                        fontFamily: "var(--font-mono)", fontSize: "0.78rem", fontWeight: 600,
-                                                        color: value === "HIGH" || value === "COMPLETE" ? colors.red : value === "LOW" || value === "PARTIAL" ? colors.amber : colors.green,
-                                                    }}>
-                                                        {value}
-                                                    </span>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    )}
-                                </div>
-
-                                {/* CWEs */}
-                                {cve.cwes?.length > 0 && (
-                                    <div style={{ marginBottom: 12 }}>
-                                        <span style={{ fontFamily: "var(--font-accent)", fontSize: "0.78rem", color: colors.textMuted, marginRight: 8 }}>
-                                            Weakness
-                                        </span>
-                                        {cve.cwes.map(cwe => (
-                                            <span key={cwe} style={{
-                                                fontFamily: "var(--font-mono)", fontSize: "0.78rem",
-                                                color: colors.purple, background: colors.purpleSoft,
-                                                border: `1px solid ${colors.purple}25`,
-                                                padding: "2px 8px", borderRadius: 4, marginRight: 6,
-                                            }}>
-                                                {cwe}
-                                            </span>
-                                        ))}
-                                    </div>
-                                )}
-
-                                {/* Affected software */}
-                                {cve.affected_software?.length > 0 && (
-                                    <div style={{ marginBottom: 12 }}>
-                                        <div style={{ fontFamily: "var(--font-accent)", fontSize: "0.78rem", color: colors.textMuted, marginBottom: 6 }}>
-                                            Affected Software
-                                        </div>
-                                        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                                            {cve.affected_software.slice(0, 6).map((sw, i) => (
-                                                <span key={i} style={{
-                                                    fontFamily: "var(--font-mono)", fontSize: "0.78rem",
-                                                    color: colors.text, background: colors.bgSurface,
-                                                    border: `1px solid ${colors.border}`,
-                                                    padding: "2px 8px", borderRadius: 4,
-                                                }}>
-                                                    {sw.vendor}/{sw.product} {sw.version !== "*" ? sw.version : ""}
-                                                </span>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-
-                                {/* References */}
-                                {cve.references?.length > 0 && (
-                                    <div style={{ marginBottom: 10 }}>
-                                        <div style={{ fontFamily: "var(--font-accent)", fontSize: "0.78rem", color: colors.textMuted, marginBottom: 6 }}>
-                                            References
-                                        </div>
-                                        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                                            {cve.references.slice(0, 3).map((ref, i) => (
-                                                <a
-                                                    key={i}
-                                                    href={ref.url}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    onClick={e => e.stopPropagation()}
-                                                    style={{
-                                                        fontFamily: "var(--font-mono)", fontSize: "0.78rem",
-                                                        color: colors.accent, textDecoration: "none",
-                                                        overflow: "hidden", textOverflow: "ellipsis",
-                                                        whiteSpace: "nowrap", display: "block",
-                                                    }}
-                                                >
-                                                    ↗ {ref.url}
-                                                </a>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-
-                                {/* NVD link */}
-                                <a
-                                    href={cve.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={e => e.stopPropagation()}
-                                    style={{
-                                        display: "inline-flex", alignItems: "center", gap: 5,
-                                        padding: "6px 12px",
-                                        background: colors.accentSoft, border: `1px solid ${colors.borderHover}`,
-                                        borderRadius: 7, textDecoration: "none",
-                                        fontFamily: "var(--font-mono)", fontSize: "0.78rem",
-                                        color: colors.accent, fontWeight: 600,
-                                    }}
-                                >
-                                    View on NIST NVD ↗
-                                </a>
-                            </div>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
-            </div>
-        </motion.div>
+        <div className="ns-filters">
+            <div className="ns-chips" role="group" aria-label="Published in the last">{DAYS.map(([v, name]) => <button key={v} type="button" aria-pressed={days === v} onClick={() => onChange(v, level)}>{name}</button>)}</div>
+            <div className="ns-chips" role="group" aria-label="CVSS level">{LEVELS.map(([v, name]) => <button key={name} type="button" aria-pressed={level === v} onClick={() => onChange(days, v)}>{name}</button>)}</div>
+        </div>
     );
 }
 
-// ── Main Page ─────────────────────────────────────────────────────────────────
 export default function CVEPulse() {
-    const { colors } = useTheme();
-    const { setCursor, resetCursor } = useCursor();
+    const [word, setWord] = useState("");
+    const [days, setDays] = useState(0);
+    const [level, setLevel] = useState("");
+    const { data, error, loading, startedAt, run, reset } = useLookup();
+    const recent = useRecentCves();
 
-    const [keyword, setKeyword] = useState("");
-    const [loading, setLoading] = useState(false);
-    const [result, setResult] = useState(null);
-    const [error, setError] = useState(null);
-    const [recentCVEs, setRecentCVEs] = useState(null);
-    const [dayFilter, setDayFilter] = useState(0);
-    const [sevFilter, setSevFilter] = useState(null);
-    const [loadingRecent, setLoadingRecent] = useState(true);
-    const [recentError, setRecentError] = useState(null);
-
-    // Load recent critical CVEs on mount
-    useEffect(() => {
-        const controller = new AbortController();
-        fetch(`${BACKEND}/cve/recent?days=7`, { signal: controller.signal })
-            .then(async (res) => {
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok) throw new Error(data.detail ?? `HTTP ${res.status}`);
-                setRecentCVEs(data);
-            })
-            .catch((err) => {
-                if (err.name !== "AbortError") setRecentError(err.message || "Could not load recent CVEs");
-            })
-            .finally(() => {
-                if (!controller.signal.aborted) setLoadingRecent(false);
-            });
-        return () => controller.abort();
-    }, []);
-
-    useHandoff("/cve", (value) => {
-        setKeyword(value);
-        handleSearch(value);
-    });
-
-    async function handleSearch(kw) {
-        const q = (kw ?? keyword).trim();
-        if (!q || loading) return;
-
-        setLoading(true);
-        setError(null);
-        setResult(null);
-
-        try {
-            const params = new URLSearchParams({
-                keyword: q,
-                days: dayFilter,
-                limit: 20,
-            });
-            if (sevFilter) params.append("severity", sevFilter);
-
-            const res = await fetch(`${BACKEND}/cve/search?${params}`);
-            if (!res.ok) {
-                const err = await res.json();
-                throw new Error(err.detail ?? "Search failed");
-            }
-            const data = await res.json();
-            setResult(data);
-            markCheckUsed("cve");
-        } catch (err) {
-            setError(err.message ?? "Failed. Make sure backend is running.");
-        } finally {
-            setLoading(false);
-        }
-    }
-
-    function handleKeyDown(e) {
-        if (e.key === "Enter") handleSearch();
-    }
+    const search = (q, d = days, l = level) => {
+        setWord(q);
+        const params = new URLSearchParams({ keyword: q, days: d, limit: 20 });
+        if (l) params.set("severity", l);
+        run(`/cve/search?${params}`).then((ok) => ok && markCheckUsed("cve"));
+    };
+    useHandoff("/cve", (value) => search(value, 0, ""));
+    const change = (d, l) => {
+        setDays(d);
+        setLevel(l);
+        if (data && word.trim()) search(data.keyword, d, l); // the results on screen follow the filters
+    };
+    const exact = data ? exactOf(data) : null;
+    const list = data?.cves.filter((c) => c !== exact) ?? (loading ? [] : recent.cves);
+    const head = loading ? { title: "Searching the database", words: "Reading NVD, then checking each flaw against the attack records." }
+        : data ? searchHead(data)
+            : { title: "Fix what attackers use first", words: "A high score says how bad a flaw could be. It does not say anyone is using it. This page puts flaws with evidence of attacks on top." };
 
     return (
-        <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            style={{ padding: "28px var(--pad) 60px", maxWidth: 1120, minHeight: "100vh" }}
-        >
-            {/* Header */}
-            <motion.div
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                style={{ marginBottom: 36, textAlign: "left" }}
-            >
-                <h1 style={{
-                    fontFamily: "var(--font-display)", 
-                    color: colors.text, margin: "0 0 10px",
-                }}>
-                    CVE Pulse
-                </h1>
-                <p style={{
-                    fontFamily: "var(--font-body)", fontSize: "0.95rem",
-                    color: colors.textSub, maxWidth: 500, margin: 0, lineHeight: 1.6,
-                }}>
-                    CVEs from the <strong style={{ color: colors.text }}>NIST National Vulnerability Database</strong>, ranked by evidence of real-world exploitation: CISA's Known Exploited Vulnerabilities, FIRST EPSS and CISA SSVC, then CVSS. Free, no account.
-                </p>
-            </motion.div>
-
-            {/* Search */}
-            <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.1 }}
-                style={{ marginBottom: 28 }}
-            >
-                <div style={{ display: "flex", gap: 10, marginBottom: 12 }}>
-                    <div style={{ flex: 1, position: "relative" }}>
-                        <span style={{
-                            position: "absolute", left: 16, top: "50%",
-                            transform: "translateY(-50%)", fontSize: "1rem", pointerEvents: "none",
-                        }}><Glyph e="🔍" /></span>
-                        <input
-                            type="text"
-                            value={keyword}
-                            onChange={e => { setKeyword(e.target.value); setError(null); }}
-                            onKeyDown={handleKeyDown}
-                            placeholder="Search CVEs (e.g. chrome, wordpress, apache, openssl)..."
-                            style={{
-                                width: "100%", padding: "14px 14px 14px 46px",
-                                background: colors.bgInput, color: colors.text,
-                                border: `1px solid ${colors.border}`, borderRadius: 10,
-                                fontFamily: "var(--font-mono)", fontSize: "0.9rem",
-                                outline: "none", transition: "border-color 0.2s ease",
-                            }}
-                            onFocus={e => { e.target.style.borderColor = colors.borderHover; e.target.style.boxShadow = `0 0 0 3px ${colors.accentSoft}`; }}
-                            onBlur={e => { e.target.style.borderColor = colors.border; e.target.style.boxShadow = "none"; }}
-                        />
-                    </div>
-                    <motion.button
-                        onClick={() => handleSearch()}
-                        onMouseEnter={() => setCursor(CURSOR_STATES.INTERACTIVE, "SEARCH")}
-                        onMouseLeave={resetCursor}
-                        whileHover={keyword.trim() && !loading ? { scale: 1.03, y: -1 } : {}}
-                        whileTap={keyword.trim() && !loading ? { scale: 0.97 } : {}}
-                        disabled={!keyword.trim() || loading}
-                        style={{
-                            padding: "0 24px",
-                            background: keyword.trim() && !loading ? "var(--gradient-primary)" : colors.bgSurface,
-                            border: "none", borderRadius: 10,
-                            color: keyword.trim() && !loading ? colors.onAccent : colors.textMuted,
-                            fontFamily: "var(--font-accent)", fontSize: "0.78rem", fontWeight: 700,
-                                                       cursor: keyword.trim() && !loading ? "pointer" : "not-allowed",
-                            boxShadow: keyword.trim() && !loading ? `0 8px 24px ${colors.accentGlow}` : "none",
-                            whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: 8,
-                            transition: "all 0.2s ease",
-                        }}
-                    >
-                        {loading ? (
-                            <motion.div
-                                animate={{ rotate: 360 }}
-                                transition={{ duration: 0.8, ease: "linear", repeat: Infinity }}
-                                style={{ width: 16, height: 16, borderRadius: "50%", border: "2px solid rgba(255,255,255,0.3)", borderTopColor: "#fff" }}
-                            />
-                        ) : "Search"}
-                    </motion.button>
-                </div>
-
-                {/* Filters */}
-                <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-                    {/* Day filter */}
-                    <div style={{ display: "flex", gap: 4 }}>
-                        {DAY_FILTERS.map(f => (
-                            <button
-                                key={f.value}
-                                onClick={() => setDayFilter(f.value)}
-                                style={{
-                                    padding: "4px 10px", borderRadius: 6,
-                                    background: dayFilter === f.value ? colors.accentSoft : "transparent",
-                                    border: `1px solid ${dayFilter === f.value ? colors.borderHover : colors.border}`,
-                                    color: dayFilter === f.value ? colors.accent : colors.textMuted,
-                                    fontFamily: "var(--font-mono)", fontSize: "0.78rem",
-                                    cursor: "pointer", transition: "all 0.15s ease",
-                                }}
-                            >
-                                {f.label}
-                            </button>
-                        ))}
-                    </div>
-
-                    <div style={{ width: 1, height: 20, background: colors.border }} />
-
-                    {/* Severity filter */}
-                    <div style={{ display: "flex", gap: 4 }}>
-                        {SEVERITY_FILTERS.map(f => {
-                            const cfg = f.value ? SEVERITY_CONFIG[f.value] : null;
-                            const c = cfg ? colors[cfg.color] : colors.accent;
-                            const isActive = sevFilter === f.value;
-                            return (
-                                <button
-                                    key={f.label}
-                                    onClick={() => setSevFilter(f.value)}
-                                    style={{
-                                        padding: "4px 10px", borderRadius: 6,
-                                        background: isActive ? (cfg ? colors[cfg.bg] : colors.accentSoft) : "transparent",
-                                        border: `1px solid ${isActive ? c + "50" : colors.border}`,
-                                        color: isActive ? c : colors.textMuted,
-                                        fontFamily: "var(--font-mono)", fontSize: "0.78rem",
-                                        cursor: "pointer", transition: "all 0.15s ease",
-                                    }}
-                                >
-                                    {f.label}
-                                </button>
-                            );
-                        })}
-                    </div>
-                </div>
-
-                {error && (
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        style={{
-                            marginTop: 10, padding: "8px 14px",
-                            background: colors.redSoft, border: `1px solid ${colors.red}30`,
-                            borderRadius: 8, fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: colors.red,
-                        }}
-                    >
-                        ⚠ {error}
-                    </motion.div>
-                )}
-
-                {/* Popular searches */}
-                {!result && (
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
-                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>
-                            Popular:
-                        </span>
-                        {POPULAR_SEARCHES.map(s => (
-                            <button
-                                key={s}
-                                onClick={() => { setKeyword(s); handleSearch(s); }}
-                                style={{
-                                    padding: "3px 10px", background: colors.bgSurface,
-                                    border: `1px solid ${colors.border}`, borderRadius: 4,
-                                    fontSize: "0.78rem", color: colors.textSub,
-                                    fontFamily: "var(--font-mono)", cursor: "pointer",
-                                    transition: "all 0.15s ease",
-                                }}
-                                onMouseEnter={e => { e.target.style.borderColor = colors.borderHover; e.target.style.color = colors.accent; }}
-                                onMouseLeave={e => { e.target.style.borderColor = colors.border; e.target.style.color = colors.textSub; }}
-                            >
-                                {s}
-                            </button>
-                        ))}
-                    </div>
-                )}
-            </motion.div>
-
-            {/* Rank a pasted CVE list (scanner output) by exploitation evidence */}
-            {!result && !loading && <PrioritizePanel />}
-
-            {/* Recent critical CVEs — shown when no search */}
-            {!result && !loading && (
-                <div>
-                    <div style={{ fontFamily: "var(--font-accent)", fontSize: "0.78rem", color: colors.textMuted, marginBottom: 16, display: "flex", alignItems: "center", gap: 8 }}>
-                        <div
-                            style={{ width: 6, height: 6, borderRadius: "50%", background: colors.red }} />
-                        Critical & High CVEs — Last 7 Days, most urgent first
-                    </div>
-
-                    {loadingRecent ? (
-                        <div style={{ textAlign: "center", padding: "40px", color: colors.textMuted, fontFamily: "var(--font-mono)", fontSize: "0.78rem" }}>
-                            Loading recent vulnerabilities...
-                        </div>
-                    ) : recentError ? (
-                        <div role="alert" style={{ padding: "16px", color: colors.textMuted, fontFamily: "var(--font-mono)", fontSize: "0.78rem" }}>
-                            Recent CVEs unavailable: {recentError}. Search still works.
-                        </div>
-                    ) : recentCVEs ? (
-                        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                            {[...(recentCVEs.critical ?? []), ...(recentCVEs.high ?? [])].slice(0, 10).map((cve, i) => (
-                                <CVECard key={cve.id} cve={cve} index={i} colors={colors} />
-                            ))}
-                            {(recentCVEs.critical?.length ?? 0) + (recentCVEs.high?.length ?? 0) === 0 && (
-                                <div style={{ textAlign: "center", padding: "32px", color: colors.textMuted, fontFamily: "var(--font-mono)", fontSize: "0.78rem", background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 10 }}>
-                                    No critical/high CVEs in the last 7 days. Search for specific software above.
-                                </div>
-                            )}
-                        </div>
-                    ) : null}
-                </div>
-            )}
-
-            {/* Search results */}
-            {loading && (
-                <div style={{ textAlign: "center", padding: "48px", background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 10 }}>
-                    <motion.div
-                        animate={{ rotate: 360 }}
-                        transition={{ duration: 1, ease: "linear", repeat: Infinity }}
-                        style={{ width: 40, height: 40, borderRadius: "50%", border: `3px solid ${colors.border}`, borderTopColor: colors.accent, margin: "0 auto 14px" }}
-                    />
-                    <div style={{ fontFamily: "var(--font-body)", fontSize: "0.88rem", color: colors.textSub }}>
-                        Searching NIST NVD database...
-                    </div>
-                </div>
-            )}
-
-            <AnimatePresence mode="wait">
-                {result && !loading && (
-                    <motion.div
-                        key="results"
-                        initial={{ opacity: 0, y: 12 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0 }}
-                    >
-                        {/* Stats bar */}
-                        <div style={{
-                            display: "flex", alignItems: "center", gap: 16,
-                            padding: "14px 18px", marginBottom: 16,
-                            background: colors.bgCard, border: `1px solid ${colors.border}`,
-                            borderRadius: 10, flexWrap: "wrap",
-                        }}>
-                            <span style={{ fontFamily: "var(--font-body)", fontSize: "0.82rem", color: colors.text, fontWeight: 600 }}>
-                                {result.showing} results for "{result.keyword}"
-                            </span>
-                            <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>
-                                {result.total.toLocaleString()} total in NVD
-                            </span>
-                            <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
-                                {[
-                                    { label: "CRIT", value: result.stats?.critical, color: colors.red },
-                                    { label: "HIGH", value: result.stats?.high, color: colors.orange },
-                                    { label: "MED", value: result.stats?.medium, color: colors.amber },
-                                ].map(s => s.value > 0 && (
-                                    <span key={s.label} style={{
-                                        fontFamily: "var(--font-accent)", fontSize: "0.78rem",
-                                        color: s.color, background: `${s.color}15`,
-                                        border: `1px solid ${s.color}30`,
-                                        padding: "2px 8px", borderRadius: 4, fontWeight: 700,
-                                    }}>
-                                        {s.value} {s.label}
-                                    </span>
-                                ))}
+        <>
+            <VerdictHead scale={false} title={head.title}><p>{head.words}</p></VerdictHead>
+            <div className="ns-work">
+                <section className="cve-search">
+                    {loading ? <Waiting since={startedAt} onCancel={reset}>NVD can be slow for common words.</Waiting> : (
+                        <>
+                            <LookupForm label="Software name or CVE number" value={word} onChange={setWord} onSubmit={(q) => search(q)} placeholder="openssl" button="Search" error={error} />
+                            <div className="cve-under">
+                                <Filters days={days} level={level} onChange={change} />
+                                {data
+                                    ? <button type="button" className="ns-link" onClick={() => { reset(); setWord(""); }}>Back to this week’s flaws</button>
+                                    : <div className="look-tries"><span className="ns-quiet">Often searched</span>{POPULAR.map((p) => <button key={p} type="button" className="ns-link" onClick={() => search(p)}>{p}</button>)}</div>}
                             </div>
-                        </div>
+                        </>
+                    )}
+                </section>
 
-                        {(result.feeds || result.note) && (
-                            <p style={{ margin: "-6px 0 14px", fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: colors.textMuted }}>
-                                {feedsLine(result.feeds)}{result.note ? ` · ${result.note}` : ""}
-                            </p>
+                {exact && (
+                    <section>
+                        <h2>The record</h2>
+                        <p className="ns-quiet cve-lead">{sources(data.feeds)}.</p>
+                        <FlawList key={exact.id} cves={[exact]} openOnly />
+                    </section>
+                )}
+
+                {!loading && (!data || list.length > 0) && (
+                    <section>
+                        <h2>{exact ? "Also matched" : data ? "Most urgent first" : "This week’s critical and high flaws"}</h2>
+                        {!data && recent.status === "loading" && <p className="ns-quiet" role="status">Asking the National Vulnerability Database. This can take a few seconds.</p>}
+                        {!data && recent.status === "failed" && <p className="ns-quiet" role="alert">The database or the Sentinel server did not answer. Search may still work.</p>}
+                        {!data && recent.status === "ready" && list.length === 0 && <p className="ns-quiet">The database returned no critical or high flaws for the last 7 days. It may be busy, so check again later.</p>}
+                        {list.length > 0 && (
+                            <>
+                                {!exact && <p className="ns-quiet cve-lead">{sources(data ? data.feeds : recent.feeds)}. {data?.note ?? (!data && "The ten most urgent of each level.")}</p>}
+                                {list.length > 2 && !exact && <UrgencyPlot cves={list} onPick={showFlaw} />}
+                                <FlawList key={data ? `${data.keyword}${days}${level}` : "week"} cves={list} />
+                                <p className="ns-faint cve-gap">Levels are filtered by the CVSS 3 score. Where a newer CVSS 4 score exists it is the one shown, so a “high” flaw can show a lower number. The order is a simple rule based on public records, not a prediction for your own network.</p>
+                            </>
                         )}
-
-                        {result.cves.length === 0 ? (
-                            <div style={{ textAlign: "center", padding: "40px", background: colors.bgCard, border: `1px solid ${colors.border}`, borderRadius: 10, color: colors.textMuted, fontFamily: "var(--font-mono)", fontSize: "0.82rem" }}>
-                                No CVEs found for "{result.keyword}" with current filters. Try a different time range or remove the severity filter.
-                            </div>
-                        ) : (
-                            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                                {result.cves.map((cve, i) => (
-                                    <CVECard key={cve.id} cve={cve} index={i} colors={colors} />
-                                ))}
-                            </div>
-                        )}
-                    </motion.div>
+                    </section>
                 )}
-            </AnimatePresence>
-        </motion.div>
+
+                {!data && !loading && <PrioritizePanel />}
+            </div>
+        </>
     );
 }

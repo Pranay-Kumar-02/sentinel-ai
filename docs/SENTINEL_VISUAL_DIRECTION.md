@@ -2,6 +2,27 @@
 
 22 December 2026. **Proposal, waiting for approval.** Working prototype: [design-concepts/index.html](design-concepts/index.html).
 
+## The site today (23 December 2026)
+
+One website with one fixed look: black glass, graphite and one cold light. It began as a second design at `/2`. The first design, its themes and its background effects were then removed on request, so where the sections below speak of themes, the pale sheet, the horizon or the globe page, they describe the earlier design.
+
+`src/colors.css` holds the colours, `src/folder.css` the frame and the tool pages, `src/pages/CommandCenter/home.css` the home page. `colors.test.js` checks the contrast. The addresses `/2`, `/2/...` and `/dashboard-2` still lead to the same pages.
+
+A tool page is an opened folder: the tools of a mode are its tabs, a steel object stands beside the form, and what explains the form runs below in one row. A verdict lights a lamp (shape and colour) and one of three slots in a steel bar. On small screens the object and the lamp stand above the headline. The objects are modelled in code (`frontend/art`) and shipped as WebP pictures; no 3D engine is sent to visitors.
+
+The home page:
+
+- **Frame.** The panel has its corners cut out for the logo and the tools. The menu floats as a pill.
+- **Lock under a cloth.** `lockScene.js` draws a machined lock on four sheets of dark satin in plain WebGL 2, without a library. The sheets were draped onto a stand and a floor by a cloth simulation once (`art/drape.mjs` writes `assets/drape.bin`). The cover is simulated live in a worker (`cloth.js`, `clothWorker.js`), so it never holds up the page. It is pulled away on opening; a click throws it back. Typing opens the lock. Fewer pixels on a slow machine; a stored picture (`assets/lock.webp`) without WebGL 2.
+- **Light.** `lockShaders.js`: the metal mirrors the draped cloth, the cloth mirrors the lit groove, one key light casts soft moving shadows, and bright parts glare before a film curve. Engraving, dial and wear are drawn in `lockMarks.js`.
+- **Sources.** Ten sources, each with its last answer and a link to the tool that asks it. Sources asked only during a check say so.
+- **Pointer light.** Cards and the source plate catch a light where the pointer is (`usePointerLight.js`). Only with a mouse and with motion on.
+- **Readouts.** Three live numbers at the foot of the panel, each with its source and tool. A source that did not answer shows a dash, never zero.
+- **Folders.** The 18 tools in four folders that pile up while scrolling. Tabs and keyboard focus bring a covered folder to the front. On screens under 1001 px wide or 740 px high they are plain lists.
+- **Colours.** Near-black, graphite and one ice-blue light. Red, amber and green only for danger, urgency and safety.
+- **First scroll.** An unseen copy of one folder is painted for 0.6 s while the page opens (`.d2-ahead`). Without it the first scroll stops for about a quarter of a second.
+- **Motion.** The Motion switch is the site's reduced-motion setting. Off means a still scene and no scroll effects. Drawing stops when the panel is out of sight.
+
 ## The idea
 
 An analyst on night watch. The room is dark, **the evidence is lit**, and every finding is tied by a line to the exact place it came from.

@@ -1,0 +1,16 @@
+.set-rows { margin-top: 10px; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 16px 0; border-top: 1px solid var(--border); cursor: pointer; }
+.set-row:has(:disabled) { cursor: default; }
+.set-row b { display: block; }
+.set-row span { color: var(--text-sub); }
+.set-row input { appearance: none; flex: none; position: relative; width: 46px; height: 26px; margin: 0; background: none; border: 1px solid var(--control); border-radius: 13px; cursor: inherit; }
+.set-row input::after { content: ""; position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; border-radius: 50%; background: var(--text-sub); transition: transform 0.16s ease; }
+.set-row input:checked { background: var(--ns-strong); border-color: var(--ns-strong); }
+.set-row input:checked::after { background: var(--ns-on-strong); transform: translateX(20px); }
+.set-row input:disabled { opacity: 0.6; }
+.set-facts { margin-top: 14px; }
+.set-facts.ns-facts dt { color: var(--text-sub); }
+.set-facts.ns-facts { gap: 0; }
+.set-facts > div { padding: 12px 0; border-top: 1px solid var(--border); }
+.set-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-top: 16px; }
+.set-next { margin-top: 44px; }

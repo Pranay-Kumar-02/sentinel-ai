@@ -8,7 +8,7 @@ import { analysisMode } from "../../utils/analysisMode";
 import { plainFlag } from "../../utils/domainReport";
 import { formatDomainAge, formatSafeBrowsing, formatVirusTotalResult } from "../../utils/formatters";
 import { reportView } from "../../utils/reportView";
-import { calculateRiskScore } from "../../utils/riskCalculator";
+import { calculateRiskScore, normalizeVerdict } from "../../utils/riskCalculator";
 import { allFindings, checkRows, checkedText, linkChecks, nextSteps } from "../../utils/scanReport";
 import AIReasoning from "./AIReasoning";
 import EmailDetails, { EmailProof } from "./EmailDetails";
@@ -55,12 +55,14 @@ function Risk({ result }) {
     const { total, components } = calculateRiskScore(result);
     const parts = Object.entries(components).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
     const max = parts[0]?.[1] ?? 1;
+    const low = total < 40 && ["DANGEROUS", "CRITICAL"].includes(normalizeVerdict(reportView(result).verdict));
     return (
         <section>
             <h2>Risk score: {total} of 100</h2>
             {parts.length === 0
                 ? <p className="ns-quiet">Nothing added to the score.</p>
                 : <dl className="scan-bars">{parts.map(([id, n]) => <div key={id}><dt>{PART[id] ?? id}</dt><dd><i style={{ width: `${(n / max) * 100}%` }} aria-hidden="true" />{n}</dd></div>)}</dl>}
+            {low && <p className="ns-quiet scan-notice">The score only adds up the signals listed here. The verdict also weighs what the AI model or a source reported, so it can be higher.</p>}
         </section>
     );
 }
@@ -86,12 +88,17 @@ export default function InvestigationReport({ result, input, label, file: origin
                 findings={findings}
                 pre={<>{file && <FilePicture file={original} />}{!text && <p className="ns-msg">{file?.error ?? "No readable text was found in this file."}</p>}</>}
                 after={file && <FileFacts file={file} />}
-                empty={
+                empty={view.explainedByAi && normalizeVerdict(view.verdict) !== "SAFE" ? (
+                    <section className="scan-none">
+                        <h2>Only the AI model found something</h2>
+                        <p>Sentinel's own rules matched nothing. What the model said is quoted further down. It can be wrong, so check before you act on it.</p>
+                    </section>
+                ) : (
                     <section className="scan-none">
                         <h2>No warning signs from the checks that ran</h2>
                         <p>{notice ? "Rules look for known scam patterns. They can flag danger, but cannot show that something is safe." : "Checks that did not run are marked below. This is not proof that it is safe."}</p>
                     </section>
-                }
+                )}
             />
 
             <div className="ns-two">

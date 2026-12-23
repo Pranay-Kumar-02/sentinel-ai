@@ -74,3 +74,32 @@ export async function loadRepoWorkflows(repo, fetchFn = fetch) {
 export function locationLabel(loc) {
     return `${loc.file} line ${loc.line}`;
 }
+
+const RANK = { high: 0, medium: 1, low: 2 };
+const PER_FINDING = 5;
+
+/** [{ name, rows: [{ line, text, hits: [n], severity } | { gap }] }] for the files that have findings. */
+export function excerpts(files, findings) {
+    const byFile = new Map();
+    findings.forEach((f, i) => {
+        for (const l of f.evidence.locations.slice(0, PER_FINDING)) {
+            const lines = byFile.get(l.file) ?? byFile.set(l.file, new Map()).get(l.file);
+            const hit = lines.get(l.line) ?? { hits: [], severity: f.severity, code: l.code };
+            if (!hit.hits.includes(i + 1)) hit.hits.push(i + 1);
+            if (RANK[f.severity] < RANK[hit.severity]) hit.severity = f.severity;
+            lines.set(l.line, hit);
+        }
+    });
+    return [...byFile].map(([name, lines]) => {
+        const source = files.find((f) => f.name === name)?.content.split(/\r?\n/);
+        const wanted = new Set([...lines.keys()].flatMap((n) => (source ? [n - 1, n, n + 1] : [n])).filter((n) => n >= 1 && (!source || n <= source.length)));
+        const rows = [];
+        let last = 0;
+        for (const n of [...wanted].sort((a, b) => a - b)) {
+            if (n > last + 1 && rows.length) rows.push({ gap: true, line: `gap${n}` });
+            rows.push({ line: n, text: source?.[n - 1] ?? lines.get(n).code, ...lines.get(n) });
+            last = n;
+        }
+        return { name, rows };
+    });
+}

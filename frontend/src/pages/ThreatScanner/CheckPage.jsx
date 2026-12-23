@@ -1,7 +1,7 @@
 // Hand something over, see the verdict and the words behind it. The Threat
 // Scanner, Email Analyzer and Forensics Lab are this page with other inputs.
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import CheckRuns from "../../components/Evidence/CheckRuns";
 import EvidencePair from "../../components/Evidence/EvidencePair";
 import VerdictHead from "../../components/Evidence/VerdictHead";
@@ -32,7 +32,7 @@ function planned(type, engines) {
  * path: where handed-over input arrives. kinds: what can be handed over.
  * first: the chosen kind at the start. samples: [{ name, type, text }].
  */
-export default function CheckPage({ path, kinds, first = SCAN_TYPES.MESSAGE, title, intro, samples = [], aside, onVerdict, onNavigate }) {
+export default function CheckPage({ path, kinds, first = SCAN_TYPES.MESSAGE, title, intro, samples = [], aside, onNavigate }) {
     const { analyze, result, state, scanType, setScanType, input, error, startedAt, cancelScan, reset } = useAnalysis(first);
     const { engines } = useSyncExternalStore(subscribeSources, getSources);
     const [text, setText] = useState("");
@@ -52,7 +52,6 @@ export default function CheckPage({ path, kinds, first = SCAN_TYPES.MESSAGE, tit
 
     const head = result ? headline(result) : null;
     const verdict = head?.verdict;
-    useEffect(() => { if (verdict) onVerdict?.(verdict); }, [verdict, onVerdict]);
     const isFile = FILE_TYPES.includes(scanType);
 
     if (state === "success" && result) {

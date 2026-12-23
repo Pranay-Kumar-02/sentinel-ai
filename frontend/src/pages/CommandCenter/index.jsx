@@ -1,138 +1,133 @@
-// Command Center: what is being attacked, where malware is being served, what
-// was checked here, and what to do next. Every number comes from a live answer.
+// Command Center: the home page, told as one long scroll. A lock under a cloth and one place to paste
+// anything, the sources, the tools in folders, and what is being attacked now. Every number is a live answer.
 
-import { useMemo, useState } from "react";
+import { useRef } from "react";
 import RecentScans from "../../components/Evidence/RecentScans";
 import PageLink from "../../components/Shell/PageLink";
-import { NAV_GROUPS } from "../../components/Sidebar/navigation";
-import { useRecentCves } from "../../hooks/useRecentCves";
-import { useThreatFeed } from "../../hooks/useThreatFeed";
-import { feedsLine, tierStyle } from "../../utils/cvePriority";
-import { handOff } from "../../utils/handoff";
-import { exploited, feedView, shortDay, situation } from "../../utils/watch";
+import { useMotionReduced, useSystemReducedMotion } from "../../hooks/useMotionReduced";
+import { useReducedMotionPref } from "../../hooks/useLocalStorage";
 import Globe from "./Globe";
+import { FeedList, HotList, PatchNext, TypeBars } from "./Lists";
 import QuickCheck from "./QuickCheck";
 import WeekPlot from "./WeekPlot";
-import "./watch.css";
+import { useWatch } from "./useWatch";
+import Folders from "./Folders";
+import LiveLock from "./LiveLock";
+import Readouts from "./Readouts";
+import Sources from "./Sources";
+import { usePointerLight } from "./usePointerLight";
+import { useScrollFeel } from "./useScrollFeel";
+import "./home.css";
+
+function MotionSwitch() {
+    const [off, toggle] = useReducedMotionPref();
+    const system = useSystemReducedMotion();
+    const on = !off && !system;
+    return (
+        <div className="d2-motion">
+            <button type="button" role="switch" aria-checked={on} disabled={system} title={system ? "Your computer asks for less motion" : undefined} onClick={() => toggle()}>
+                Motion <span data-on={on}><i>On</i><i>Off</i></span>
+            </button>
+        </div>
+    );
+}
 
 export default function CommandCenter({ onNavigate }) {
-    const recent = useRecentCves();
-    const { feed, error } = useThreatFeed({ maxItems: 100, intervalMs: 60_000 });
-    const [today] = useState(() => new Date().toISOString().slice(0, 10));
-    const [chosen, setChosen] = useState(null);
-    const view = useMemo(() => feedView(feed), [feed]);
+    const page = useRef(null);
+    const moving = !useMotionReduced();
+    const { recent, feed, error, today, view, hot, next, target, chosen, setChosen, title, words } = useWatch();
+    useScrollFeel(page, moving);
+    usePointerLight(page, moving);
 
-    const hot = useMemo(() => exploited(recent.cves), [recent.cves]);
-    const next = recent.cves.filter((c) => !hot.includes(c)).slice(0, 5);
-    const { title, words } = situation(recent, today);
-    const pick = view.hosts.find((h) => h.id === chosen);
-    const target = pick?.at ?? (view.places[0] ? [view.places[0].lon, view.places[0].lat] : null);
-
-    const cveLink = (id, children, props) => (
-        <PageLink to="/cve" onNavigate={(to) => { handOff("/cve", id); onNavigate(to); }} {...props}>{children}</PageLink>
-    );
+    const toCheck = () => {
+        window.scrollTo({ top: 0, behavior: moving ? "smooth" : "instant" });
+        page.current.querySelector(".quick textarea, .quick .ns-btn")?.focus({ preventScroll: true });
+    };
 
     return (
-        <>
-            <div className="watch">
-                <Globe places={view.places} target={target} />
-
-                <section className="watch-now">
-                    <h1>{title}</h1>
-                    <p role="status">{words}</p>
-                    {hot.length > 0 && (
-                        <ul className="watch-hot">
-                            {hot.slice(0, 5).map((c) => (
-                                <li key={c.id}>{cveLink(c.id, <>
-                                    <span className="ns-diamond" aria-hidden="true" />
-                                    <b>{c.priority?.kev?.name ?? c.id}</b>
-                                    <span className="watch-score">CVSS {c.score ?? "not scored"}</span>
-                                    <span className="ns-quiet">{c.id}</span>
-                                    {c.priority?.kev?.due_date && <em data-late={c.priority.kev.due_date < today}>due {shortDay(`${c.priority.kev.due_date}T00:00Z`)}</em>}
-                                </>)}</li>
-                            ))}
-                        </ul>
-                    )}
-                    {hot.length > 5 && <p><PageLink to="/cve" onNavigate={onNavigate} className="ns-link">See {hot.length - 5} more</PageLink></p>}
+        <div ref={page} className="d2" data-moving={moving}>
+            <section className="d2-hero">
+                <div className="d2-glow" aria-hidden="true" />
+                <LiveLock moving={moving} />
+                <h1>
+                    <span><i>Look under </i></span>
+                    <span><i>
+                        <svg viewBox="0 0 64 52" aria-hidden="true">
+                            <defs><linearGradient id="d2-pile" x1="0" y1="0" x2="1" y2=".6"><stop stopColor="#46535a" /><stop offset=".5" stopColor="#1d262a" /><stop offset="1" stopColor="#3a464c" /></linearGradient></defs>
+                            <path d="M32 24 62 38 32 52 2 38Z" fill="#0f3a44" />
+                            <path d="M32 12 62 26 32 40 2 26Z" fill="#a5ecf5" />
+                            <path d="M32 0 62 14 32 28 2 14Z" fill="url(#d2-pile)" />
+                        </svg>
+                        the surface{" "}
+                    </i></span>
+                    <span><i>before you click</i></span>
+                </h1>
+                <div className="d2-start">
+                    <p>Paste a message, a link, an email or a command. Sentinel shows what is hiding in it, and the evidence behind its answer.</p>
                     <QuickCheck onNavigate={onNavigate} />
-                </section>
+                </div>
+                <div className="d2-foot">
+                    <Readouts recent={recent} hot={hot} view={view} error={error} onNavigate={onNavigate} />
+                    <MotionSwitch />
+                </div>
+            </section>
 
-                <section className="watch-feed">
-                    <h2>Malware links just reported</h2>
-                    {view.count > 0 ? (
-                        <>
-                            <p>{view.count}{view.minutes ? ` in ${view.minutes} minutes` : ""}, from URLhaus. A mark shows where a server is, not who runs it. The lit side of the globe is in daylight now.</p>
-                            {view.hosts.slice(0, 6).map((h) => (
-                                <button key={h.id} type="button" aria-pressed={h.id === chosen} disabled={!h.at} onClick={() => setChosen(h.id)}>
-                                    <span>{h.time}</span><span>{h.host}</span><span>{h.count > 1 ? `${h.count}×` : h.country ?? "No place"}</span>
-                                </button>
-                            ))}
-                        </>
-                    ) : (
-                        <p role="status">{error ? `${error} No marks are shown on the globe.` : "Asking URLhaus for the latest reports."}</p>
-                    )}
-                    <PageLink to="/intelligence" onNavigate={onNavigate} className="ns-link">Open live threats</PageLink>
-                </section>
+            <section className="d2-sources" aria-labelledby="d2-sources">
+                <h2 id="d2-sources" className="d2-slide">Every answer shows its sources</h2>
+                <Sources recent={recent} feed={feed} error={error} onNavigate={onNavigate} />
+            </section>
 
-                <section className="watch-week">
-                    <div className="watch-week-head">
-                        <h2>The week’s critical and high flaws</h2>
-                        <span>{recent.cves.length > 0 && `Each mark is one of ${recent.cves.length}, placed by publish time and CVSS score`}</span>
-                    </div>
-                    {recent.cves.length > 0
-                        ? <WeekPlot cves={recent.cves} hot={hot} />
-                        : <p className="ns-quiet">{recent.status === "loading" ? "Waiting for the database." : "Nothing to plot. CVE Pulse can still search by name or number."}</p>}
-                </section>
-            </div>
+            <Folders onNavigate={onNavigate} moving={moving} />
 
-            <div className="ns-work watch-below">
-                <div className="watch-two">
-                    <section>
-                        <h2>Recent investigations</h2>
+            <section className="d2-live" aria-labelledby="d2-live">
+                <h2 id="d2-live" className="d2-slide">What is happening out there</h2>
+                <div className="d2-tiles">
+                    <section className="d2-tile d2-lean" data-tile="hot" data-alarm={hot.length > 0}>
+                        <h3>{title}</h3>
+                        <p role="status">{words}</p>
+                        <HotList hot={hot} today={today} onNavigate={onNavigate} />
+                    </section>
+                    <section className="d2-tile d2-lean" data-tile="feed">
+                        <div className="d2-globe"><Globe places={view.places} target={target} fit /></div>
+                        <div className="watch-feed">
+                            <h3>Malware links just reported</h3>
+                            <FeedList view={view} error={error} chosen={chosen} onChoose={setChosen} onNavigate={onNavigate} />
+                        </div>
+                    </section>
+                    <section className="d2-tile d2-lean watch-week" data-tile="week">
+                        <div className="watch-week-head">
+                            <h3>The week’s critical and high flaws</h3>
+                            <span>{recent.cves.length > 0 && `Each mark is one of ${recent.cves.length}, placed by publish time and CVSS score`}</span>
+                        </div>
+                        {recent.cves.length > 0
+                            ? <WeekPlot cves={recent.cves} hot={hot} />
+                            : <p className="ns-quiet">{recent.status === "loading" ? "Waiting for the database." : "Nothing to plot. CVE Pulse can still search by name or number."}</p>}
+                    </section>
+                    <section className="d2-tile d2-lean" data-tile={view.types.length > 0 ? "recent" : "week"}>
+                        <h3>Recent investigations</h3>
                         <RecentScans limit={5} onNavigate={onNavigate} />
                     </section>
                     {view.types.length > 0 && (
-                        <section>
-                            <h2>What the reports carry</h2>
-                            <p className="ns-quiet">Types in the {view.count} links</p>
-                            <dl className="watch-bars">
-                                {view.types.slice(0, 7).map((t) => (
-                                    <div key={t.type}><dt>{t.type}</dt><dd><i style={{ width: `${(t.count / view.types[0].count) * 100}%` }} aria-hidden="true" />{t.count}</dd></div>
-                                ))}
-                            </dl>
+                        <section className="d2-tile d2-lean" data-tile="types">
+                            <h3>What the reports carry</h3>
+                            <TypeBars view={view} />
+                        </section>
+                    )}
+                    {next.length > 0 && (
+                        <section className="d2-tile d2-lean" data-tile="week">
+                            <h3>Patch next</h3>
+                            <PatchNext next={next} feeds={recent.feeds} onNavigate={onNavigate} />
                         </section>
                     )}
                 </div>
+            </section>
 
-                {next.length > 0 && (
-                    <section>
-                        <h2>Patch next</h2>
-                        <p className="ns-quiet">{feedsLine(recent.feeds)?.replace(" · ", " and ")}</p>
-                        <ul className="watch-next">
-                            {next.map((c) => (
-                                <li key={c.id}>{cveLink(c.id, <>
-                                    <b>{c.id}</b>
-                                    <span>{c.description}</span>
-                                    <span className="ns-quiet">{tierStyle(c.priority?.tier).label}, CVSS {c.score ?? "not scored"}. {c.priority?.reasons?.[0]?.text}</span>
-                                </>)}</li>
-                            ))}
-                        </ul>
-                        <PageLink to="/cve" onNavigate={onNavigate} className="ns-link">Open CVE Pulse</PageLink>
-                    </section>
-                )}
-
-                <section>
-                    <h2>All tools</h2>
-                    <div className="watch-tools">
-                        {NAV_GROUPS.filter((g) => g.pages.length > 1).map((g) => (
-                            <div key={g.id}>
-                                <h3>{g.label}</h3>
-                                <ul>{g.pages.map((p) => <li key={p.path}><PageLink to={p.path} onNavigate={onNavigate}><b>{p.label}</b><span>{p.desc}</span></PageLink></li>)}</ul>
-                            </div>
-                        ))}
-                    </div>
-                </section>
-            </div>
-        </>
+            <section className="d2-end">
+                <div className="d2-rim" aria-hidden="true" />
+                <h2>Not sure about something?</h2>
+                <button type="button" className="ns-btn" onClick={toCheck}>Check it now</button>
+                <PageLink to="/workspace" onNavigate={onNavigate} className="ns-link">See all tools</PageLink>
+            </section>
+        </div>
     );
 }

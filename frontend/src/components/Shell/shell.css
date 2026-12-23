@@ -1,4 +1,4 @@
-/* The frame around every page. Colours come from the theme variables. */
+/* The frame around every page. Colours come from colors.css. */
 
 .ns-app { position: relative; min-height: 100vh; background: var(--bg); }
 .ns-main { position: relative; z-index: 1; min-height: 100vh; padding: var(--bar) 0 var(--strip); outline: none; }
@@ -29,6 +29,8 @@
 .ns-modes a:hover, .ns-modes a[aria-current] { color: var(--text); }
 .ns-modes a[aria-current]::after { content: ""; position: absolute; inset: auto 14px -1px; height: 3px; background: var(--ns-strong); }
 
+.ns-bar-end { display: contents; }
+
 .ns-ask {
   min-width: 0;
   width: min(400px, 30vw);
@@ -40,7 +42,7 @@
   gap: 10px;
   background: var(--bg-card);
   border: 1px solid var(--control);
-  border-radius: 4px;
+  border-radius: var(--round);
   color: var(--text-sub);
   cursor: pointer;
   transition: border-color 0.12s;
@@ -51,16 +53,16 @@
 .ns-ask kbd { margin-left: auto; font: 400 12px "B612 Mono", monospace; white-space: nowrap; }
 
 .ns-actions { display: flex; align-items: center; gap: 4px; margin-left: -12px; margin-right: -10px; }
-.ns-icon { position: relative; flex-shrink: 0; width: 40px; height: 40px; display: grid; place-items: center; background: none; border: 0; border-radius: 4px; color: var(--text-sub); cursor: pointer; }
+.ns-icon { position: relative; flex-shrink: 0; width: 40px; height: 40px; display: grid; place-items: center; background: none; border: 0; border-radius: var(--round); color: var(--text-sub); cursor: pointer; }
 .ns-icon:hover, .ns-icon[aria-expanded="true"] { background: var(--bg-surface); color: var(--text); }
 .ns-unread { position: absolute; top: 3px; right: 2px; min-width: 17px; padding: 0 4px; border-radius: 9px; background: var(--ns-strong); color: var(--ns-on-strong); font: 700 11px/17px var(--font-body); text-align: center; }
 
 /* ── Menus from the bar ──────────────────────────────────── */
 
 .ns-pop-anchor { position: relative; }
-.ns-pop { position: absolute; top: calc(100% + 10px); right: 0; z-index: 10; background: var(--bg-surface); border: 1px solid var(--control); border-radius: 4px; box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.7); }
+.ns-pop { position: absolute; top: calc(100% + 10px); right: 0; z-index: 10; background: var(--bg-surface); border: 1px solid var(--control); border-radius: var(--round); box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.7); }
 .ns-more { width: 200px; padding: 6px; }
-.ns-more > * { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 0 12px; background: none; border: 0; border-radius: 3px; color: var(--text-sub); cursor: pointer; }
+.ns-more > * { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 0 12px; background: none; border: 0; border-radius: var(--round); color: var(--text-sub); cursor: pointer; }
 .ns-more > :hover, .ns-more > [aria-current] { background: var(--bg-card); color: var(--text); }
 
 .ns-alerts { width: 360px; max-height: min(560px, calc(100vh - 90px)); overflow-y: auto; }
@@ -78,7 +80,7 @@
 /* ── Tools of the current mode ───────────────────────────── */
 
 .ns-tools { display: flex; gap: 6px; padding: 22px var(--pad) 0; margin-left: -12px; overflow-x: auto; scrollbar-width: none; }
-.ns-tools a { padding: 6px 12px; border-radius: 4px; color: var(--text-sub); white-space: nowrap; }
+.ns-tools a { padding: 6px 12px; border-radius: var(--round); color: var(--text-sub); white-space: nowrap; }
 .ns-tools a:hover { color: var(--text); }
 .ns-tools a[aria-current] { background: var(--bg-surface); color: var(--text); }
 
@@ -112,7 +114,7 @@
 }
 
 @media print {
-  .ns-bar, .ns-tools, .ns-sources, .ns-tabs, .sky { display: none !important; }
+  .ns-bar, .ns-tools, .ns-sources, .ns-tabs { display: none !important; }
   .ns-main { padding: 0; }
 }
 .ns-page-wait { padding: 60px var(--pad); color: var(--text-sub); }

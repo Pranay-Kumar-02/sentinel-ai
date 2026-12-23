@@ -224,7 +224,7 @@ export function useThreatFeed(options = {}) {
     useEffect(() => {
         if (!pauseOnBlur) return;
 
-        function onBlur() { isPausedRef.current = true; setIsPaused(true); }
+        function onBlur() { isPausedRef.current = true; }
         function onFocus() {
             isPausedRef.current = false;
             setIsPaused(false);

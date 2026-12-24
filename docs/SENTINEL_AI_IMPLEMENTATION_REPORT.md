@@ -2,6 +2,16 @@
 
 What each branch changed, how it was checked, and what was not checked. Newest first.
 
+## `fix/copilot-facts`
+
+Asked how to recognise a bank SMS, the live Copilot named a "6-digit code", sent people to `bankname.com`, and invented a "24 to 48 hours" refund limit (2026-12-24). `backend/core/scamfacts.py` now gives the model facts read in TRAI, RBI, CBI, PIB, Department of Telecommunications and bank pages, each with its source and one date of checking. For anything not in the list it must say it is not sure.
+
+RBI's refund rules change for transactions from 1 January 2027. Both versions are in the list, and the model gets today's date in India.
+
+`python -m eval.copilot_facts <server>` asks 8 common questions and looks for known mistakes. Tried on 2026-12-24 by sending the facts to the live model as conversation (`--preview`): 6 of 8 were free of known mistakes at first, and the other 2 after a correction. The final setup, with the facts in the server's instructions, still needs a run after deployment. The patterns catch known mistakes only, and an AI answer can still be wrong.
+
+The built-in answer about bank messages, shown when the AI is unavailable, uses the same facts.
+
 ## `fix/every-feature-works` (contains PRs #30 and #33)
 
 Every feature was run on the live site on 2026-12-24 with made-up input. What did not work, and the fix:

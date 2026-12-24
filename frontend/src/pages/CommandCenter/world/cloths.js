@@ -38,8 +38,8 @@ function satin(share) {
             float size = sheet == 0 ? ${f(SIZES[0])} : sheet == 1 ? ${f(SIZES[1])} : sheet == 2 ? ${f(SIZES[2])} : sheet == 3 ? ${f(SIZES[3])} : ${f(SIZES[4])};
             vec2 at = vAt.xy * size;
             float slub = noise1(vec2(at.x * 7.0 + vSheet * 5.0, at.y * 240.0)) * 0.55 + noise1(vec2(at.x * 19.0, at.y * 560.0)) * 0.45;
-            float dense = at.y * 210.0, near1 = 1.0 - smoothstep(0.22, 0.60, fwidth(dense));
-            normal = normalize(normal + b * sin(dense * 6.2832) * near1 * 0.10 + b * (slub - 0.5) * 0.05);
+            float dense = at.y * 300.0, near1 = 1.0 - smoothstep(0.22, 0.60, fwidth(dense));
+            normal = normalize(normal + b * sin(dense * 6.2832) * near1 * 0.07 + b * (slub - 0.5) * 0.016);
             // The hem: turned over once and sewn down with a visible stitch.
             vec2 q = min(at, size - at); float edge = min(q.x, q.y), px = fwidth(edge) * 1.2, along = q.x < q.y ? at.y : at.x;
             vec3 outward = q.x < q.y ? t * (at.x < size * 0.5 ? -1.0 : 1.0) : b * (at.y < size * 0.5 ? -1.0 : 1.0);
@@ -53,12 +53,12 @@ function satin(share) {
             if (sheet == 4) { sky = mix(sky, 1.0, uShow); key = mix(key, 1.0, uShow); }`)
             .replace("#include <aomap_fragment>", `
             sky *= sky * 0.55 + 0.45;
-            reflectedLight.indirectDiffuse *= sky;
-            reflectedLight.indirectSpecular *= mix(sky, 1.0, 0.12) * (0.70 + 0.60 * slub);
+            reflectedLight.indirectDiffuse *= sky * 0.42;
+            reflectedLight.indirectSpecular *= mix(sky, 1.0, 0.12) * (0.66 + 0.14 * slub);
             reflectedLight.directDiffuse *= mix(key, 1.0, 0.25);
-            reflectedLight.directSpecular *= mix(key, 1.0, 0.15) * (0.75 + 0.5 * slub);
+            reflectedLight.directSpecular *= mix(key, 1.0, 0.15) * (0.92 + 0.16 * slub);
             #ifdef USE_SHEEN
-              sheenSpecularIndirect *= sky; sheenSpecularDirect *= mix(key, 1.0, 0.2);
+              sheenSpecularIndirect *= sky * 0.4; sheenSpecularDirect *= mix(key, 1.0, 0.2);
             #endif`)
             .replace("#include <opaque_fragment>", `outgoingLight *= uDim;
             diffuseColor.a = sheet == 4 ? 1.0 - smoothstep(1.75, 2.35, vHere.y) : 1.0;

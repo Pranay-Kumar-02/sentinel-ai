@@ -30,8 +30,9 @@ Nothing is copied: no code, model, picture, text or layout from these sites.
 
 - Movement answers a scroll, the pointer or typing. What stands still is not drawn again and again for show.
 - Every number, place and list is a live answer. The page works without the 3D: all text and links are plain HTML.
-- With reduced motion, or without WebGL 2, the same story is told in six still pictures. The 3D engine, its light and its surfaces are then not downloaded.
-- A slow machine gets fewer pixels, not fewer frames.
+- With reduced motion, without WebGL 2, or without a graphics chip, the same story is told in six still pictures. The 3D engine, its light and its surfaces are then not downloaded.
+- A slow machine gets fewer pixels, not fewer frames, and gets them back when it is fast again.
+- What stands still is refined for about a second, then no longer drawn.
 
 ## How it is built
 
@@ -42,12 +43,15 @@ Nothing is copied: no code, model, picture, text or layout from these sites.
 | New page opens along a lit seam; head and object of a tool page | `motion/moves.js` |
 | The scene: size, camera, cloth, pointer, quality | `pages/CommandCenter/world/stage.js` |
 | Parts of the lock, surfaces, floor, globe | `layers.js`, `marks.js`, `materials.js`, `ground.js`, `earth.js` |
-| Glare, the rush through the lock, film curve | `post.js` |
+| Lamps painted into the photographed studio, for clean reflections | `softboxes.js` |
+| Glare, edges, collecting the still picture, the rush through the lock, film curve | `post.js` |
 | What each part of the page looks like, and the way between them | `story.js` |
 
 - **To change a view,** edit its values in `pictures()` in `story.js`. `art/world.html` on the dev server shows any set of values.
 - **Still pictures** in `assets/taken` are taken from that scene. Take them again after a visible change.
-- **Light and floor** are CC0 files from [Poly Haven](https://polyhaven.com), see `assets/polyhaven/README.md`.
+- **Sharpness:** the canvas always has full size. Only the picture drawn while moving gets smaller on a slow machine (`detail` in `stage.js`). At rest up to 40 full-size pictures are averaged (`refine`), each from a slightly other place in the pixel, the lens and the lamps: clean edges, soft shadows, a little depth of field.
+- **Holes in the lock's plates** must not touch the outline: three.js then fills other holes without a warning. `layers.test.js` checks it.
+- **Light, floor and metal wear** are CC0 files from [Poly Haven](https://polyhaven.com), see `assets/polyhaven/README.md`.
 
 ## Libraries
 
@@ -71,16 +75,19 @@ Measured with an empty cache in Chrome on one laptop, three visits each, until t
 | 8 Mbit/s | 8.3 to 8.5 s | 4.2 to 4.7 s |
 | 50 Mbit/s (fewer visits) | 6.9 s | 3.9 to 4.2 s |
 
+With the more detailed lock of 24 December: 4.7 and 4.8 s at 8 Mbit/s (two visits).
+
 On the slow line the headline comes about 0.2 s later, because the engine now travels with the page.
 
-## Measured on 23 December 2026
+## Measured on 24 December 2026
 
 Production build, Chrome, a laptop with Intel UHD graphics, scrolling the whole page with the wheel:
 
 | Window | Frames per second by part |
 |---|---|
-| 1440 × 810 | 56 to 60 |
-| 1920 × 950 | 57 to 60 |
+| 1440 × 810 | 55 to 60 |
+| 1920 × 950 | 53 to 60 |
+| 390 × 844, phone size on the laptop | 60 (opening to records; one step earlier in the work) |
 
 One frame of 80 to 150 ms remains as the globe arrives, only on the first run after the browser starts.
 

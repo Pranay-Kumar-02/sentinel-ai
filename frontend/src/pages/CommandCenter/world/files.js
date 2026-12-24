@@ -1,22 +1,38 @@
 // The files of the scene. They are asked for at the same moment as the 3D engine, so
-// both travel together, and only once per visit.
+// both travel together, and only once per visit. Large screens get finer pictures of the
+// Earth afterwards.
 
-import drape from "../../../assets/drape.bin?url";
 import studio from "../../../assets/polyhaven/studio.hdr.bin?url";
-import color from "../../../assets/polyhaven/floor-color.webp";
-import normal from "../../../assets/polyhaven/floor-normal.webp";
-import rough from "../../../assets/polyhaven/floor-rough.webp";
 import wear from "../../../assets/polyhaven/metal-wear.webp";
+import stars from "../../../assets/earth/stars.bin?url";
+import day from "../../../assets/earth/day-2k.webp";
+import night from "../../../assets/earth/night-2k.webp";
+import clouds from "../../../assets/earth/clouds-2k.webp";
+import east from "../../../assets/earth/east-2k.webp";
+import north from "../../../assets/earth/north-2k.webp";
+import water from "../../../assets/earth/water-2k.webp";
+import dayFine from "../../../assets/earth/day-4k.webp";
+import nightFine from "../../../assets/earth/night-4k.webp";
+import cloudsFine from "../../../assets/earth/clouds-4k.webp";
+import eastFine from "../../../assets/earth/east-4k.webp";
+import northFine from "../../../assets/earth/north-4k.webp";
+import waterFine from "../../../assets/earth/water-4k.webp";
 
 let all;
+const get = async (url) => { const r = await fetch(url, { priority: "low" }); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.blob(); };
 
 /** One promise of a Blob for each file. */
 export function sceneFiles() {
     if (all) return all;
     // The engine itself goes first when the line is slow.
-    const get = async (url) => { const r = await fetch(url, { priority: "low" }); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.blob(); };
-    all = Object.fromEntries(Object.entries({ drape, studio, color, normal, rough, wear }).map(([name, url]) => [name, get(url)]));
+    all = Object.fromEntries(Object.entries({ studio, wear, stars, day, night, clouds, east, north, water }).map(([name, url]) => [name, get(url)]));
     // A failed file is asked for again next time. Whoever waits for it still hears of the failure.
     Object.values(all).forEach((p) => p.catch(() => { all = undefined; }));
     return all;
 }
+
+const FINE = { night: nightFine, day: dayFine, east: eastFine, north: northFine, water: waterFine, clouds: cloudsFine };
+/** The same maps at twice the size, one after the other: [name, Blob]. */
+export async function* fineFiles() { for (const [name, url] of Object.entries(FINE)) yield [name, await get(url)]; }
+/** They are worth their 2 MB only on a large window, and never on a line that should be spared. */
+export const wantsFine = (width) => width * Math.min(2, window.devicePixelRatio || 1) >= 1200 && !navigator.connection?.saveData && !/2g|3g/.test(navigator.connection?.effectiveType ?? "");

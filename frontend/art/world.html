@@ -3,16 +3,22 @@
 <canvas></canvas>
 <script type="module">
 // A bench for the home page's 3D: /art/world.html on the dev server. window.show({ ...rig }) draws one still.
-import "@fontsource-variable/archivo/standard.css";
-import { pictures } from "../src/pages/CommandCenter/world/story.js";
-import { createWorld, START } from "../src/pages/CommandCenter/world/stage.js";
+// ?at=2026-12-24T16:00Z shows the Earth of another moment.
+const when = new URLSearchParams(location.search).get("at");
+if (when) { const t = Date.parse(when); Date.now = () => t; }
+await import("@fontsource-variable/archivo/standard.css");
+const [{ pictures, zoomFor }, { createWorld, START }] = await Promise.all([import("../src/pages/CommandCenter/world/story.js"), import("../src/pages/CommandCenter/world/stage.js")]);
 const t = performance.now();
 const world = await createWorld(document.querySelector("canvas"), { onFail: (w) => { window.failed = w; } });
 world.size(innerWidth, innerHeight);
-window.world = world; window.START = START;
+Object.assign(window, { world, START });
+const { sun } = world.home, az = Math.atan2(sun.x, sun.z) * 180 / Math.PI;
 window.show = (rig = {}, place = {}) => { world.put({ x: 1, y: 0, zoom: 1, ...place }); world.still({ ...START, ...rig }); };
-// The stills of the home page: the settled picture of each part, in the middle of the frame.
-window.still = (name) => { const { set, then = {} } = pictures(false)[name], half = {}; const k = name === "end" ? 1 : 0.5; for (const [key, v] of Object.entries(then)) half[key] = set[key] + (v - set[key]) * k; window.show({ ...set, ...half, sx: 0, sy: 0, far: (half.far ?? set.far) * (name === "hero" ? 1.0 : 1.12) }); };
+/** A part of the story, k of its way through. `more` changes single values. */
+window.part = (name, k = 0.5, more = {}, narrow = false) => { const zoom = narrow ? zoomFor(Math.min(innerWidth, 1000), innerHeight) : 1, { set, then = {} } = pictures(narrow, az, zoom)[name], now = { ...set }; for (const [key, v] of Object.entries(then)) now[key] = set[key] + (v - set[key]) * k; window.show({ ...now, ...more }, { zoom }); };
+// The stills of the home page: each part in the middle of the frame.
+window.still = (name, more = {}) => window.part(name, name === "end" ? 1 : 0.5, { sx: 0, sy: 0, ...more });
+world.holes(4);
 window.show();
 window.ready = performance.now() - t;
 </script>

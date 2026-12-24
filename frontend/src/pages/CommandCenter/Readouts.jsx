@@ -15,10 +15,8 @@ function Readout({ value, label, note, to, alarm, onNavigate }) {
     );
 }
 
-export default function Readouts({ recent, hot, view, error, onNavigate }) {
+export default function Readouts({ recent, hot, told, view, error, onNavigate }) {
     const known = recent.cves.length > 0;
-    // Without CISA’s list nobody can say how many are used in attacks, so it is not zero.
-    const told = known && (hot.length > 0 || Boolean(recent.feeds?.kev?.catalog_version));
     const waiting = recent.status === "loading" ? "Asking the databases" : "No answer right now";
     return (
         <ul className="d2-now" aria-label="Right now">

@@ -3,25 +3,46 @@
 // the camera travels from one picture to the next. One timeline, as long as the page.
 
 import { gsap, ScrollTrigger } from "../../../motion/clock";
-import { AXIS } from "./layers";
-import { START } from "./stage";
+import { HEIGHT } from "./turn";
+import { SIDE } from "./parcel";
+import { FROM, HIT, RADIUS } from "./shield";
+import { ORBIT, START, WEAK } from "./stage";
 
-const LOW = -0.72, Y = AXIS + LOW;
-const BARE = { cloth: 0, lift: LOW, wet: 1, apart: 1, open: 0 };
+const RAD = Math.PI / 180, SENT = HIT.clone().multiplyScalar(RADIUS + 0.012).addScaledVector(FROM, SIDE * 0.8), HOLE = WEAK.clone().multiplyScalar(RADIUS);
+const above = (p) => { const u = p.clone().normalize(); return { ux: u.x, uy: u.y, uz: u.z }; };
+const near = (p) => ({ x: p.x, y: p.y, z: p.z });
+// What is on in no part but one is off in all others.
+const BARE = { ...START, key: 0.25, hold: 0, parcel: 0, x: 0, y: 0, z: 0 };
 
-/** narrow: one column, the object above the text. `then` is where the picture drifts to. */
-export const pictures = (narrow) => {
+/** How much further away everything is on narrow and squarish screens, so the words keep their room. */
+export const zoomFor = (w, h) => (w <= 1000 ? Math.max(1.32, (0.82 * h) / w) : Math.max(1, (1.5 * h) / w));
+
+/**
+ * narrow: one column, the object above the text. `then` is where the picture drifts to.
+ * sun: how far round the Earth the sun stands right now, in degrees from the front.
+ * zoom: how much further away everything is on this screen.
+ */
+export const pictures = (narrow, sun = 130, zoom = 1) => {
+    // How high the camera must be to have the sun just above the edge of the Earth, `more` degrees further.
+    const rise = (far, more) => Math.asin(1.004 / (far * zoom)) + (more - HEIGHT) * RAD;
     const at = (sx, up = 0.42) => (narrow ? { sx: 0, sy: up } : { sx, sy: 0 });
     return {
-        hero: { set: { ...START, ...(narrow ? { sx: 0, sy: window.innerWidth > 600 ? 0.26 : 0.50, far: 6.6 } : { sx: 0.44, sy: 0.02, far: 7.1, y: 0 }) } },
-        opening: { set: { ...BARE, apart: 0.02, yaw: 0.30, pitch: 0.10, far: 6.4, y: Y + 0.12, z: 0, sx: 0, sy: narrow ? 0.30 : 0.10, glow: 1 }, then: { apart: 1, yaw: narrow ? 1.12 : 0.98, pitch: 0.17, far: narrow ? 9.2 : 7.4, z: 0.34, y: Y } },
-        analyse: { set: { ...BARE, yaw: 0.50, pitch: 0.10, far: 3.5, z: 1.72, y: Y, split: 3, push: 0, spin: 0.2, ...at(0.42) }, then: { yaw: 0.66, spin: 1.1 } },
-        recon: { set: { ...BARE, yaw: -0.62, pitch: 0.12, far: 2.9, z: 0.86, y: Y, split: 1.26, push: 2.8, spin: 1.3, ...at(-0.40) }, then: { yaw: -0.46, spin: 2.6 } },
-        exposure: { set: { ...BARE, open: 0, yaw: 0.52, pitch: 0.07, far: 3.35, z: 0.02, y: Y + 0.17, split: 0.13, push: 4.4, spin: 2.6, iris: 0, ...at(0.42) }, then: { yaw: 0.32, open: 1, iris: 0.75 } },
-        records: { set: { ...BARE, yaw: -0.66, pitch: 0.12, far: 2.7, z: -0.70, y: Y, split: -0.40, push: 4.4, run: 0, iris: 1, ...at(-0.42) }, then: { yaw: -0.40, run: 1 } },
-        through: { set: { ...BARE, open: 0, yaw: 0, pitch: 0, far: 5.2, z: 0.2, y: Y, split: 3, push: 0, run: 1, iris: 1, aside: 1, floor: 0, sx: 0, sy: 0, earth: 0.12, glow: 0.8 }, then: { z: -7.2, far: 5.2, earth: 0.6, glow: 0.3 } },
-        world: { set: { yaw: 0, pitch: 0, far: narrow ? 13.8 : 12.2, z: -17, y: Y, sx: narrow ? 0 : -0.24, sy: narrow ? 0.36 : -0.04, earth: 1, rush: 0, bend: 0, lock: 0, glow: 0.3, floor: 0, room: 0.8 }, then: { far: narrow ? 13.2 : 11.6 } },
-        end: { set: { ...START, ...BARE, wet: 0.35, open: 1, apart: 0.55, yaw: -0.75, pitch: 0.14, far: 6.6, z: 0, y: Y + 0.10, sx: 0, sy: narrow ? 0.34 : 0.22 }, then: { apart: 0, open: 0, yaw: 0.0, spin: -1, far: narrow ? 5.6 : 5.9 } },
+        // An attack is stopped.
+        hero: { set: { ...START, key: 0.25, ...(narrow ? { sx: 0.16, sy: window.innerWidth > 600 ? 0.26 : 0.42, far: 4.9 } : { sx: 0.47, sy: -0.13, far: 4.85 }) } },
+        // The shield opens where it was struck.
+        opening: { set: { ...START, key: 0.25, open: 0.05, hold: 0.8, yaw: -0.12, pitch: 0.06, far: 4.7, sx: 0, sy: narrow ? 0.30 : 0.16 }, then: { open: 1, hold: 0.55, yaw: -0.42, pitch: 0.12, far: 4.55 } },
+        // Close to what was caught: light goes through it, and shows what is inside.
+        analyse: { set: { ...START, ...near(SENT), open: 0.03, hold: 0.5, yaw: 0.50, pitch: 0.30, ...above(HIT), far: 0.52, scan: 0, room: 0.2, day: 0.20, ...at(0.46) }, then: { yaw: 0.28, far: 0.46, scan: 0.68 } },
+        // The satellite looks down on the lit cities.
+        recon: { set: { ...BARE, ...near(ORBIT), shell: 0, key: 1, yaw: 0.98, pitch: 0.34, ux: -1.0, far: 1.04, sat: 1, look: 1, sweep: 0, ...at(zoom > 1.1 ? -0.62 : -0.50) }, then: { yaw: 0.80, sweep: 1 } },
+        // Cells are missing, and are put back one by one.
+        exposure: { set: { ...BARE, ...near(HOLE), yaw: 0.34, pitch: 0.16, far: 1.75, bad: 1, fixed: 0, hold: 0, ...at(0.42) }, then: { yaw: 0.16, fixed: 1 } },
+        // The days, engraved round the Earth.
+        records: { set: { ...BARE, y: -0.14, z: 0.25, shell: 0.35, yaw: -0.28, pitch: 0.40, far: 5.5, key: 0.8, ring: 1, days: 9, ...at(-0.50) }, then: { yaw: -0.05, z: 0.6, far: 5.0, days: 0 } },
+        through: { set: { ...BARE, yaw: 0, pitch: 0.10, far: 4.6, sx: 0, sy: 0, hold: 0.3 }, then: { burst: 1, far: 3.4 } },
+        world: { set: { ...BARE, shell: 0, burst: 1, day: 0.62, yaw: 0, pitch: 0, far: narrow ? 5.2 : 4.5, sx: narrow ? 0 : -0.26, sy: narrow ? 0.36 : -0.02, turn: 1, marks: 1 }, then: { far: narrow ? 4.9 : 4.25 } },
+        // The shield closes, and the sun comes up behind it.
+        end: { set: { ...BARE, open: 0.8, yaw: (sun + 180) * RAD, pitch: rise(4.4, -3), far: 4.4, sx: 0, sy: narrow ? -0.62 : -0.86, sun: 1 }, then: { open: 0, pitch: rise(3.7, 0.3), far: 3.7 } },
     };
 };
 
@@ -41,8 +62,8 @@ export function tellStory(page, world, { onScene, onSeen }) {
         if (sign === last) return;
         last = sign; list = now;
         line?.scrollTrigger?.kill(); line?.kill();
-        world.put({ x: 1, y: 0, zoom: Math.max(narrow ? 1.32 : 1, 0.82 / (window.innerWidth / window.innerHeight)) });
-        const shots = pictures(narrow), rig = world.rig;
+        const { sun } = world.home, zoom = zoomFor(window.innerWidth, window.innerHeight), shots = pictures(narrow, Math.atan2(sun.x, sun.z) / RAD, zoom), rig = world.rig;
+        world.put({ x: 1, y: 0, zoom });
         Object.assign(rig, START, shots.hero.set);
         line = gsap.timeline({ paused: true, defaults: { ease: "sine.inOut" } });
         let from = 0;
@@ -52,17 +73,11 @@ export function tellStory(page, world, { onScene, onSeen }) {
             if (name === "end") { const cut = Math.max(from, top - window.innerHeight * 1.02); line.set(rig, shot.set, cut); from = Math.max(cut, top - window.innerHeight * 0.75); line.to(rig, { ...shot.then, duration: Math.max(1, end - from), ease: "power2.inOut" }, from); continue; }
             if (name !== "hero") {
                 const go = Math.max(1, top - from);
-                if (name === "world") {
-                    line.to(rig, { ...shot.set, lock: rig.lock, duration: go, ease: "power2.out" }, from).set(rig, { lock: 0 }, from + go * 0.2);
-                } else if (name === "through") {
-                    // The layers line up first; only then the camera moves.
-                    line.to(rig, { ...shot.set, duration: go }, from);
-                } else line.to(rig, { ...shot.set, duration: go }, from);
-                if (name === "opening") line.to(rig, { cloth: 0, duration: go * 0.6, ease: "none" }, from + go * 0.25);
+                line.to(rig, { ...shot.set, duration: go, ease: name === "world" ? "power2.out" : "sine.inOut" }, from);
             }
             const hold = Math.max(1, end - top);
             if (name === "through") {
-                line.to(rig, { ...shot.then, duration: hold, ease: "power1.in" }, top)
+                line.to(rig, { ...shot.then, duration: hold, ease: "power1.inOut" }, top)
                     .to(rig, { rush: 1, duration: hold * 0.55, ease: "power2.in" }, top + hold * 0.35).to(rig, { rush: 0, duration: hold * 0.10 }, top + hold * 0.90)
                     .to(rig, { bend: 0.26, duration: hold * 0.30, ease: "power2.in" }, top + hold * 0.55).to(rig, { bend: 0, duration: hold * 0.15 }, top + hold * 0.85);
             } else if (shot.then) line.to(rig, { ...shot.then, duration: hold, ease: name === "opening" ? "power1.inOut" : "none" }, top);

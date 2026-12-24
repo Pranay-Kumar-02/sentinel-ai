@@ -20,6 +20,10 @@
 .d3-names span { position: absolute; top: 0; left: 0; display: flex; align-items: baseline; gap: 7px; height: 24px; padding: 0 9px; border-radius: 7px; background: rgba(5, 7, 8, 0.82); color: var(--text-sub); font-size: 13px; line-height: 24px; white-space: nowrap; opacity: 0; transition: opacity 0.25s; }
 .d3-names b { color: var(--text); font-size: 15px; }
 
+/* What a part of the scene stands for. */
+.d3-note { max-width: 34em; margin: clamp(12px, 2.2vh, 22px) 0 0; color: var(--text-sub); font-size: 14px; line-height: 1.45; text-wrap: pretty; }
+.d3-clock { position: absolute; right: 44px; bottom: 112px; margin: 0; text-shadow: 0 0 14px #050607, 0 0 4px #050607; }
+
 /* ── Opening panel over the scene ────────────────────────── */
 
 .d2[data-live="true"] .d2-hero { background: none; box-shadow: none; }
@@ -34,6 +38,7 @@
 
 .d3-opening { height: 210svh; }
 .d3-opening .d3-hold { justify-content: flex-end; align-items: center; padding-bottom: calc(var(--strip) + 7vh); text-align: center; }
+.d2[data-live="true"] .d3-opening .d3-hold::before { inset: 0 0 calc(var(--fade) * -1); background: linear-gradient(transparent 52svh, rgba(5, 6, 7, 0.78) 78svh, rgba(5, 6, 7, 0.88) 96svh, transparent); }
 .d3-opening h2 { font-size: clamp(54px, 10.4vw, 190px); letter-spacing: -0.062em; line-height: 0.9; }
 .d3-opening p { margin: 18px 0 0; color: var(--text-sub); font-size: clamp(16px, 1.3vw, 20px); }
 .d3-hold { position: sticky; top: 0; display: flex; flex-direction: column; height: 100svh; }
@@ -42,8 +47,15 @@
 .d3-chapter .d3-hold { justify-content: center; padding: calc(var(--bar) + 8px) 44px calc(var(--strip) + 8px); }
 .d3-chapter:is([data-scene="recon"], [data-scene="records"]) .d3-hold { align-items: flex-end; }
 .d3-text { position: relative; width: min(560px, 42vw); }
-/* A little shade behind the words, whatever passes there. */
-.d2[data-live="true"] :is(.d3-chapter, .d3-globe) .d3-hold { --at: 21%; background: radial-gradient(38% 56% at var(--at) 52%, rgba(5, 6, 7, 0.84) 30%, transparent); }
+/* A little shade behind the words, whatever passes there. It reaches 34svh past its own part and
+   fades out there, so no edge crosses the scene while one part hands over to the next. */
+.d3-hold { --fade: 34svh; }
+.d2[data-live="true"] :is(.d3-opening, .d3-chapter, .d3-globe) .d3-hold::before { content: ""; position: absolute; z-index: -1; pointer-events: none; }
+.d2[data-live="true"] :is(.d3-chapter, .d3-globe) .d3-hold { --at: 21%; --wide: 44%; --tall: 51.2%; --mid: 0.56; --core: rgba(5, 6, 7, 0.9) 42%; }
+.d2[data-live="true"] :is(.d3-chapter, .d3-globe) .d3-hold::before { --own: calc(100% - var(--fade) * 2); inset: calc(var(--fade) * -1) 0;
+  background: radial-gradient(var(--wide) var(--tall) at var(--at) calc(var(--fade) + var(--own) * var(--mid)), var(--core), transparent);
+  --ends: linear-gradient(transparent, rgba(0, 0, 0, 0.18) calc(var(--fade) * 0.3), rgba(0, 0, 0, 0.8) calc(var(--fade) * 0.75), #000 var(--fade), #000 calc(100% - var(--fade)), rgba(0, 0, 0, 0.8) calc(100% - var(--fade) * 0.75), rgba(0, 0, 0, 0.18) calc(100% - var(--fade) * 0.3), transparent);
+  -webkit-mask: var(--ends); mask: var(--ends); }
 .d2[data-live="true"] :is([data-scene="recon"], [data-scene="records"], .d3-globe) .d3-hold { --at: 80%; }
 .d3-chapter h3 { font-size: clamp(52px, min(7vw, 12vh), 128px); font-weight: 420; letter-spacing: -0.06em; line-height: 0.94; }
 .d3-say { max-width: 24em; margin: 14px 0 clamp(16px, 3.4vh, 34px); color: var(--text-sub); font-size: clamp(16px, 1.25vw, 19px); text-wrap: balance; }
@@ -68,11 +80,21 @@
   li[data-open="true"] > .d3-row .d3-more { grid-template-rows: 1fr; }
   .d3-more > span { padding-top: 0; }
   li[data-open="true"] .d3-more > span { padding-top: 5px; }
-  .d2:not([data-live="true"]) .d3-chapter .d3-still { top: 0; right: 0; width: 56%; height: 100%; }
+  .d2:not([data-live="true"]) .d3-chapter .d3-still { top: 50%; right: 0; width: min(56%, 116svh); height: auto; aspect-ratio: 6 / 5; transform: translateY(-50%); }
   .d2:not([data-live="true"]) .d3-chapter:is([data-scene="recon"], [data-scene="records"]) .d3-still { right: auto; left: 0; }
 }
 
-/* ── Through the lock, and the world behind it ───────────── */
+/* City lights or daylight can pass behind the time. */
+@media (min-width: 1001px) { .d3-clock { padding: 5px 11px; border-radius: 99px; background: rgba(5, 6, 7, 0.82); } }
+
+/* No room for name and source side by side in the open row. */
+@media (min-width: 1001px) and (max-width: 1250px) {
+  .d2[data-live="true"] .d3-chapter .d3-hold { --wide: 50%; --tall: 65.5%; --mid: 0.6; --core: rgba(5, 6, 7, 0.92) 46%; }
+  li[data-open="true"] > .d3-row small { grid-area: 3 / 2 / auto / 4; padding-top: 5px; text-align: left; }
+  .d3-rows li[data-open="true"] img { grid-row: 1 / 4; }
+}
+
+/* ── Out of the shield, and the reports from the world ───────────── */
 
 .d3-through { height: 190svh; }
 .d3-globe { position: relative; height: 150svh; }
@@ -122,14 +144,16 @@
   .d3-rail { display: none; }
   .d2[data-live="true"] .d2-scene { height: min(84vw, 520px, 44svh); }
   .d2[data-live="true"] .d2-hero h1, .d2[data-live="true"] .d2-start { text-shadow: 0 0 24px #050607; }
+  .d3-clock { position: static; order: 1; margin: 0 0 16px; font-size: 13px; }
+  .d2[data-live="true"] .d2-foot { order: 2; }
   .d3-opening { height: 170svh; }
   .d3-opening .d3-hold { padding-bottom: calc(var(--strip) + 8vh); }
-  .d3-opening h2 { font-size: 15.5vw; }
+  .d3-opening h2 { font-size: 13.8vw; }
   .d3-opening p { max-width: 20em; text-wrap: balance; }
   .d3-chapter, .d3-globe { height: auto; padding-bottom: 34svh; }
   .d3-chapter .d3-hold, .d3-globe .d3-hold { position: relative; display: block; height: auto; padding: 56svh 0 0; }
   .d3-text, .d3-globe .d3-text { width: auto; padding: 26px 20px 12px; border-radius: 26px; background: linear-gradient(170deg, rgba(17, 23, 26, 0.94), rgba(6, 8, 9, 0.96)); box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 rgba(200, 225, 235, 0.16); }
-  .d2[data-live="true"] :is(.d3-chapter, .d3-globe) .d3-hold { background: none; }
+  .d2[data-live="true"] :is(.d3-chapter, .d3-globe) .d3-hold::before { display: none; }
   .d3-chapter h3 { font-size: clamp(46px, 14vw, 104px); }
   .d3-globe h2 { font-size: clamp(34px, 10vw, 72px); }
   .d3-row { grid-template-columns: 64px minmax(0, 1fr); column-gap: 14px; padding: 12px 0; }
@@ -145,4 +169,4 @@
   .d2:not([data-live="true"]) .d3-chapter .d3-still { inset: 0 0 auto; width: 100%; height: min(80vw, 480px); }
   .d3-globe .d2-globe { inset: 0 var(--edge) auto; height: min(80vw, 480px); min-height: 0; }
 }
-@media print { .d3-world, .d3-through, .d3-rail { display: none; } .d3-opening, .d3-chapter, .d3-globe, .d3-end, .d3-hold { height: auto !important; position: static !important; } }
+@media print { .d3-world, .d3-through, .d3-rail, .d3-hold::before { display: none !important; } .d3-opening, .d3-chapter, .d3-globe, .d3-end, .d3-hold { height: auto !important; position: static !important; } }

@@ -133,7 +133,7 @@ Just as importantly, the platform's confidence scoring is honest about its own l
 
 ## Technology
 
-The frontend is built in React with Vite and plain CSS. The home page is one Three.js scene with custom shaders, lit with a CC0 light from Poly Haven. GSAP moves the page and the scene on one clock, and Lenis smooths the scroll. Tool pages load no 3D engine. How it works is described in [docs/HOME_TAKEN_APART.md](docs/HOME_TAKEN_APART.md).
+The frontend is built in React with Vite and plain CSS. The home page is one Three.js scene with custom shaders, lit with a CC0 light from Poly Haven; its Earth is made from NASA pictures and Terrain Tiles on AWS. GSAP moves the page and the scene on one clock, and Lenis smooths the scroll. Tool pages load no 3D engine. How it works is described in [docs/HOME_PROTECTED_PLANET.md](docs/HOME_PROTECTED_PLANET.md).
 
 The backend runs on FastAPI with Python 3.12, fully asynchronous throughout via httpx, so multiple external intelligence checks can run concurrently rather than blocking on each other one at a time. LLM reasoning is served through OpenRouter, which routes each request across multiple underlying models rather than depending on a single provider.
 

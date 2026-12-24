@@ -4,7 +4,7 @@
 
 import { DataUtils } from "three";
 
-// az: 0 is in front of the lock, 90 to its right. el: height. w, h: size, all in degrees.
+// az: 0 is in front of the object, 90 to its right. el: height. w, h: size, all in degrees.
 // edge: how soft the border is. fall: how much darker the far side is, [across, up].
 const LAMPS = [
     { az: -66, el: 40, w: 62, h: 40, edge: 0.10, fall: [0.55, 0.2], color: [1.0, 0.965, 0.92], power: 7.5 },

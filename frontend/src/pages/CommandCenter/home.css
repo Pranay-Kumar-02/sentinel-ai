@@ -5,7 +5,7 @@
 
 .d2 { --gap: 10px; position: relative; }
 .d2-hero { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: space-between; min-height: max(680px, calc(100svh - var(--edge) - var(--strip))); margin: 0 var(--edge); padding: 108px 44px 0; border-radius: 30px; background: #080a0c; box-shadow: inset 0 0 0 1px var(--line); overflow: clip; }
-/* One lamp behind the lock, and what it leaves on the floor. */
+/* One lamp behind the scene. */
 .d2-glow { position: absolute; inset: 0; z-index: -2;
   background:
     radial-gradient(26% 38% at 71% 36%, rgba(96, 176, 192, 0.2), transparent),

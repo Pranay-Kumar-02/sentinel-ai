@@ -1,10 +1,11 @@
-import httpx
-import os
-import re
 import asyncio
+import base64
 import copy
+import os
 import time
 from datetime import UTC, datetime
+
+import httpx
 from dotenv import load_dotenv
 
 from core.domain import check_typosquatting, hostname_from
@@ -16,6 +17,10 @@ load_dotenv()
 
 VIRUSTOTAL_KEY      = os.getenv("VIRUSTOTAL_API_KEY")
 SAFE_BROWSING_KEY   = os.getenv("GOOGLE_SAFE_BROWSING_KEY")
+
+# This many engines calling a URL malicious is a consensus; one or two is
+# common for popular, legitimate sites.
+VT_STRONG_HITS = 3
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
 def extract_domain(url: str) -> str:
@@ -29,84 +34,82 @@ async def extract_ip(domain: str) -> str | None:
     return (ipv4 or ips or [None])[0]
 
 # ── VirusTotal ─────────────────────────────────────────────────────────────────
+VT_API = "https://www.virustotal.com/api/v3"
+
+
+def _vt_verdict(malicious: int, suspicious: int) -> str:
+    return "MALICIOUS" if malicious >= VT_STRONG_HITS else "SUSPICIOUS" if malicious > 0 or suspicious > 2 else "CLEAN"
+
+
+def _vt_report(url_hash: str, stats: dict, results: dict | None, scanned_at: int | None = None, **extra) -> dict:
+    malicious, suspicious = stats.get("malicious", 0), stats.get("suspicious", 0)
+    harmless, undetected = stats.get("harmless", 0), stats.get("undetected", 0)
+    total = malicious + suspicious + harmless + undetected
+    return {
+        "malicious":     malicious,
+        "suspicious":    suspicious,
+        "harmless":      harmless,
+        "undetected":    undetected,
+        "total_engines": total,
+        "threat_score":  round((malicious + suspicious) / total * 100) if total else 0,
+        "verdict":       _vt_verdict(malicious, suspicious) if total else "PENDING",
+        "flagged": [{"engine": name, "result": r.get("result", ""), "category": r.get("category", "")}
+                    for name, r in (results or {}).items() if r.get("category") in ("malicious", "suspicious")][:10],
+        "permalink":     f"https://www.virustotal.com/gui/url/{url_hash}",
+        "scanned_at":    datetime.fromtimestamp(scanned_at, UTC).isoformat(timespec="seconds") if scanned_at else None,
+        **extra,
+    }
+
+
 async def check_virustotal(url: str) -> dict:
-    """Scan URL against 70+ antivirus engines via VirusTotal."""
+    """
+    What VirusTotal's engines say about a URL.
+
+    Asks for the report VirusTotal already has first: one request, answered at
+    once, and most links people meet are known to it. Before, every check
+    submitted a new scan and stopped waiting after 2 seconds, so even
+    wikipedia.org came back as "pending". Only an unknown URL is submitted now.
+    The free tier allows 4 requests a minute.
+    """
     if not VIRUSTOTAL_KEY:
         return {"error": "VirusTotal API key not configured"}
+    full = url if "://" in url else f"http://{url}"
+    url_id = base64.urlsafe_b64encode(full.encode()).decode().rstrip("=")
     try:
-        headers = {"x-apikey": VIRUSTOTAL_KEY}
+        async with httpx.AsyncClient(timeout=20, headers={"x-apikey": VIRUSTOTAL_KEY}) as client:
+            known = await client.get(f"{VT_API}/urls/{url_id}")
+            if known.status_code == 200:
+                data = known.json().get("data", {})
+                a = data.get("attributes", {})
+                report = _vt_report(data.get("id", ""), a.get("last_analysis_stats") or {}, a.get("last_analysis_results"),
+                                    a.get("last_analysis_date"))
+                if report["total_engines"]:
+                    return report
+            elif known.status_code == 429:
+                return {"error": "VirusTotal's free limit (4 checks a minute) is used up; try again in a minute"}
 
-        async with httpx.AsyncClient(timeout=30) as client:
-            submit = await client.post(
-                "https://www.virustotal.com/api/v3/urls",
-                headers=headers,
-                data={"url": url}
-            )
+            submit = await client.post(f"{VT_API}/urls", data={"url": full})
+            if submit.status_code == 429:
+                return {"error": "VirusTotal's free limit (4 checks a minute) is used up; try again in a minute"}
             if submit.status_code != 200:
                 return {"error": f"VirusTotal submission failed: {submit.status_code}"}
-
             analysis_id = submit.json().get("data", {}).get("id", "")
             if not analysis_id:
                 return {"error": "No analysis ID returned"}
+            url_hash = analysis_id.split("-")[1] if analysis_id.startswith("u-") else ""
 
-            # FIX: VirusTotal scans run asynchronously. A freshly-submitted
-            # URL (exactly the kind of brand-new phishing domain we most
-            # need this check for) is often still "queued" the instant we
-            # ask for results, returning 0 engines reported. This was
-            # previously reported as verdict "CLEAN" — identical to a
-            # genuinely scanned, confirmed-safe result. Now we poll briefly
-            # for real completion (capped at 2 total GET requests, on top of
-            # the 1 POST — VirusTotal's free tier allows only 4 requests per
-            # minute, so this stays safely within budget even when checking
-            # multiple URLs in one /fullscan call). If still incomplete
-            # after that, we say so explicitly instead of mislabeling it.
-            status = None
-            data = {}
-            max_polls = 2
-            for attempt in range(max_polls):
-                result = await client.get(
-                    f"https://www.virustotal.com/api/v3/analyses/{analysis_id}",
-                    headers=headers
-                )
+            a = {}
+            for _ in range(2):  # 1 look-up + 1 submission + 2 polls = the whole minute's allowance
+                await asyncio.sleep(4)
+                result = await client.get(f"{VT_API}/analyses/{analysis_id}")
                 if result.status_code != 200:
-                    return {"error": f"VirusTotal result fetch failed: {result.status_code}"}
-                data = result.json()
-                status = data.get("data", {}).get("attributes", {}).get("status")
-                if status == "completed":
                     break
-                if attempt < max_polls - 1:
-                    await asyncio.sleep(2)
-
-            stats  = data.get("data", {}).get("attributes", {}).get("stats", {})
-            malicious   = stats.get("malicious", 0)
-            suspicious  = stats.get("suspicious", 0)
-            harmless    = stats.get("harmless", 0)
-            undetected  = stats.get("undetected", 0)
-            total       = malicious + suspicious + harmless + undetected
-
-            if status != "completed" or total == 0:
-                return {
-                    "malicious": malicious,
-                    "suspicious": suspicious,
-                    "harmless": harmless,
-                    "undetected": undetected,
-                    "total_engines": total,
-                    "threat_score": 0,
-                    "verdict": "PENDING",
-                    "analysis_id": analysis_id,
-                    "note": "VirusTotal scan not yet complete — this is an incomplete result, not a confirmed-clean verdict.",
-                }
-
-            return {
-                "malicious":   malicious,
-                "suspicious":  suspicious,
-                "harmless":    harmless,
-                "undetected":  undetected,
-                "total_engines": total,
-                "threat_score": round((malicious + suspicious) / total * 100) if total > 0 else 0,
-                "verdict": "MALICIOUS" if malicious > 2 else "SUSPICIOUS" if malicious > 0 or suspicious > 2 else "CLEAN",
-                "analysis_id": analysis_id,
-            }
+                a = result.json().get("data", {}).get("attributes", {})
+                if a.get("status") == "completed":
+                    return _vt_report(url_hash, a.get("stats") or {}, a.get("results"), a.get("date"), analysis_id=analysis_id)
+            pending = _vt_report(url_hash, a.get("stats") or {}, None, analysis_id=analysis_id)
+            return {**pending, "verdict": "PENDING", "threat_score": 0,
+                    "note": "VirusTotal scan not yet complete — this is an incomplete result, not a confirmed-clean verdict."}
     except Exception as e:
         return {"error": public_error(e, 'engines/osint.py')}
 
@@ -288,8 +291,6 @@ def calculate_domain_age(created_date: str) -> dict:
 # Total number of independent signal sources this function can draw on. Used
 # to compute `confidence` below — how much of the full picture we actually
 # got, not just what the score happened to add up to.
-# Matches check_virustotal's own MALICIOUS verdict (more than 2 engines).
-VT_STRONG_HITS = 3
 
 # ── Result cache ───────────────────────────────────────────────────────────────
 # Repeated scans of the same URL (common: a user re-runs a scan, or several
@@ -475,6 +476,10 @@ async def run_osint(url: str) -> dict:
         "SUSPICIOUS" if risk_score >= 25 else
         "SAFE"
     )
+    if overall_verdict == "SAFE" and not ip:
+        # Nothing answered at this address, so there was nothing to check.
+        overall_verdict = "UNKNOWN"
+        risk_flags.append("⚪ The address did not resolve: the site is down, taken away or mistyped")
 
     result = {
         "domain":              domain,

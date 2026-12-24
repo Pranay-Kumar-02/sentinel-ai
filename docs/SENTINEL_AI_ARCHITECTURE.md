@@ -13,7 +13,7 @@ FastAPI (stateless, one process)
    ├─ core/      analyzer (LLM), llm, domain, netguard, uploads, errors, findings,
    │             emailauth (SPF/DKIM/DMARC from evidence), vulnintel (KEV + EPSS)
    ├─ engines/   osint, forensics, email_forensics, threat_feed
-   └─ routers/   breach, cve, qr, typosquat
+   └─ routers/   breach, chat, cve, qr, typosquat, …
         │
         ▼  outbound (guarded): OpenRouter, VirusTotal, Safe Browsing, RDAP,
            ip-api, URLhaus, XposedOrNot, NVD, CISA KEV, FIRST EPSS, DNS
@@ -42,6 +42,12 @@ Input is detected by content: CycloneDX/SPDX JSON, `requirements.txt`, `package-
 ### Certificate Watch (`core/ctwatch.py`, `GET /ct/watch`)
 
 crt.sh keyword search (`dNSName=%brand%`, unexpired, 3 attempts, 2 at a time, non-empty answers cached 6 h) → names grouped by site (PSL private section on, so `x.vercel.app` is its own site) → passive ownership triage: official domain → allowlist → DNS (no NS = inactive; same name-server set as the official domain, its own name servers, or ≥2 shared = likely owned; brand-protection parking NS = likely owned) → registry RDAP through IANA bootstrap for up to 30 remaining (brand-protection registrar = likely owned). The rest is "investigate", ranked by lure words, brand only as a subdomain, shared hosting platform, free automated CA, and first seen within 30 days of the newest data. A search whose results lack the official domain's own certificates is reported as incomplete and not cached. The watchlist is stored in the browser (localStorage); the server keeps no state. Brands under 4 characters are refused; brands under 6 characters must appear as a whole word or next to a lure word.
+
+When crt.sh fails or returns nothing, about 380 likely names (brand, lure word, common ending) are looked up in DNS and go through the same ownership triage. The answer is marked `names_only`, says that names outside the list are not covered, and is not saved to the watchlist.
+
+### AI model (`core/llm.py`, `POST /chat`)
+
+Two model groups. The second is asked when the first fails or takes longer than 9 s; the first good answer wins, and after 28 s the rules decide alone. Reasoning is switched off, because it can use up the whole answer. Links are scanned while the model reads. `/chat` serves the Copilot with instructions kept on the server; the page falls back to built-in answers when it returns 503.
 
 ### Text analysis without AI (`core/textrules.py`)
 

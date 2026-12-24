@@ -1,12 +1,11 @@
-import os
-import re
+import asyncio
 import io
-import base64
-import tempfile
+import os
 from pathlib import Path
 
 from core.errors import public_error
 from core.uploads import SAFE_IMAGE_FORMATS
+from core.urls import extract_urls
 import pytesseract
 from PIL import Image
 import cv2
@@ -20,16 +19,12 @@ if platform.system() == "Windows":
     if os.path.exists(windows_tesseract):
         pytesseract.pytesseract.tesseract_cmd = windows_tesseract
 
-# ── URL Extraction Helper ──────────────────────────────────────────────────────
-def extract_urls_from_text(text: str) -> list:
-    pattern = r'https?://[^\s<>"{}|\\^`\[\]]+'
-    urls = re.findall(pattern, text)
-    pattern2 = r'(?:www\.)[^\s<>"{}|\\^`\[\]]+'
-    urls2 = re.findall(pattern2, text)
-    return list(set(urls + urls2))
+# Text in photos stays readable at this size, and OCR time grows with the area.
+OCR_MAX_SIDE = 2000
+
 
 # ── SCREENSHOT / IMAGE ANALYSIS ────────────────────────────────────────────────
-async def analyze_image(file_bytes: bytes, filename: str) -> dict:
+def _read_image(file_bytes: bytes, filename: str) -> dict:
     """
     Extract text from screenshot/image using OCR then analyze for threats.
     """
@@ -41,9 +36,13 @@ async def analyze_image(file_bytes: bytes, filename: str) -> dict:
         if image.mode not in ("RGB", "L"):
             image = image.convert("RGB")
 
+        width, height = image.size
+        if max(image.size) > OCR_MAX_SIDE:
+            image.thumbnail((OCR_MAX_SIDE, OCR_MAX_SIDE), Image.LANCZOS)
+
         # Enhance image for better OCR
         img_array = np.array(image)
-        gray = cv2.cvtColor(img_array, cv2.COLOR_RGB2GRAY)
+        gray = img_array if img_array.ndim == 2 else cv2.cvtColor(img_array, cv2.COLOR_RGB2GRAY)
 
         # Apply thresholding to improve OCR accuracy
         _, thresh = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
@@ -59,10 +58,7 @@ async def analyze_image(file_bytes: bytes, filename: str) -> dict:
             extracted_text = extracted_text.strip()
 
         # Extract URLs from OCR text
-        urls = extract_urls_from_text(extracted_text)
-
-        # Image metadata
-        width, height = image.size
+        urls = extract_urls(extracted_text)
 
         return {
             "file_type":       "image",
@@ -87,7 +83,7 @@ async def analyze_image(file_bytes: bytes, filename: str) -> dict:
 
 
 # ── QR CODE ANALYSIS ───────────────────────────────────────────────────────────
-async def analyze_qr(file_bytes: bytes, filename: str) -> dict:
+def _read_qr(file_bytes: bytes, filename: str) -> dict:
     """
     Decode QR code from image and extract the URL/data inside.
     """
@@ -151,7 +147,7 @@ async def analyze_qr(file_bytes: bytes, filename: str) -> dict:
 
 
 # ── PDF ANALYSIS ───────────────────────────────────────────────────────────────
-async def analyze_pdf(file_bytes: bytes, filename: str) -> dict:
+def _read_pdf(file_bytes: bytes, filename: str) -> dict:
     """
     Extract text, links, and metadata from PDF files.
     """
@@ -179,8 +175,8 @@ async def analyze_pdf(file_bytes: bytes, filename: str) -> dict:
                     all_urls.append(link["uri"])
 
         # Also extract URLs from text
-        text_urls = extract_urls_from_text(all_text)
-        all_urls = list(set(all_urls + text_urls))
+        text_urls = extract_urls(all_text)
+        all_urls = list(dict.fromkeys(all_urls + text_urls))
 
         pdf.close()
 
@@ -213,7 +209,7 @@ async def analyze_pdf(file_bytes: bytes, filename: str) -> dict:
 
 
 # ── DOCX ANALYSIS ─────────────────────────────────────────────────────────────
-async def analyze_docx(file_bytes: bytes, filename: str) -> dict:
+def _read_docx(file_bytes: bytes, filename: str) -> dict:
     """
     Extract text and hyperlinks from Word documents.
     """
@@ -242,8 +238,8 @@ async def analyze_docx(file_bytes: bytes, filename: str) -> dict:
                     all_text += cell.text + " "
 
         # Extract URLs from text
-        text_urls = extract_urls_from_text(all_text)
-        all_urls = list(set(all_urls + text_urls))
+        text_urls = extract_urls(all_text)
+        all_urls = list(dict.fromkeys(all_urls + text_urls))
 
         # Core properties
         props = doc.core_properties
@@ -274,6 +270,24 @@ async def analyze_docx(file_bytes: bytes, filename: str) -> dict:
             "extracted_urls": [],
             "ready_for_analysis": False,
         }
+
+
+# Reading a file is pure computing and can take many seconds on a small server.
+# In a worker thread it no longer stops every other request meanwhile.
+async def analyze_image(file_bytes: bytes, filename: str) -> dict:
+    return await asyncio.to_thread(_read_image, file_bytes, filename)
+
+
+async def analyze_qr(file_bytes: bytes, filename: str) -> dict:
+    return await asyncio.to_thread(_read_qr, file_bytes, filename)
+
+
+async def analyze_pdf(file_bytes: bytes, filename: str) -> dict:
+    return await asyncio.to_thread(_read_pdf, file_bytes, filename)
+
+
+async def analyze_docx(file_bytes: bytes, filename: str) -> dict:
+    return await asyncio.to_thread(_read_docx, file_bytes, filename)
 
 
 # ── MASTER FORENSICS FUNCTION ──────────────────────────────────────────────────

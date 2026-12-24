@@ -77,6 +77,13 @@ _DELIVERY = re.compile(
     r"\b(unable|failed|missed|could\s+not|couldn'?t|held|on\s+hold|pending|re-?schedule|re-?deliver|undeliver\w*|incorrect|customs)\b",
     re.IGNORECASE,
 )
+# "Pay now or we take you to court": both halves are needed, close together.
+_PAY_OR = re.compile(
+    r"\b(?:pay(?:ment)?|settle|clear|remit|invoice|dues?|overdue|outstanding)\b.{0,160}?"
+    r"\b(?:legal\s+(?:action|proceedings|notice|steps)|court|lawsuit|sue\s+you|debt\s+collect\w*|collections?\s+agency|bailiffs?)\b"
+    r"|\b(?:legal\s+(?:action|proceedings|notice|steps)|lawsuit)\b.{0,160}?\b(?:pay\b|payment|settle|overdue|outstanding)",
+    re.IGNORECASE | re.DOTALL,
+)
 # Digits standing in for letters inside a word: BL0CKED, F1VE, T0DAY, PAYPA1.
 _LEET = re.compile(r"(?<![\w#./=@-])(?<!code )(?<!CODE )(?<!Code )[A-Z]{1,8}[015][A-Z]{1,8}(?:[015][A-Z]{1,8})?(?:'S)?(?![\w@.])")
 _HEXLIKE = re.compile(r"^[A-F0-9]+$")
@@ -241,6 +248,16 @@ def assess(text: str, urls: list[str], urgency: dict, impersonation: dict, injec
             explanation="The message asks you to confirm, update or log in to an account through a link or number "
                         "it provides.",
             recommendation="Never log in through a link in a message; go to the service directly.")
+
+    pay_or = _PAY_OR.search(text)
+    if pay_or and (hosts or _CALLBACK.search(text)) and "digital_arrest" not in found:
+        add(category="pressure", title="Threatens legal action unless you pay", entity=" ".join(pay_or.group(0).split())[:80],
+            severity="medium", confidence="medium",
+            confidence_reason="Fake overdue invoices and loan notices pair a payment link or number with a legal threat; "
+                              "matched by pattern.",
+            explanation="The message says you will face legal action unless you pay through a link or number it provides.",
+            recommendation="Do not pay through the message. Find the company's own contact details and ask whether you owe anything.",
+            false_positive_notes="Real creditors also send legal notices, usually by post and with details you can check.")
 
     prize = "prize" in found
     old_prize = _PRIZE.search(text) if (_SECOND_PERSON.search(text) or "!" in text[:200]) \

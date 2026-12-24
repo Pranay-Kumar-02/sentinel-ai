@@ -14,7 +14,9 @@
 # ─────────────────────────────────────────────────────────────────────────────
 
 import asyncio
-import socket
+import dns.asyncresolver
+import dns.exception
+import dns.resolver
 import httpx
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import JSONResponse
@@ -150,16 +152,34 @@ def generate_permutations(name: str, original_tld: str) -> list[str]:
         if re.match(r'^[a-z0-9][a-z0-9\-]*[a-z0-9]$', domain_part) or re.match(r'^[a-z0-9]$', domain_part):
             valid.add(p)
     
-    return list(valid)
+    return sorted(valid)
 
 
-def dns_resolve(domain: str) -> bool:
-    """Check if domain resolves via DNS. Returns True if registered."""
+async def is_registered(resolver: dns.asyncresolver.Resolver, domain: str) -> bool | None:
+    """True if the name exists in DNS, False if not, None if DNS did not answer."""
     try:
-        socket.gethostbyname(domain)
+        await resolver.resolve(domain, "A")
         return True
-    except (socket.gaierror, socket.herror, socket.timeout, OSError):
+    except dns.resolver.NXDOMAIN:
         return False
+    except dns.resolver.NoAnswer:
+        return True  # the name exists, without an address
+    except (dns.exception.DNSException, OSError, UnicodeError):
+        return None
+
+
+async def registered_of(names: list[str]) -> list[bool | None]:
+    """Look the names up together. The old version used a thread per name, and a
+    small server has five: 99 names took 15 seconds."""
+    resolver = dns.asyncresolver.Resolver()
+    resolver.lifetime = 4.0
+    slots = asyncio.Semaphore(48)
+
+    async def one(name: str):
+        async with slots:
+            found = await is_registered(resolver, name)
+            return found if found is not None else await is_registered(resolver, name)
+    return await asyncio.gather(*(one(n) for n in names))
 
 
 async def check_domain_live(client: httpx.AsyncClient, domain: str) -> dict:
@@ -235,14 +255,7 @@ async def check_typosquat(
     # Limit to 300 for performance
     permutations = permutations[:300]
     
-    # DNS check all permutations concurrently using thread pool
-    loop = asyncio.get_running_loop()
-    
-    dns_tasks = [
-        loop.run_in_executor(None, dns_resolve, perm)
-        for perm in permutations
-    ]
-    dns_results = await asyncio.gather(*dns_tasks)
+    dns_results = await registered_of(permutations)
     
     # Filter registered domains
     registered = [
@@ -285,6 +298,7 @@ async def check_typosquat(
         "tld":                   tld,
         "total_permutations":    len(permutations),
         "registered_count":      len(registered),
+        "unanswered_count":      sum(r is None for r in dns_results),
         "registered":            registered_details,
         "risk_level":            "CRITICAL" if len(registered) > 10
                                  else "HIGH" if len(registered) > 5

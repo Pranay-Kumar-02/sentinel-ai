@@ -136,6 +136,10 @@ def test_route(client, offline, monkeypatch):
             raise ctwatch.SourceUnavailable("crt.sh did not answer (HTTP 502).")
         return ROWS
     monkeypatch.setattr(ctwatch, "crtsh_search", search)
+
+    async def nothing(label, official):
+        return {}, 378
+    monkeypatch.setattr(ctwatch, "names_in_dns", nothing)
     assert client.get("/ct/watch", params={"target": "a b c d"}).status_code == 400
     assert client.get("/ct/watch", params={"target": "downbrand.com"}).status_code == 503
     res = client.get("/ct/watch", params={"target": "paypal.com"})

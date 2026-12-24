@@ -2,6 +2,32 @@
 
 What each branch changed, how it was checked, and what was not checked. Newest first.
 
+## `fix/every-feature-works` (contains PRs #30 and #33)
+
+Every feature was run on the live site on 2026-12-24 with made-up input. What did not work, and the fix:
+
+| Feature | On the live site | Fix |
+|---|---|---|
+| AI verdict | No answer for an email, a PDF and a Word file; 48–77 s | Fixed free models, reasoning off, a second model after 9 s, 28 s limit |
+| All requests | One picture being read held up every other visitor | File, QR and picture reading run in threads |
+| Copilot | No AI endpoint, only built-in answers | `POST /chat` |
+| VirusTotal | "Pending" even for wikipedia.org | The existing report is read first |
+| QR scanner | "Clean" while VirusTotal was unfinished; "malicious" on one engine | Unfinished is "not checked"; same thresholds as the link check |
+| Breach Monitor | Details missing for 157 of 217 breaches; 15 s | The two published breach lists, cached for a day |
+| Certificate Watch | Error whenever crt.sh is down | DNS look-up of likely names, labelled as such |
+| Look-alike Domains | 15.7 s | Asynchronous DNS |
+| Links | Listed twice, kept closing punctuation, missed `sbi-kyc.top/login`, missed links in HTML-only email | One link finder (`core/urls.py`) |
+| Vulnerability search | The first visitor after a restart waited for the exploit lists | Lists load at start-up |
+| Domain check | An address that does not exist was "safe" | "Unknown" |
+
+New rule: a payment link or number together with a legal threat.
+
+Rules on the held-out sets, before and after: phishing email flagged 55.2% → 57.7% (437/757), genuine email flagged 1.4% → 1.5% (30/2,042), SMS unchanged, Indian hand-checked sample unchanged (79.4%), synthetic Indian scams 68.1% → 68.3% ([older sets](eval/scam-heldout-links.md), [Indian set](eval/scam-india-heldout-links.md)).
+
+Checks: backend 493 passed / 1 skipped, frontend 299 passed, build, and every tool used in a browser against a local server. Real breach, DNS and RDAP services: 217 breaches with no details missing in 3.4 s, 99 look-alike names in 8.9 s, Certificate Watch in 15–22 s with crt.sh down.
+
+**Not verified before deployment:** AI answers, `/chat`, VirusTotal, Safe Browsing and picture text reading; the keys and Tesseract exist only on the server. The free AI account allows about 50 requests a day; after that the rules decide.
+
 ## `fix/threat-feed` (builds on `main`)
 
 - **Cause**: `_geo_lookup` called the async `extract_ip` without `await`, so every item with a domain name held a coroutine that could not be turned into JSON. No test covered the endpoint with data; `tests/test_threat_feed.py` now does, with URLhaus, DNS and ip-api faked.

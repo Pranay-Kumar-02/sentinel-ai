@@ -2,20 +2,44 @@ from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from core.analyzer import full_analysis
+from core.domain import hostname_from, is_official
+from core.urls import extract_urls
 from engines.osint import run_osint
 from engines.forensics import run_forensics
 from engines.email_forensics import analyze_email_headers
 from engines import threat_feed
 from engines.threat_feed import fetch_recent_threats
+from core import vulnintel
+from core.errors import public_error
+from routers.breach import breach_details
+from contextlib import asynccontextmanager
 import os
 import asyncio
+import httpx
 import uvicorn
+
+# ── Start-up ──────────────────────────────────────────────────────────────
+async def load_lists():
+    """Fetch the daily lists before anyone asks; otherwise the first visitor waits for them."""
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        for exc in await asyncio.gather(vulnintel.FEEDS.ensure(), breach_details(client), return_exceptions=True):
+            if isinstance(exc, Exception):
+                public_error(exc, "start-up lists")  # loaded again on first use
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    task = asyncio.create_task(load_lists())
+    yield
+    task.cancel()
+
 
 # ── App Setup ─────────────────────────────────────────────────────────────
 app = FastAPI(
     title="Sentinel AI",
     description="Enterprise Cyber Threat Intelligence Platform",
-    version="3.0.0"
+    version="3.0.0",
+    lifespan=lifespan,
 )
 from routers.breach import router as breach_router
 app.include_router(breach_router)
@@ -31,8 +55,9 @@ from routers.cmdcheck import router as cmdcheck_router
 app.include_router(cmdcheck_router)
 from routers.wfaudit import router as wfaudit_router
 app.include_router(wfaudit_router)
+from routers.chat import router as chat_router
+app.include_router(chat_router)
 from routers.qr import router as qr_router
-from core.errors import public_error
 from core.uploads import EXTENSIONS, read_upload, sniff_type
 from core.ratelimit import RateLimitMiddleware
 from pathlib import Path
@@ -53,6 +78,7 @@ app.include_router(qr_router)
 _default_origins = [
     "http://localhost:5173", "http://127.0.0.1:5173",
     "http://localhost:5174", "http://127.0.0.1:5174",
+    "https://sentinel-ai-two-beryl.vercel.app",  # the Vercel copy of the site
 ]
 _extra_origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
 ALLOWED_ORIGINS = _default_origins + _extra_origins
@@ -93,6 +119,26 @@ def escalate_verdict(current: str, candidates) -> str:
         if VERDICT_RANK.get(v, 0) > VERDICT_RANK.get(best, 0):
             best = v
     return best
+
+
+def links_to_scan(urls: list[str], limit: int = 3) -> list[str]:
+    """One link per site, sites that are not a known brand's own first: a scam
+    mail often carries several real links around the bad one."""
+    per_site: dict[str, str] = {}
+    for url in urls:
+        per_site.setdefault(hostname_from(url), url)
+    return sorted(per_site.values(), key=lambda u: is_official(hostname_from(u)))[:limit]
+
+
+async def scan_links(urls: list[str]) -> list[dict]:
+    results = await asyncio.gather(*(run_osint(u) for u in urls), return_exceptions=True)
+    return [r for r in results if isinstance(r, dict)]
+
+
+def link_verdicts(osint_results: list[dict]) -> list[str]:
+    # UNKNOWN means a link could not be checked; it must not lower or raise the rest.
+    return [v for v in (o.get("overall_verdict", "SAFE") for o in osint_results) if v != "UNKNOWN"]
+
 
 # ── Request Models ────────────────────────────────────────────────────────
 
@@ -170,22 +216,15 @@ async def fullscan(request: FullScanRequest):
     if not request.text.strip():
         raise HTTPException(400, "Input cannot be empty")
     try:
-        llm_result   = await full_analysis(request.text)
-        osint_results = []
-
+        # The links are checked while the AI reads the text, not after it.
+        early = links_to_scan(extract_urls(request.text)) if request.run_osint else []
+        llm_result, osint_results = await asyncio.gather(full_analysis(request.text), scan_links(early))
         if request.run_osint:
-            urls = llm_result.get("auto_extracted", {}).get("urls", [])
-            # Scan up to 3 URLs at the same time, like /forensics and /email do.
-            raw_osints = await asyncio.gather(
-                *[run_osint(u) for u in urls[:3]], return_exceptions=True
-            )
-            osint_results = [o for o in raw_osints if isinstance(o, dict)]
+            found = links_to_scan(llm_result.get("auto_extracted", {}).get("urls", []))
+            osint_results += await scan_links([u for u in found if u not in early])
 
-        master_verdict = llm_result.get("summary", {}).get("verdict", "UNKNOWN")
-        master_verdict = escalate_verdict(
-            master_verdict,
-            [o.get("overall_verdict", "SAFE") for o in osint_results],
-        )
+        master_verdict = escalate_verdict(llm_result.get("summary", {}).get("verdict", "UNKNOWN"),
+                                          link_verdicts(osint_results))
 
         return {
             "master_verdict": master_verdict,
@@ -252,26 +291,14 @@ Type: {forensics_result.get('file_type')}
 Extracted Content:
 {extracted_text}
 """
-        llm_result = await full_analysis(analysis_input)
-
-        # Step 3 — OSINT on extracted URLs (parallel execution)
-        osint_results = []
+        # Step 3 — The links in the file, checked while the AI reads the text
         all_urls = forensics_result.get("extracted_urls", [])
-        if all_urls:
-            raw_osints = await asyncio.gather(
-                *[run_osint(u) for u in all_urls[:3]],
-                return_exceptions=True
-            )
-            for item in raw_osints:
-                if isinstance(item, dict):
-                    osint_results.append(item)
+        llm_result, osint_results = await asyncio.gather(
+            full_analysis(analysis_input, urls=all_urls), scan_links(links_to_scan(all_urls)))
 
         # Step 4 — Master verdict
-        master_verdict = llm_result.get("summary", {}).get("verdict", "UNKNOWN")
-        master_verdict = escalate_verdict(
-            master_verdict,
-            [o.get("overall_verdict", "SAFE") for o in osint_results],
-        )
+        master_verdict = escalate_verdict(llm_result.get("summary", {}).get("verdict", "UNKNOWN"),
+                                          link_verdicts(osint_results))
 
         return {
             "forensics":      forensics_result,
@@ -328,19 +355,10 @@ Email Body Preview:
 
 Analyze this email for threats, phishing, BEC, spoofing, or malicious intent.
 """
-        llm_result = await full_analysis(analysis_input)
-
-        # Step 3 — OSINT on body URLs (parallel execution)
-        osint_results = []
-        body_urls = email_result.get("body_urls", [])[:2]
-        if body_urls:
-            raw_osints = await asyncio.gather(
-                *[run_osint(u) for u in body_urls],
-                return_exceptions=True
-            )
-            for item in raw_osints:
-                if isinstance(item, dict):
-                    osint_results.append(item)
+        # Step 3 — The links in the body, checked while the AI reads the email
+        body_urls = email_result.get("body_urls", [])
+        llm_result, osint_results = await asyncio.gather(
+            full_analysis(analysis_input, urls=body_urls), scan_links(links_to_scan(body_urls)))
 
         # Step 4 — Final master verdict
         # Use highest severity between email forensics and LLM
@@ -348,10 +366,7 @@ Analyze this email for threats, phishing, BEC, spoofing, or malicious intent.
         llm_verdict   = llm_result.get("summary", {}).get("verdict", "UNKNOWN")
 
         master_verdict = escalate_verdict(email_verdict, [llm_verdict])
-        master_verdict = escalate_verdict(
-            master_verdict,
-            [o.get("overall_verdict", "SAFE") for o in osint_results],
-        )
+        master_verdict = escalate_verdict(master_verdict, link_verdicts(osint_results))
 
         return {
             "master_verdict":   master_verdict,

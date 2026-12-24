@@ -24,7 +24,7 @@
 | OSINT Recon (VirusTotal, Safe Browsing, RDAP, ip-api, typosquatting) | **Working**; 3 sources need API keys | `engines/osint.py` |
 | Forensics Lab (image OCR, PDF, DOCX, QR) | **Working**; OCR needs Tesseract on the host | `engines/forensics.py`, `routers/qr.py` |
 | Email Analyzer (headers, SPF/DKIM/DMARC, hops) | **Working** | `engines/email_forensics.py` |
-| Live threat feed + globe | **Working, real data** (URLhaus) | `engines/threat_feed.py` |
+| Live threat feed + globe | **Working, real data** (OffSeq Mirage attacks on the globe, URLhaus malware links) | `engines/live_attacks.py`, `engines/threat_feed.py` |
 | Breach Monitor (XposedOrNot) | **Working** | `routers/breach.py` |
 | Typosquat Watchdog | **Working** | `routers/typosquat.py` |
 | CVE Pulse (NVD) | **Working** | `routers/cve.py` |

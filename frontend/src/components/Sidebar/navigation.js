@@ -26,8 +26,9 @@ export const NAV_GROUPS = [
     },
     {
         id: "exposure", label: "Exposure", icon: "M12 4 21 20H3zM12 10v4M12 17v.1", pages: [
-            { path: "/intelligence", label: "Live Threats", tab: "Live threats", desc: "Malware servers just reported" },
+            { path: "/intelligence", label: "Live Threats", tab: "Live threats", desc: "Real attacks, live on a globe" },
             { path: "/cve", label: "CVE Pulse", tab: "Vulnerabilities", desc: "Which flaws attackers use now" },
+            { path: "/repo", label: "Repo Check", tab: "Repository", desc: "What a repository runs when you open it" },
             { path: "/deps", label: "Dependency Risk", tab: "Dependencies", desc: "Which packages to update first" },
             { path: "/workflows", label: "Workflow Audit", tab: "Workflows", desc: "Risky GitHub Actions settings" },
             { path: "/secrets", label: "Secret Scanner", tab: "Secrets", desc: "Leaked keys in code or text" },

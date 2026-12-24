@@ -26,7 +26,7 @@ const EXAMPLE = JSON.stringify({
 const FORMATS = [
     ["CycloneDX or SPDX", "A software bill of materials (SBOM) in JSON"],
     ["requirements.txt", "Python packages with name==version lines"],
-    ["package-lock.json", "npm packages with their exact versions"],
+    ["Lock files", "npm, yarn, pnpm, poetry, uv and Cargo, with the exact versions"],
     ["Trivy or Grype", "The scanner’s own JSON report, ranked again here"],
 ];
 const flaws = (n) => `${n} known ${n === 1 ? "flaw" : "flaws"}`;
@@ -53,7 +53,7 @@ function Plan({ plan }) {
     const [copied, setCopied] = useState("");
     return (
         <section className="ns-lit">
-            <div className="ns-cap pkg-head"><h2>What to upgrade, most urgent first</h2><span>One square for each flaw</span></div>
+            <div className="ns-cap pkg-head"><h2>What to do, most urgent first</h2><span>One square for each flaw</span></div>
             <ol className="pkg-plan">
                 {plan.map((p) => (
                     <li key={p.key}>
@@ -119,10 +119,10 @@ export default function DependencyRisk() {
         const n = data.vulnerabilities;
         return (
             <>
-                <VerdictHead scale={false} title={n === 0 ? "No known flaws in these versions" : act ? `${act} ${act === 1 ? "flaw needs" : "flaws need"} a fix now` : `${flaws(n)}, none seen in attacks`}>
+                <VerdictHead scale={false} title={data.malware ? `${data.malware} ${data.malware === 1 ? "package is" : "packages are"} known malware` : n === 0 ? "No known flaws in these versions" : act ? `${act} ${act === 1 ? "flaw needs" : "flaws need"} a fix now` : `${flaws(n)}, none seen in attacks`}>
                     <p>{n === 0
                         ? `${data.packages_checked} ${data.packages_checked === 1 ? "package" : "packages"} checked. That covers published advisories only. It is not proof that the code is secure.`
-                        : `${flaws(n)} in ${data.vulnerable_packages} of ${data.packages_checked} ${data.packages_checked === 1 ? "package" : "packages"}.${act ? " Attackers are using the ones marked “Act now”." : ""}`}</p>
+                        : `${flaws(n)} in ${data.vulnerable_packages} of ${data.packages_checked} ${data.packages_checked === 1 ? "package" : "packages"}.${data.malware ? " Remove the malware first. It is at the top of the list." : act ? " Attackers are using the ones marked “Act now”." : ""}`}</p>
                     <div className="look-again"><button type="button" className="ns-btn" data-quiet="" onClick={() => { reset(); setContent(""); setFilename(""); }}>Check another list</button></div>
                 </VerdictHead>
                 <Result data={data} />
@@ -145,7 +145,7 @@ export default function DependencyRisk() {
             <div className="ns-work">
                 <div className="ns-two">
                     <SourceForm
-                        label={filename ? `From ${filename}` : "Package list or scanner report"} value={content} onChange={(v) => { setContent(v); setFilename(""); }} onSubmit={(v) => check(v)} onFiles={pick} picks={[{ label: "Choose a file", accept: ".json,.txt,.cdx,.spdx" }]}
+                        label={filename ? `From ${filename}` : "Package list or scanner report"} value={content} onChange={(v) => { setContent(v); setFilename(""); }} onSubmit={(v) => check(v)} onFiles={pick} picks={[{ label: "Choose a file", accept: ".json,.txt,.cdx,.spdx,.lock,.yaml" }]}
                         placeholder={"django==3.2.0\nrequests==2.19.0"} button="Check packages" error={error} sample={{ label: "Load an example", onClick: () => { setContent(EXAMPLE); setFilename("example.cdx.json"); } }}
                         hint="The list goes to Sentinel’s server, which looks up names and versions in OSV.dev. Nothing is stored."
                     />

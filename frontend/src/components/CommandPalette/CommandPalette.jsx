@@ -10,7 +10,7 @@ import "./palette.css";
 const ALSO = {
     "/": "home dashboard", "/scanner": "new scan phishing sms", "/email": "headers spf dkim dmarc", "/forensics": "image pdf ocr metadata", "/cve": "vulnerability kev epss patch",
     "/typosquat": "typosquat watchdog", "/ctwatch": "ct logs", "/breach": "hibp password leak", "/intelligence": "live intelligence threat feed map", "/cmdcheck": "clickfix",
-    "/deps": "packages npm pip lockfile", "/workflows": "github actions", "/secrets": "api keys tokens", "/easy": "simple", "/workspace": "workspace modules",
+    "/deps": "packages npm pip lockfile yarn pnpm cargo malware", "/repo": "github repository pull request clone worm supply chain mcp hooks tasks malware", "/workflows": "github actions", "/secrets": "api keys tokens", "/easy": "simple", "/workspace": "workspace modules",
 };
 const KEYS = { "/": "Ctrl Shift H", "/scanner": "Ctrl Shift S", "/forensics": "Ctrl Shift F", "/osint": "Ctrl Shift O", "/history": "Ctrl H" };
 

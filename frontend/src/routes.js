@@ -29,6 +29,7 @@ const LOAD = {
     "/deps": () => import("./pages/Workspace/DependencyRisk"),
     "/ctwatch": () => import("./pages/Workspace/CTWatch"),
     "/cmdcheck": () => import("./pages/Workspace/CommandCheck"),
+    "/repo": () => import("./pages/Workspace/RepoCheck"),
     "/workflows": () => import("./pages/Workspace/WorkflowAudit"),
     "/secrets": () => import("./pages/Workspace/SecretScanner"),
     "/qrscanner": () => import("./pages/Workspace/QRSafeScanner"),

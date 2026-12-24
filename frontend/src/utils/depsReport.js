@@ -9,6 +9,7 @@ export function packageLabel(p) {
 export function upgradeAdvice(a) {
     const fixable = a.vulns.length - a.unfixed;
     const plural = (n, w) => (n === 1 ? w : `${n} ${w}s`);
+    if (a.malware) return "Remove it: this version is malware · Treat every computer that installed it as compromised";
     const parts = [];
     if (a.urgent > 0) {
         parts.push(a.upgrade_urgent

@@ -3,14 +3,16 @@ Dependency risk: which of a project's known vulnerabilities to fix first.
 
 Input is one file, detected by content:
   * SBOMs: CycloneDX JSON, SPDX JSON
-  * Lockfiles: requirements.txt (pinned ==), package-lock.json (v2/v3)
+  * Lockfiles: package-lock.json, yarn.lock, pnpm-lock.yaml, poetry.lock,
+    uv.lock, Cargo.lock, requirements.txt (pinned ==)
   * Scanner reports: Trivy JSON, Grype JSON
 
 SBOMs and lockfiles list packages; their known vulnerabilities come from
 OSV.dev (free, no key). Scanner reports already list matched
 vulnerabilities, which are used as reported. Every vulnerability is then
 ranked with core.vulnintel (CISA KEV, FIRST EPSS, CVSS), and the result
-says which upgrade removes it.
+says which upgrade removes it. A version that is itself malware (OSV MAL-
+records) always comes first: it has no CVSS, and the attack is the package.
 
 Untrusted input: files are parsed as data only, sizes are capped, and
 nothing in them is executed or fetched.
@@ -21,10 +23,12 @@ import asyncio
 import json
 import re
 import time
+import tomllib
 from datetime import UTC, datetime
 from urllib.parse import unquote
 
 import httpx
+import yaml
 
 from core import cvss as cvsslib
 from core import vulnintel
@@ -32,6 +36,7 @@ from core import vulnintel
 OSV_BATCH = "https://api.osv.dev/v1/querybatch"
 OSV_VULN = "https://api.osv.dev/v1/vulns/{id}"
 MAX_PACKAGES = 2000
+MAX_LOOKUP = 12_000  # malware lookup only: IDs come back in batches, without one request for each advisory
 MAX_VULN_DETAILS = 600
 BATCH_SIZE = 500
 _DETAIL_TTL = 24 * 3600
@@ -137,6 +142,46 @@ def _requirements(text: str) -> tuple[list[dict], int]:
     return pkgs, unpinned
 
 
+# yarn 1: `name@range, name@range:` then `version "1.2.3"`. yarn 2+: `"name@npm:range":` then `version: 1.2.3`.
+_YARN_HEAD = re.compile(r'^"?((?:@[^@/"]+/)?[^@"\s]+)@(?:(npm):)?([^",]*)')
+_YARN_VERSION = re.compile(r'^\s+version:?\s+"?([^"\s]+)"?\s*$')
+
+
+def _yarn_lock(text: str) -> list[dict]:
+    out, name = [], None
+    for line in text.splitlines():
+        if line and not line[0].isspace() and not line.startswith("#"):
+            m = _YARN_HEAD.match(line)
+            name = None
+            if m and not re.match(r"(?:workspace|link|portal|file|patch):", m.group(3)):
+                alias = m.group(2) and re.match(r"((?:@[^@/]+/)?[A-Za-z][^@]*)@", m.group(3))  # "alias@npm:real@range"
+                name = alias.group(1) if alias else m.group(1)
+        elif name and (m := _YARN_VERSION.match(line)):
+            out.append(_pkg(name, m.group(1), ecosystem="npm"))
+            name = None
+    return out
+
+
+# pnpm keys: /name@1.2.3(peer) or name@1.2.3(peer); /name/1.2.3 before version 6.
+_PNPM_KEY = re.compile(r"^/?((?:@[^/@]+/)?[^/@]+)[@/](\d[^(_/]*)")
+
+
+def _pnpm_lock(doc: dict) -> list[dict]:
+    keys = [str(k) for k in (doc.get("packages") or {})]
+    return [_pkg(m.group(1), m.group(2), ecosystem="npm") for k in keys if (m := _PNPM_KEY.match(k))]
+
+
+def _toml_lock(doc: dict, ecosystem: str) -> list[dict]:
+    """poetry.lock, uv.lock and Cargo.lock all list [[package]] name and version. The project itself has no registry source."""
+    out = []
+    for p in doc.get("package") or []:
+        source = p.get("source")
+        local = isinstance(source, dict) and any(k in source for k in ("virtual", "editable", "directory"))
+        if not local and not (ecosystem == "crates.io" and not source):
+            out.append(_pkg(p.get("name"), p.get("version"), ecosystem=ecosystem))
+    return out
+
+
 def _trivy(doc: dict) -> list[dict]:
     findings = []
     for res in doc.get("Results") or []:
@@ -166,13 +211,13 @@ def _grype(doc: dict) -> list[dict]:
     return findings
 
 
-def parse(content: str, filename: str = "") -> dict:
+def parse(content: str, filename: str = "", limit: int = MAX_PACKAGES) -> dict:
     """Detect the format and return {format, packages | findings, notes}."""
     text = content.strip()
     if not text:
         raise DepsError("The file is empty.")
     doc = None
-    if text[:1] in "{[":
+    if text[:1] in "{[" and not text.startswith("[["):  # [[ starts a TOML table, as in poetry.lock
         try:
             doc = json.loads(text)
         except json.JSONDecodeError as exc:
@@ -193,6 +238,24 @@ def parse(content: str, filename: str = "") -> dict:
             raise DepsError("Unrecognised JSON. Supported: CycloneDX or SPDX SBOM, package-lock.json, Trivy or Grype JSON report.")
     elif doc is not None:
         raise DepsError("Unrecognised JSON. Supported: CycloneDX or SPDX SBOM, package-lock.json, Trivy or Grype JSON report.")
+    elif "\n[[package]]" in f"\n{text}":
+        try:
+            doc = tomllib.loads(text)
+        except tomllib.TOMLDecodeError:
+            raise DepsError("The file looks like a lock file but could not be parsed.") from None
+        if any("checksum" in p or str(p.get("source", "")).startswith("registry+") for p in doc["package"]) or filename.lower().endswith("cargo.lock"):
+            fmt, pkgs = "Cargo.lock", _toml_lock(doc, "crates.io")
+        else:
+            fmt, pkgs = "uv.lock" if "requires-python" in doc else "poetry.lock", _toml_lock(doc, "PyPI")
+    elif re.match(r"(?:---\s*)?lockfileVersion:", text):
+        try:
+            # The CSafeLoader never builds Python objects, and pnpm writes one document per file or two.
+            docs = [d for d in yaml.load_all(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) if isinstance(d, dict)]
+        except (yaml.YAMLError, RecursionError):
+            raise DepsError("The file looks like pnpm-lock.yaml but could not be parsed.") from None
+        fmt, pkgs = "pnpm-lock.yaml", [p for d in docs for p in _pnpm_lock(d)]
+    elif "yarn lockfile v1" in text[:400] or "\n__metadata:" in f"\n{text[:2000]}":
+        fmt, pkgs = "yarn.lock", _yarn_lock(text)
     else:
         fmt = "requirements.txt"
         pkgs, unpinned = _requirements(text)
@@ -200,7 +263,7 @@ def parse(content: str, filename: str = "") -> dict:
             notes.append(f"{unpinned} line{'s' if unpinned != 1 else ''} without an exact version (==) were skipped: "
                          "a version is needed to know which vulnerabilities apply.")
         if not pkgs:
-            raise DepsError("No pinned packages found. Supported text format: requirements.txt with name==version lines.")
+            raise DepsError("No pinned packages found. Supported: requirements.txt with name==version lines, and the lock files of npm, yarn, pnpm, poetry, uv and Cargo.")
     total = len(pkgs)
     pkgs = [p for p in pkgs if p and p.get("version") and (p.get("purl") or p.get("ecosystem"))]
     if total - len(pkgs):
@@ -211,9 +274,9 @@ def parse(content: str, filename: str = "") -> dict:
         if key not in seen:
             seen.add(key)
             unique.append(p)
-    if len(unique) > MAX_PACKAGES:
-        notes.append(f"Only the first {MAX_PACKAGES} of {len(unique)} packages were checked.")
-        unique = unique[:MAX_PACKAGES]
+    if len(unique) > limit:
+        notes.append(f"Only the first {limit:,} of {len(unique):,} packages were checked.")
+        unique = unique[:limit]
     return {"format": fmt, "packages": unique, "notes": notes}
 
 
@@ -275,12 +338,14 @@ def _query(p: dict) -> dict:
 async def osv_batch(client: httpx.AsyncClient, packages: list[dict]) -> list[list[str]]:
     """Vulnerability IDs per package (input order). Follows OSV pagination."""
     ids: list[list[str]] = [[] for _ in packages]
-    for start in range(0, len(packages), BATCH_SIZE):
-        chunk = list(range(start, min(start + BATCH_SIZE, len(packages))))
-        queries = {i: _query(packages[i]) for i in chunk}
+    sem = asyncio.Semaphore(4)
+
+    async def chunk(start: int):
+        queries = {i: _query(packages[i]) for i in range(start, min(start + BATCH_SIZE, len(packages)))}
         while queries:
             order = list(queries)
-            res = await client.post(OSV_BATCH, json={"queries": [queries[i] for i in order]})
+            async with sem:
+                res = await client.post(OSV_BATCH, json={"queries": [queries[i] for i in order]})
             res.raise_for_status()
             nxt = {}
             for i, r in zip(order, res.json().get("results", [])):
@@ -288,6 +353,8 @@ async def osv_batch(client: httpx.AsyncClient, packages: list[dict]) -> list[lis
                 if r.get("next_page_token"):
                     nxt[i] = {**queries[i], "page_token": r["next_page_token"]}
             queries = nxt
+
+    await asyncio.gather(*(chunk(s) for s in range(0, len(packages), BATCH_SIZE)))
     return ids
 
 
@@ -324,6 +391,66 @@ def _from_osv(pkg: dict, rec: dict) -> dict:
             "url": f"https://osv.dev/vulnerability/{rec['id']}"}
 
 
+# ── Malware ─────────────────────────────────────────────────────────────────
+
+_MALWARE = re.compile(r"^(?:embedded )?malicious (?:code|dropper|versions?|package) (?:in|of|published)\b|\bcontains? (?:embedded )?malicious code\b", re.IGNORECASE)
+
+
+def is_malware(rec_id: str, aliases: list[str], summary: str) -> bool:
+    """Whether an advisory says that the package itself is malware. MAL- is OSV's own prefix for that."""
+    return any(str(i).upper().startswith("MAL-") for i in [rec_id, *aliases]) or bool(_MALWARE.search(summary or ""))
+
+
+def _where(text: str, name: str, version: str) -> int:
+    """Position of the entry for this version: the place where the name stands closest before it."""
+    best, at = 400, 0
+    for m in re.finditer(rf"(?<![\w.-]){re.escape(name)}(?![\w-])", text):
+        gap = text.find(version, m.end(), m.end() + best)
+        if gap >= 0:
+            best, at = gap - m.end(), m.start()
+        if best <= 1:
+            break
+    return at
+
+
+async def malicious(files: dict[str, str]) -> dict:
+    """Known malware among the locked versions of several lock files. Only names and versions are sent to OSV."""
+    wanted: dict[tuple, dict] = {}
+    notes, read = [], []
+    for name, text in files.items():
+        try:
+            parsed = await asyncio.to_thread(parse, text, name, MAX_LOOKUP)  # a large lock file takes most of a second
+        except DepsError as exc:
+            notes.append(f"{name}: {exc}")
+            continue
+        read.append(name)
+        notes += [f"{name}: {n}" for n in parsed["notes"]]
+        for p in parsed.get("packages", []):
+            wanted.setdefault((p["ecosystem"], p["name"], p["version"]), {**p, "file": name})
+    packages = list(wanted.values())
+    if len(packages) > MAX_LOOKUP:
+        notes.append(f"Only the first {MAX_LOOKUP:,} of {len(packages):,} packages were checked.")
+        packages = packages[:MAX_LOOKUP]
+    hits, checked = [], bool(packages)
+    if packages:
+        try:
+            async with httpx.AsyncClient(timeout=30.0, headers={"User-Agent": "Sentinel-AI"}) as client:
+                ids = await osv_batch(client, packages)
+                bad = [(p, next(i for i in lst if i.startswith("MAL-"))) for p, lst in zip(packages, ids) if any(i.startswith("MAL-") for i in lst)]
+                details = await osv_details(client, list(dict.fromkeys(i for _, i in bad[:100])))
+        except (httpx.HTTPError, ValueError, KeyError):
+            bad, details, checked = [], {}, False
+            notes.append("OSV.dev could not be reached, so the packages were not compared with known malware.")
+        for p, i in bad:
+            rec = details.get(i, {})
+            text = files[p["file"]]
+            at = _where(text, p["name"], p["version"])
+            hits.append({"file": p["file"], "line": text.count("\n", 0, at) + 1, "name": p["name"], "version": p["version"], "ecosystem": p["ecosystem"],
+                         "id": i, "published": (rec.get("published") or "")[:10] or None, "url": f"https://osv.dev/vulnerability/{i}",
+                         "summary": (rec.get("summary") or f"Malicious code in {p['name']}")[:300].rstrip(".") + "."})
+    return {"malicious": hits, "checked": len(packages) if checked else 0, "files": read, "notes": notes, "source": "OSV.dev"}
+
+
 # ── Ranking ─────────────────────────────────────────────────────────────────
 
 def _rank(f: dict) -> dict:
@@ -334,11 +461,16 @@ def _rank(f: dict) -> dict:
     if severity == "MODERATE":
         severity = "MEDIUM"
     priority = vulnintel.prioritize(cve or f["id"], cvss=parsed)
-    if not cve:
+    malware = is_malware(f["id"], f.get("aliases", []), f.get("summary", ""))
+    if malware:
+        priority.update(tier="act", label=vulnintel.TIER_LABEL["act"], reasons=[
+            {"source": "OSV.dev", "date": None, "text": "This version is malware itself. Remove it, and treat every computer that installed it as compromised"},
+            *(r for r in priority["reasons"] if r["source"])])
+    elif not cve:
         priority["reasons"].append({"source": "Sentinel", "date": None,
                                     "text": "No CVE ID, so CISA KEV and EPSS cannot be checked; ranked on severity only"})
     return {
-        "id": f["id"], "cve": cve, "aliases": [a for a in f.get("aliases", []) if a != cve][:5],
+        "id": f["id"], "cve": cve, "malware": malware, "aliases": [a for a in f.get("aliases", []) if a != cve][:5],
         "summary": f.get("summary", "")[:300], "url": f.get("url"),
         "cvss": {"score": (parsed or {}).get("score"), "version": (parsed or {}).get("version"), "severity": severity},
         "fixed_versions": f.get("fixed", [])[:3],
@@ -367,7 +499,7 @@ def _merge(findings: list[dict]) -> list[dict]:
 
 def summarize(findings: list[dict], packages_checked: int, fmt: str, notes: list[str], source: str) -> dict:
     rows = [{**_rank(f), "package": f["package"]} for f in _merge(findings)]
-    rows.sort(key=lambda r: (vulnintel.TIERS.index(r["priority"]["tier"]),
+    rows.sort(key=lambda r: (not r["malware"], vulnintel.TIERS.index(r["priority"]["tier"]),
                              -((r["priority"].get("epss") or {}).get("score") or 0),
                              -(r["cvss"]["score"] or 0)))
     # Per-package upgrade plan: highest tier first; the upgrade that fixes the most.
@@ -376,8 +508,9 @@ def summarize(findings: list[dict], packages_checked: int, fmt: str, notes: list
         p = r["package"]
         key = (p.get("ecosystem"), p["name"], p["version"])
         item = plan.setdefault(key, {"package": p, "tier": r["priority"]["tier"], "vulns": [], "urgent": 0,
-                                     "upgrade_urgent": None, "upgrade_to": None, "unfixed": 0})
+                                     "upgrade_urgent": None, "upgrade_to": None, "unfixed": 0, "malware": False})
         item["vulns"].append(r["cve"] or r["id"])
+        item["malware"] |= r["malware"]
         urgent = r["priority"]["tier"] in ("act", "attend")
         item["urgent"] += urgent
         if r["fixed_versions"]:
@@ -388,7 +521,7 @@ def summarize(findings: list[dict], packages_checked: int, fmt: str, notes: list
                 item["upgrade_urgent"] = lowest
         else:
             item["unfixed"] += 1
-    actions = sorted(plan.values(), key=lambda a: (vulnintel.TIERS.index(a["tier"]), -len(a["vulns"])))
+    actions = sorted(plan.values(), key=lambda a: (not a["malware"], vulnintel.TIERS.index(a["tier"]), -len(a["vulns"])))
     tiers = {t: sum(1 for r in rows if r["priority"]["tier"] == t) for t in vulnintel.TIERS}
     return {
         "format": fmt,
@@ -397,6 +530,7 @@ def summarize(findings: list[dict], packages_checked: int, fmt: str, notes: list
         "vulnerable_packages": len(plan),
         "vulnerabilities": len(rows),
         "tiers": tiers,
+        "malware": sum(1 for a in actions if a["malware"]),
         "actions": actions,
         "items": rows,
         "notes": notes,

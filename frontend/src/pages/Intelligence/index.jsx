@@ -1,15 +1,18 @@
-// Live Threats: malware links just reported to URLhaus, as a map, a timeline
-// and a table of the same reports.
+// Live Threats: attacks on decoy servers as they happen, on a globe, and below them the malware
+// links just reported to URLhaus, as a map, a timeline and a table of the same reports.
 
 import { Fragment, useMemo, useState } from "react";
 import PageLink from "../../components/Shell/PageLink";
 import { usePhone } from "../../hooks/usePhone";
+import { useAttackDay } from "../../hooks/useAttacks";
 import { useThreatFeed } from "../../hooks/useThreatFeed";
 import { feedHeadline, feedRows, meaningOf, severityWord } from "../../utils/feedReport";
 import { handOff } from "../../utils/handoff";
 import { countryName, feedView, shortDay } from "../../utils/watch";
 import Arrivals from "./Arrivals";
+import Day from "./Day";
 import FlatMap from "./FlatMap";
+import Hall from "./hall/Hall";
 import "../../components/Lookup/lookup.css";
 import "./intel.css";
 
@@ -51,6 +54,7 @@ export default function Intelligence({ onNavigate }) {
     const [place, setPlace] = useState(null);
     const [open, setOpen] = useState(null);
     const phone = usePhone();
+    const { day, error: dayError } = useAttackDay();
 
     const view = useMemo(() => feedView(feed), [feed]);
     const rows = useMemo(() => feedRows(feed), [feed]);
@@ -67,10 +71,13 @@ export default function Intelligence({ onNavigate }) {
 
     return (
         <>
-            <section className="intel">
+            <Hall day={day} />
+            <div className="ns-work day-work"><Day day={day} error={dayError} onNavigate={onNavigate} /></div>
+
+            <section className="intel" aria-label="Malware links just reported">
                 <FlatMap places={view.places} chosen={place} onChoose={setPlace}>{card}</FlatMap>
                 <div className="intel-now" role="status">
-                    <h1>{head.title}</h1>
+                    <h2>{head.title}</h2>
                     <p>{head.words}</p>
                     {some && error && <p className="intel-stale">The last refresh failed, so these may be out of date. {error}</p>}
                 </div>
@@ -160,10 +167,13 @@ export default function Intelligence({ onNavigate }) {
                 <section className="intel-read">
                     <h2>How to read this</h2>
                     <ul className="look-notes">
-                        <li>A place is where the server stands, found from its address. It does not say who runs it, or who is attacked.</li>
+                        <li>The rays come from OffSeq’s Mirage network: decoy servers that nobody has a reason to contact. So every visit counts as hostile, but no real victim is shown. <a className="ns-link" href="https://mirage.offseq.com" target="_blank" rel="noopener noreferrer">OffSeq Cybersecurity</a> publishes the data under <a className="ns-link" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>; Sentinel joins the steps of one visit into one ray.</li>
+                        <li>A ray starts and ends at the middle of a country, because the exact places are not published. Attackers often use hacked or rented computers, so the country of an address does not say who is behind it.</li>
+                        <li>It is one network’s view. Countries without decoys look quiet here, though they are attacked too.</li>
+                        <li>On the map of malware links, a place is where the server stands, found from its address. It does not say who runs it, or who is attacked.</li>
                         <li>Many of these are hacked home routers and websites, so their owners may be victims too.</li>
                         <li>Severity comes from two facts: whether the link was online when reported, and whether it is on a block list. Critical means both.</li>
-                        <li>This is a small, recent sample from one source, not a count of all attacks. Do not open the addresses.</li>
+                        <li>The malware links are a small, recent sample from one source, not a count of all attacks. Do not open the addresses.</li>
                     </ul>
                     {!some && <p><PageLink to="/cve" onNavigate={onNavigate} className="ns-link">See the flaws attackers use now</PageLink></p>}
                 </section>

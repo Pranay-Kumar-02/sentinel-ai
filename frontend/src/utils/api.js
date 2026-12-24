@@ -120,6 +120,18 @@ export const api = {
         return request(`/threat-feed/live?limit=${limit}`, { method: "GET" }, signal);
     },
 
+    // ── Live attacks on decoy servers (OffSeq Mirage) ────────────
+
+    /** GET /attacks/live — attacks learned of after `since`, the `now` of the last answer */
+    async attacksLive(since = 0, signal = null) {
+        return request(`/attacks/live?since=${since}`, { method: "GET" }, signal);
+    },
+
+    /** GET /attacks/day — counts of the last 24 hours */
+    async attacksDay(signal = null) {
+        return request("/attacks/day", { method: "GET" }, signal);
+    },
+
     // ── LLM Analysis ─────────────────────────────────────────────
 
     /**

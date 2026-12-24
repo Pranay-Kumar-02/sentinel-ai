@@ -112,7 +112,7 @@
 
   /* Live Threats: its map fills the top of the folder. */
   .intel-now { max-width: min(560px, 40vw); padding-top: clamp(44px, 6.4vh, 76px); }
-  .intel-now h1 { font-size: clamp(40px, 4.4vw, 78px); font-weight: 420; letter-spacing: -0.052em; line-height: 0.98; }
+  .intel-now h2 { font-size: clamp(40px, 4.4vw, 78px); font-weight: 420; letter-spacing: -0.052em; line-height: 0.98; }
   .intel-now p { color: var(--text-sub); font-size: 17px; }
 
   .tool-cards { gap: 10px; }
@@ -178,7 +178,7 @@
     .s2-lamp::after { inset: 7px; }
     .s2-head[data-lit]::before { background: radial-gradient(420px 320px at 68px 76px, color-mix(in srgb, var(--tone) 17%, transparent), transparent); }
     .intel-now { max-width: none; padding-top: 34px; }
-    .intel-now h1 { font-size: clamp(36px, 10.4vw, 72px); }
+    .intel-now h2 { font-size: clamp(36px, 10.4vw, 72px); }
     .s2-head h1 { font-size: clamp(36px, 10.4vw, 72px); }
     .ns-head-words { max-width: none; }
     .ns-work { padding-bottom: 44px; }

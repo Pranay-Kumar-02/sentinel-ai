@@ -176,6 +176,12 @@ export const OBJECTS = {
         const cube = (m, x, y, z) => group(box(0.66, 0.66, 0.66, m, x, y, z, 0.07), box(0.67, 0.1, 0.2, m === M.accent ? M.deep : M.dark, x, y + 0.2, z, 0.01));
         return at(group(cube(M.body, -0.38, 0.33, 0.12), cube(M.body, 0.38, 0.33, 0.12), cube(M.body, 0, 0.33, -0.6), cube(M.accent, 0, 1.02, -0.04)), 0, 0, 0.1, 0, 0.2, 0);
     },
+    // A folder with a play mark: opening it can start something.
+    repo: () => {
+        const back = new THREE.Shape([[-0.88, -0.6], [0.88, -0.6], [0.88, 0.5], [-0.06, 0.5], [-0.22, 0.7], [-0.88, 0.7]].map((p) => new THREE.Vector2(...p)));
+        const front = group(box(1.8, 1.02, 0.16, M.body, 0, 0.51, 0, 0.07), coin(0.34, 0.1, M.accent, 0, 0.5, 0.1, 0.035), solid(poly([-0.1, -0.17], [0.2, 0], [-0.1, 0.17]), 0.08, M.pale, 0, 0.5, 0.18, 0.018));
+        return group(solid(back, 0.14, M.dark, 0, 0.72, -0.2, 0.035), at(box(1.5, 1.0, 0.05, M.pale, 0, 0, 0, 0.02), 0.04, 0.86, -0.06, 0.04, 0, -0.02), at(front, 0, 0.1, 0.05, 0.24, 0, 0));
+    },
     workflows: () => group(at(group(gear(0.7, 10, 0.26, M.body), ring(0.34, 0.05, M.steel, 0, 0, 0.13)), -0.28, 0.76, 0), at(group(gear(0.48, 8, 0.26, M.accent), ring(0.24, 0.04, M.pale, 0, 0, 0.13)), 0.6, 1.42, 0.04, 0, 0, 0.2)),
     secrets: () => {
         const s = new THREE.Shape(); s.absarc(0, 0, 0.5, 0, Math.PI * 2); const h = new THREE.Path(); h.absarc(0, 0.12, 0.17, 0, Math.PI * 2, true); s.holes.push(h);

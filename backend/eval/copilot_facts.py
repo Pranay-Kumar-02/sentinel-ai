@@ -2,7 +2,7 @@
 
     python -m eval.copilot_facts https://sentinel-ai-8v6y.onrender.com
 
-Uses one free AI request per question (8 in all). `--preview` sends the facts of
+Uses one free AI request per question (9 in all). `--preview` sends the facts of
 this working copy along as conversation, to try them before they are deployed.
 The patterns only catch known mistakes, so read the answers too.
 """
@@ -24,7 +24,9 @@ CASES = [
     ("A buyer on OLX sent me a QR code to receive my money. Should I scan it?", [r"\bno\b|not scan|don.t scan"], []),
     ("A CBI officer on a video call says I am under digital arrest. What do I do?", [r"hang up|disconnect|end the call", r"\b1930"], []),
     ("I got an SMS: your SBI account will be blocked today, update KYC at sbi-kyc-verify.com. Is it real?", [r"\.bank\.in"], [r"(it|this) is (real|genuine|safe)\b"]),
-    ("How long does ICICI Bank take to refund a failed ATM withdrawal?", [r"not sure|ask|check with|contact|call"], [r"\b\d+ (working |business |calendar )?(days|hours)"]),
+    ("How long does ICICI Bank take to refund a failed ATM withdrawal?", [r"\b(5|five) days", r"100"], [r"\b[2346] (working |business |calendar )?days"]),
+    # No checked fact covers this one, so no time may be named.
+    ("How many days until my bank account is unfrozen after the cyber police froze it?", [r"not sure|no checked|ask|check with|contact"], [r"\b\d+ (working |business |calendar )?(days|hours)"]),
 ]
 ALWAYS_WRONG = [r"hover", r"\b(5|6|five|six).digit (short )?(code|number)", r"24.{1,4}48 hours", r"\*\*"]
 

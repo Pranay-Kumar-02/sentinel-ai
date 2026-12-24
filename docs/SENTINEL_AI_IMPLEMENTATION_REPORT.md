@@ -2,6 +2,14 @@
 
 What each branch changed, how it was checked, and what was not checked. Newest first.
 
+## `fix/copilot-invented-numbers`
+
+The live run after `fix/copilot-facts` (2026-12-24) gave 6 of 8 answers without a known mistake. One answer did not mention `.bank.in`. The other invented "3 to 5 business days" for an ATM refund, against its instructions.
+
+- `remove_unchecked` in `backend/core/scamfacts.py` now removes sentences with a time limit, amount, percentage or phone number found neither in the facts nor in the conversation, and says that a figure was left out. Replayed on 23 real answers, it removed the two invented sentences and nothing else.
+- New facts: RBI's time limits for failed ATM and UPI payments, and the emergency number 112.
+- It does not check other statements, and it also removes correct figures that are not in the list. The AI verdicts on messages, emails and files do not pass through it.
+
 ## `fix/copilot-facts`
 
 Asked how to recognise a bank SMS, the live Copilot named a "6-digit code", sent people to `bankname.com`, and invented a "24 to 48 hours" refund limit (2026-12-24). `backend/core/scamfacts.py` now gives the model facts read in TRAI, RBI, CBI, PIB, Department of Telecommunications and bank pages, each with its source and one date of checking. For anything not in the list it must say it is not sure.

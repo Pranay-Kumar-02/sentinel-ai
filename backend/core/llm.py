@@ -17,8 +17,9 @@ OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 # that reasons first: the reasoning used up max_tokens and the answer came back
 # empty. A comma-separated list is tried in order by OpenRouter itself.
 # Override with LLM_MODEL / LLM_FALLBACK_MODEL.
-MODEL = os.getenv("LLM_MODEL") or "google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free"
-FALLBACK_MODEL = os.getenv("LLM_FALLBACK_MODEL") or "nvidia/nemotron-3.5-lightning:free,nvidia/nemotron-3.5-super-vl:free"
+# On the live site on 2026-12-24 the Nemotron model gave every answer and Gemma none.
+MODEL = os.getenv("LLM_MODEL") or "nvidia/nemotron-3.5-lightning:free,nvidia/nemotron-3.5-super-vl:free"
+FALLBACK_MODEL = os.getenv("LLM_FALLBACK_MODEL") or "google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free"
 
 # The second model starts when the first fails or is still silent after
 # HEDGE_AFTER seconds; the first usable answer wins. After DEADLINE the rule
@@ -222,7 +223,9 @@ async def chat(message: str, history: list[dict], context: str = "") -> dict:
         messages.append({"role": "assistant", "content": "Understood. I will use it only as information about your check."})
     messages += [*history, {"role": "user", "content": message}]
     text, model = await _first_good(lambda m: _complete(messages, m, max_tokens=500))
-    return {"response": text, "model_used": model}
+    # Asked for plain text, models still add Markdown marks, and the page shows them as they are.
+    text = re.sub(r"\*\*|`|^#{1,6}\s+", "", re.sub(r"^(\s*)\*\s+", r"\1- ", text, flags=re.MULTILINE), flags=re.MULTILINE)
+    return {"response": text.strip(), "model_used": model}
 
 
 def _normalize_for_matching(line: str) -> str:

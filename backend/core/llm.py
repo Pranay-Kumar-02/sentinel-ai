@@ -6,7 +6,7 @@ import httpx
 from dotenv import load_dotenv
 
 from core.errors import public_error
-from core.scamfacts import facts_prompt
+from core.scamfacts import facts_prompt, remove_unchecked
 
 load_dotenv()
 
@@ -226,7 +226,8 @@ async def chat(message: str, history: list[dict], context: str = "") -> dict:
     text, model = await _first_good(lambda m: _complete(messages, m, max_tokens=500))
     # Asked for plain text, models still add Markdown marks, and the page shows them as they are.
     text = re.sub(r"\*\*|`|^#{1,6}\s+", "", re.sub(r"^(\s*)\*\s+", r"\1- ", text, flags=re.MULTILINE), flags=re.MULTILINE)
-    return {"response": text.strip(), "model_used": model}
+    said = "\n".join([context, message, *(turn["content"] for turn in history if turn["role"] == "user")])
+    return {"response": remove_unchecked(text.strip(), said), "model_used": model}
 
 
 def _normalize_for_matching(line: str) -> str:

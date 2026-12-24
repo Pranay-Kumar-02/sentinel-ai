@@ -19,7 +19,7 @@ const HEAD = {
     MALICIOUS: { verdict: "DANGEROUS", title: "Do not open this link", words: "At least one checker lists it as malicious." },
     SUSPICIOUS: { verdict: "SUSPICIOUS", title: "Be careful with this link", words: "At least one checker finds it suspicious." },
     CLEAN: { verdict: "SAFE", title: "No checker flagged this link", words: "New scam pages are often not listed yet, so look at the address before you open it." },
-    UNSCANNED: { verdict: "UNKNOWN", title: "The link was read, not checked", words: "The outside checkers did not run. The address is shown below so that you can judge it." },
+    UNSCANNED: { verdict: "UNKNOWN", title: "The link was read, not checked", words: "The outside checkers gave no full answer. The address is shown below so that you can judge it." },
     UNKNOWN: { verdict: "UNKNOWN", title: "This code holds no web link", words: "There is no address to check. Below is what your phone would do with it." },
 };
 

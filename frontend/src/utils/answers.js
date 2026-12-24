@@ -26,7 +26,8 @@ const ANSWERS = [
     },
     {
         match: /upi|otp|kyc|sbi|hdfc|icici|bank|courier|parcel|sms/,
-        text: "Bank and parcel scams mostly use fake KYC alerts, UPI collect requests from strangers, or fake customer care numbers. No bank asks for your OTP, PIN or password by call, SMS or email. You never need a UPI PIN to receive money. When in doubt, call the number on the back of your card.",
+        text: "No bank asks for your OTP, PIN or password. To tell a real message or call in India:",
+        steps: ["A bank SMS comes from a short name in letters, such as HDFCBK, not from a mobile number. The name alone is not proof.", "Banks make service calls from numbers that start with 1600.", "Bank websites end in .bank.in.", "You never scan a code or enter a UPI PIN to receive money.", "When in doubt, open the bank's own app or call the number on your card."],
         tool: ["/scanner", "Threat Scanner"], lesson: "smishing",
     },
     {

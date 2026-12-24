@@ -14,7 +14,7 @@
 .ns-msg mark { background: none; color: inherit; border-bottom: 3px solid var(--on); padding-bottom: 1px; }
 .ns-msg sup { margin-left: 3px; color: var(--on); font: 700 12px/1 var(--font-body); }
 
-[data-tone="high"] { --on: var(--lit-high); --off: var(--red); }
+[data-tone="critical"], [data-tone="high"] { --on: var(--lit-high); --off: var(--red); }
 [data-tone="medium"] { --on: var(--lit-medium); --off: var(--amber); }
 [data-tone="low"] { --on: var(--on-lit-sub); --off: var(--text-muted); }
 

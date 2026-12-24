@@ -7,7 +7,7 @@ Sentinel looks at things before they reach you. So the home page is the Earth in
 | Scroll | What the scene does | What the page says |
 |---|---|---|
 | Opening | Something red-hot flies in and is stopped by the shield | Paste anything and check it |
-| Open the shield | The cells lift off where it was struck | 18 tools in four groups |
+| Open the shield | The cells lift off where it was struck | 19 tools in four groups |
 | Analyse | A scanning ring passes the caught object; behind it, its shell is glass and its core shows | The tools for things you were sent |
 | Recon | A satellite sweeps the lit cities | The tools that find out who is behind a name |
 | Exposure | Cells are missing and are put back one by one | The tools for flaws. The gaps are the new flaws already used in attacks (CISA KEV) |

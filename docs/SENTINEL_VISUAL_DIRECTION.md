@@ -13,7 +13,7 @@ A tool page is an opened folder: the tools of a mode are its tabs, a steel objec
 The home page:
 
 - **Frame.** The panel has its corners cut out for the logo and the tools. The menu floats as a pill.
-- **The protected planet.** The Earth as it is at this minute, inside a glass shield. Scrolling opens the shield, shows the 18 tools in four scenes, flies through to the live reports and closes it again. The idea, what is real, the studied sites, the files and the measurements are in [HOME_PROTECTED_PLANET.md](HOME_PROTECTED_PLANET.md).
+- **The protected planet.** The Earth as it is at this minute, inside a glass shield. Scrolling opens the shield, shows the 19 tools in four scenes, flies through to the live reports and closes it again. The idea, what is real, the studied sites, the files and the measurements are in [HOME_PROTECTED_PLANET.md](HOME_PROTECTED_PLANET.md).
 - **Sources.** Ten sources, each with its last answer and a link to the tool that asks it. Sources asked only during a check say so.
 - **Pointer light.** Cards and the source plate catch a light where the pointer is (`usePointerLight.js`). Only with a mouse and with motion on.
 - **Readouts.** Three live numbers at the foot of the panel, each with its source and tool. A source that did not answer shows a dash, never zero.

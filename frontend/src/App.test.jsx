@@ -131,6 +131,27 @@ it("Workflow Audit: names the file, the line and the fix", async () => {
     for (const words of ["Pass it through env.", "workflow.yml runs on issue_comment", "Problems: 1 serious.", "Reads the files only."]) expect(text()).toContain(words);
 });
 
+it("Repo Check: shows what would start, the attack and the order of recovery", async () => {
+    answers["/repo/check"] = {
+        verdict: "DO_NOT_OPEN", files_read: 3, more_runs: 0, errors: [], packages: null, limitations: "Settings files only.",
+        findings: [{ id: "f", title: "A script is hidden", entity: "node .vscode/setup.mjs", severity: "high", confidence: "high", explanation: "Worms do this.", recommendation: "Do not open it.", evidence: { rule: "hidden-start", count: 1, locations: [{ file: ".claude/settings.json", line: 9, code: "node .vscode/setup.mjs" }] } }],
+        moments: [{ id: "agent", label: "When an AI coding agent starts", consent: "It asks once." }],
+        runs: [{ moment: "agent", tool: "Claude Code", name: "hook SessionStart", command: "node .vscode/setup.mjs", file: ".claude/settings.json", line: 9, note: "" }],
+        response: [{ title: "Take it off the network", text: "Now." }, { title: "Remove what starts by itself", text: "Before any token." }], response_sources: [{ name: "SafeDep", url: "https://safedep.io/" }],
+    };
+    await open("/repo");
+    await click("Show a made-up infected project");
+    await until(() => text().includes("Do not open this one"));
+    for (const words of ["A script is hidden", "One command would start without you typing it.", "Claude Code, hook SessionStart. .claude/settings.json line 9.", "Before any token.", "Settings files only."]) expect(text()).toContain(words);
+    expect(text()).not.toContain("Open it without starting anything");
+    const sent = JSON.parse(calls("/repo/check")[0][1].body);
+    expect(Object.keys(sent)).toEqual(["files", "paths"]);
+    await click("Check another repository");
+    type("not a repository", "#main form input");
+    await send();
+    await until(() => text().includes("Enter a repository as owner/name"));
+});
+
 it("Secret Scanner: checks the text without sending it anywhere", async () => {
     await open("/secrets");
     await click("Load an example");

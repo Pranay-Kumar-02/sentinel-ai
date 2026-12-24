@@ -18,17 +18,19 @@ import eastFine from "../../../assets/earth/east-4k.webp";
 import northFine from "../../../assets/earth/north-4k.webp";
 import waterFine from "../../../assets/earth/water-4k.webp";
 
-let all;
+const FILES = { studio, wear, stars, day, night, clouds, east, north, water }, asked = {};
 const get = async (url) => { const r = await fetch(url, { priority: "low" }); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.blob(); };
 
-/** One promise of a Blob for each file. */
-export function sceneFiles() {
-    if (all) return all;
-    // The engine itself goes first when the line is slow.
-    all = Object.fromEntries(Object.entries({ studio, wear, stars, day, night, clouds, east, north, water }).map(([name, url]) => [name, get(url)]));
-    // A failed file is asked for again next time. Whoever waits for it still hears of the failure.
-    Object.values(all).forEach((p) => p.catch(() => { all = undefined; }));
-    return all;
+/** One promise of a Blob for each file. The engine itself goes first when the line is slow. */
+export function sceneFiles(names = Object.keys(FILES)) {
+    return Object.fromEntries(names.map((name) => {
+        if (!asked[name]) {
+            asked[name] = get(FILES[name]);
+            // A failed file is asked for again next time. Whoever waits for it still hears of the failure.
+            asked[name].catch(() => { delete asked[name]; });
+        }
+        return [name, asked[name]];
+    }));
 }
 
 const FINE = { night: nightFine, day: dayFine, east: eastFine, north: northFine, water: waterFine, clouds: cloudsFine };

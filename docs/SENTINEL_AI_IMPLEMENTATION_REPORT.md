@@ -2,6 +2,41 @@
 
 What each branch changed, how it was checked, and what was not checked. Newest first.
 
+## Live threats globe (on `feat/repo-check`)
+
+The Live threats page opens with a 3D globe. Each ray is one real attack on a decoy server, drawn 45 seconds after it happened.
+
+- **Source**: [OffSeq Mirage](https://mirage.offseq.com), a public honeypot network, no key, CC BY 4.0, credited on the page. `engines/live_attacks.py` keeps one copy for all visitors, asks at most every 10 seconds and only while somebody watches. `GET /attacks/live`, `GET /attacks/day`.
+- **Kept out**: captured text, tried passwords and paths. Addresses arrive masked.
+- **Honest limits, said on the page**: decoys, not victims; country centres, not exact places; an address does not say who is behind it; one network's view.
+- **No data, no rays**: a failed or stopped stream says so. Without 3D the same attacks are on the flat map. With reduced motion the rays stand still.
+- **Kept**: the malware links from URLhaus, with map, timeline, filters and table, below the globe.
+- **Also fixed**: each visit to the home page left about 22 MB behind (already so on the published site). three.js keeps a shared texture that held every old scene; `release` in `world/load.js` lets go of it.
+
+| Check (2026-12-25) | Result |
+|---|---|
+| 419 attacks on our page against the source's raw records | All found; route, type, severity, service, address and place equal. The time shown is the start of the visit |
+| Day totals against the source | Equal |
+| 1920 x 1080 for 30 s, one computer, Chrome | 58 frames a second, 95% of frames under 17 ms |
+| Memory after five visits | 29 MB, steady (home before: 142 MB) |
+| Widths 320 to 1920, touch, keys, filters, outage, stream stopping midway, no WebGL, reduced motion | Pass, in headless Chrome |
+| Not checked | A real phone, Safari, Firefox, the source under many visitors |
+
+## `feat/repo-check`
+
+**Repo Check** (page `/repo`, `POST /repo/check`) shows what a repository, a pull request or a downloaded folder would start on a computer when it is opened, installed or given to a coding agent, before anyone opens it (R34–R37).
+
+- The browser reads settings, lock files and the list of paths at one fixed commit. Scripts are never downloaded or run. The server gets those files and stores nothing.
+- It lists every command that starts by itself, with file and line, and separately what looks like an attack. For a dangerous result it gives the recovery steps in the safe order, with sources.
+- Locked package versions are compared with the malware records of OSV.dev.
+- Accuracy, with the first passes and their false alarms: [eval/repocheck.md](eval/repocheck.md).
+
+**Dependency Risk** ranked hijacked package versions as "track", because malware records have no CVE and no score. They now come first, with "remove it" and not an upgrade. It also reads the lock files of yarn, pnpm, poetry, uv and Cargo.
+
+Checked: all backend and frontend tests; in Chrome with a local server: a clean repository, a pull request, three very large repositories, one really infected public repository (flagged; only six settings and lock files were fetched), a local folder with a hijacked version, and the start and result pages at nine widths. Not checked: Safari, Firefox, real phones.
+
+Limits: code that does harm only when it is run on purpose is not covered. GitHub allows 60 requests an hour without an account, and each check uses two.
+
 ## `fix/copilot-invented-numbers`
 
 The live run after `fix/copilot-facts` (2026-12-24) gave 6 of 8 answers without a known mistake. One answer did not mention `.bank.in`. The other invented "3 to 5 business days" for an ATM refund, against its instructions.

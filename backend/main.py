@@ -54,7 +54,11 @@ app.include_router(ctwatch_router)
 from routers.cmdcheck import router as cmdcheck_router
 app.include_router(cmdcheck_router)
 from routers.wfaudit import router as wfaudit_router
+from routers.repocheck import router as repocheck_router
+from routers.attacks import router as attacks_router
 app.include_router(wfaudit_router)
+app.include_router(repocheck_router)
+app.include_router(attacks_router)
 from routers.chat import router as chat_router
 app.include_router(chat_router)
 from routers.qr import router as qr_router

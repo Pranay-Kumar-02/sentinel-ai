@@ -3,22 +3,20 @@
 // frame(seconds since the last one). What to show is in `rig`; story.js moves it.
 
 import {
-    DataTexture, DirectionalLight, EquirectangularReflectionMapping, Group, LinearFilter, LinearMipmapLinearFilter, MathUtils, Mesh, MirroredRepeatWrapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Quaternion, Raycaster, RedFormat, RepeatWrapping, RGBAFormat, Scene, Sphere, SRGBColorSpace, Texture, Vector2, Vector3, WebGLRenderer,
+    DirectionalLight, Group, MathUtils, MirroredRepeatWrapping, PCFShadowMap, PerspectiveCamera, Quaternion, Raycaster, Scene, Sphere, Vector2, Vector3, WebGLRenderer,
 } from "three";
-import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { createEarth } from "./earth";
 import { fineFiles, sceneFiles, wantsFine } from "./files";
-import { standIn } from "./materials";
+import { breath, kind, light, picture, prepare, release, studioLight } from "./load";
 import { createParcel } from "./parcel";
 import { createPost } from "./post";
 import { createRing } from "./ring";
 import { createSatellite } from "./satellite";
 import { createShield, HIT, RADIUS } from "./shield";
 import { createSky } from "./sky";
-import { softBoxes } from "./softboxes";
 import { homeTurn, starTurn } from "./turn";
 
-const VIEW = 25, MOST = 1.75e6, CANVAS = 3.4e6, SAMPLES = 40, SKY = 1024;
+const VIEW = 25, MOST = 1.75e6, CANVAS = 3.4e6, SAMPLES = 40;
 const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 const follow = (s, to, stiff, damp, dt) => { s.v += ((to - s.x) * stiff - s.v * damp) * dt; s.x += s.v * dt; if (Math.abs(to - s.x) < 0.0015 && Math.abs(s.v) < 0.004) { s.x = to; s.v = 0; } };
 const spring = (x = 0) => ({ x, v: 0 });
@@ -36,67 +34,14 @@ export const START = {
     turn: 0, marks: 0, stars: 1, sun: 0, key: 1, rush: 0, bend: 0, dark: 0, room: 0.4, day: 1,
 };
 
-async function light(blob) {
-    const file = await blob;
-    const { data, width, height, type } = new HDRLoader().parse(await new Response(file.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
-    softBoxes(data, width, height);
-    const t = new DataTexture(data, width, height, RGBAFormat, type, EquirectangularReflectionMapping);
-    t.minFilter = t.magFilter = LinearFilter; t.flipY = true; t.needsUpdate = true;
-    return t;
-}
-/** An empty texture that can already be put on a material. fill() gives it the picture. */
-function picture(blob, sharp, { color = false, grey = false, wrap = RepeatWrapping } = {}) {
-    const t = new Texture();
-    t.flipY = false; t.anisotropy = sharp; t.wrapS = wrap; t.minFilter = LinearMipmapLinearFilter;
-    // A grey picture needs one channel, a quarter of the memory.
-    if (color) t.colorSpace = SRGBColorSpace;
-    if (grey) t.format = RedFormat;
-    const image = blob.then((b) => createImageBitmap(b, { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" }));
-    image.catch(() => {});
-    t.userData.fill = async () => { t.image = await image; t.needsUpdate = true; };
-    return t;
-}
-const kind = (name) => (name === "day" ? { color: true } : { grey: true });
-const breath = () => new Promise((r) => { setTimeout(r); });
-const flat = new PerspectiveCamera();
-
-/**
- * Turns the studio picture into light for every roughness. Building that shader takes about a
- * second, so it is begun at once and in the background; the picture is filled in when it arrives.
- */
-function studioLight(renderer) {
-    const pmrem = new PMREMGenerator(renderer);
-    let target = null, built;
-    // These are internals of three.js 0.185. Without them the light still works, only later.
-    if (pmrem._setSize && pmrem._allocateTargets) {
-        pmrem._setSize(SKY / 4);
-        target = pmrem._allocateTargets();
-        if (pmrem._ggxMaterial) built = prepare(renderer, [pmrem._ggxMaterial], target);
-    }
-    return {
-        early: target?.texture ?? null, built,
-        fill(sky) { target = pmrem.fromEquirectangular(sky, target); sky.dispose(); pmrem.dispose(); return target.texture; },
-        dispose() { target?.dispose(); pmrem.dispose(); },
-    };
-}
-/** Builds shaders beside the page, for the target they will draw into. */
-function prepare(renderer, materials, target, scene = null) {
-    const box = new Group();
-    box.add(...materials.map((m) => new Mesh(standIn("position"), m)));
-    renderer.setRenderTarget(target);
-    const done = renderer.compileAsync(box, flat, scene);
-    renderer.setRenderTarget(null);
-    return done;
-}
-
 export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
     let gone = false, failed = false;
     // Without a graphics chip the browser may draw with the processor, far too slowly for this.
     // It then gives no context here, and the page shows its still pictures.
     const renderer = new WebGLRenderer({ canvas, failIfMajorPerformanceCaveat: true, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance" });
-    const undo = [() => renderer.dispose()], shaders = [];
+    const undo = [() => renderer.dispose()], shaders = [], scene = new Scene();
     const fail = (why) => { if (failed || gone) return; failed = true; onFail(why); };
-    const clear = () => { undo.reverse().forEach((f) => f()); renderer.forceContextLoss(); };
+    const clear = () => { release(renderer, scene); undo.reverse().forEach((f) => f()); renderer.forceContextLoss(); };
     // three.js asks every shader in the making whether it is ready, so none may go before that.
     const dispose = () => { if (gone) return; gone = true; if (shaders.length) Promise.allSettled(shaders).then(clear); else clear(); };
     signal?.addEventListener("abort", dispose, { once: true });
@@ -119,7 +64,7 @@ export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
     stop();
 
     // ── Light ──
-    const scene = new Scene(), room = studioLight(renderer);
+    const room = studioLight(renderer);
     scene.environment = room.early;
     shaders.push(room.built);
     undo.push(() => room.dispose());

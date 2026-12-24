@@ -56,3 +56,19 @@
 | P3 | STIX 2.1 export (D4) | R6 | Schema-valid bundle | Open |
 | P3 | India-focused scam triage (D2) | R30–R33 | Labelled-set metrics | **Done** (`feat/indian-scam-detection`): 79% of hand-checked held-out scams caught (48% before), [results](eval/scam-india-heldout.md). Phone-number reputation not built: no free source checked |
 | P3 | Persistence + auth → investigation workspace | Architecture §3 | Decision needed (hosting cost) | Needs owner decision |
+
+## 3. Next upgrades, ranked (December 2026)
+
+Ranked by how much a security engineer gains, how rare it is, and whether free infrastructure can carry it. Only the first is built.
+
+| # | Upgrade | Why it matters | What it needs |
+|---|---|---|---|
+| 1 | **Repo Check** and malware first in Dependency Risk | Worms start when a folder is opened (R34–R35), before any scanner of the build runs | Built on `feat/repo-check` |
+| 2 | **AI that does not run out** | The free limit is about 50 answers a day for all visitors together. After that, Copilot has no answer and verdicts come from rules only | Owner: $10 of OpenRouter credit once raises it to 1,000 a day |
+| 3 | **Repo Check in the pull request**: a GitHub Action with the same rules | Stops the trap before it is merged; no one has to remember to open a page | Rules as a package, a published action |
+| 4 | **Saved investigations and watches**: accounts, history on the server, an alert when a watched domain, repository or package turns bad | The largest gap to commercial products: Sentinel answers once and forgets | Owner decision: database, sign-in, privacy rules |
+| 5 | **Export**: PDF for people, STIX 2.1 for tools (D4) | Results can go into a ticket, OpenCTI or MISP | Nothing paid |
+| 6 | **Incident clock**: what to report to whom and by when, filled from an investigation | The EU Cyber Resilience Act asks manufacturers for a first warning within 24 hours of learning of an exploited flaw, since 11 September 2026 ([Regulation 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj), Article 14) | Legal texts checked per country; not legal advice |
+| 7 | Findings with evidence for email and forensics | Same proof on every page | Nothing paid |
+
+Not claimed: Sentinel is not ready to replace a commercial product. It runs on free servers, keeps no history, has no accounts and no outside security review.

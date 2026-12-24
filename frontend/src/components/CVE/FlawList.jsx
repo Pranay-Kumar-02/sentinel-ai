@@ -20,7 +20,7 @@ function Group({ tier, list, startOpen, Record }) {
     return (
         <section className="flaw-group">
             <h3><TierBadge tier={tier} /> <span>{list.length}</span></h3>
-            <p className="ns-quiet">{tierStyle(tier).why}</p>
+            <p className="ns-quiet">{tier === "act" && list.some((c) => c.malware) ? "Reported as malware on OSV.dev, or used in attacks by CISA’s records. Remove malware, and patch or isolate the rest today." : tierStyle(tier).why}</p>
             <ul>{shown.map((c) => <Flaw key={c.key ?? c.id} cve={c} startOpen={startOpen} Record={Record} />)}</ul>
             {shown.length < list.length && <button type="button" className="ns-btn flaw-all" data-quiet="" onClick={() => setAll(true)}>Show all {list.length}</button>}
         </section>

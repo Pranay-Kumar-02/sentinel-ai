@@ -40,6 +40,7 @@ export function detectInput(text) {
     if (!t) return null;
     if (/^cve-\d{4}-\d{4,}$/i.test(t)) return { path: "/cve", what: "a CVE number", tool: "CVE Pulse" };
     if ((t.match(HEADER) ?? []).length >= 3) return { path: "/email", what: "email headers", tool: "Email Analyzer" };
+    if (/^(https?:\/\/)?(www\.)?github\.com\/[\w.-]+\/[\w.-]+(\/(pull|tree|commit)\/\S+)?\/?$/i.test(t)) return { path: "/repo", what: "a GitHub repository", tool: "Repo Check" };
     if (COMMAND.test(t)) return { path: "/cmdcheck", what: "a command", tool: "Command Check" };
     if (LINK.test(t)) return { path: "/scanner", what: "a link", tool: "Threat Scanner", type: SCAN_TYPES.URL };
     return { path: "/scanner", what: "a message", tool: "Threat Scanner", type: SCAN_TYPES.MESSAGE };

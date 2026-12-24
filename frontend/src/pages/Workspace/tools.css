@@ -17,6 +17,17 @@
 .tool-list li { padding: 11px 0; border-top: 1px solid var(--border); }
 .tool-list li > span { display: block; color: var(--text-sub); }
 
+/* Repository: one row for each moment, what starts beside it */
+.repo-runs { margin-top: 18px; border-bottom: 1px solid var(--border); }
+.repo-runs > section { display: grid; grid-template-columns: minmax(0, 34fr) minmax(0, 62fr); gap: 14px 48px; padding: 22px 0; border-top: 1px solid var(--border); }
+.repo-runs h3 { font-size: 17px; }
+.repo-runs p { margin: 4px 0 0; color: var(--text-sub); }
+.repo-runs li + li { margin-top: 14px; }
+.repo-runs code { display: block; max-height: 9.6em; overflow: auto; font: 400 13.5px/1.6 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.repo-runs li > span { display: block; margin-top: 3px; color: var(--text-muted); font-size: 13px; overflow-wrap: anywhere; }
+.repo-order { max-width: 88ch; margin-bottom: 14px; }
+.repo-order p { margin: 3px 0 0; color: var(--text-sub); }
+
 /* QR */
 .qr-value { padding: 24px 36px 30px; margin: 0; font-size: 20px; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-wrap; }
 .qr-facts { margin: 14px 0 0; }
@@ -49,6 +60,7 @@
 
 @media (max-width: 1000px) {
   .qr-value { padding: 18px 20px 24px; font-size: 17px; }
+  .repo-runs > section { grid-template-columns: minmax(0, 1fr); }
   .pkg-plan li { grid-template-columns: minmax(0, 1fr); padding: 18px 20px; }
   .pkg-key { padding: 12px 20px 16px; }
   .pkg-key .ns-link { min-height: 42px; margin-left: 0; }

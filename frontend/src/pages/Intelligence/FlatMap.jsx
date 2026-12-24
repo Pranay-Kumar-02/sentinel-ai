@@ -40,7 +40,7 @@ function layout(places, w, h, keepOut) {
     });
 }
 
-export default function FlatMap({ places, chosen, onChoose, children }) {
+export default function FlatMap({ places, chosen, onChoose, label = "Servers by country", unit = "report", children }) {
     const [ref, { width: w, height: h }] = useSize();
     const canvas = useRef(null);
     const wide = w >= 960;
@@ -71,10 +71,10 @@ export default function FlatMap({ places, chosen, onChoose, children }) {
             <canvas ref={canvas} aria-hidden="true" />
             {on && children && wide && <svg className="intel-lead" width={w} height={h} aria-hidden="true"><path pathLength="1" d={`M${on.x} ${on.y + on.r + 4}V${Math.max(on.y + on.r + 4, h - 92)}H${w - 372}`} /></svg>}
             {marks.length > 0 && (
-                <ul aria-label="Servers by country">
+                <ul aria-label={label}>
                     {marks.map((m) => (
                         <li key={m.name}>
-                            <button type="button" aria-pressed={m.name === chosen} aria-label={`${m.name}, ${m.count} ${m.count === 1 ? "report" : "reports"}`} onClick={() => onChoose(m.name === chosen ? null : m.name)}
+                            <button type="button" aria-pressed={m.name === chosen} aria-label={`${m.name}, ${m.count} ${unit}${m.count === 1 ? "" : "s"}`} onClick={() => onChoose(m.name === chosen ? null : m.name)}
                                 style={{ left: m.x - 14, top: m.y - 14 }}><i style={{ width: m.r * 2, height: m.r * 2 }} /></button>
                             {m.spot && <span aria-hidden="true" style={{ left: m.spot.left, top: m.spot.top }}><b>{m.count}</b> {m.name}</span>}
                         </li>

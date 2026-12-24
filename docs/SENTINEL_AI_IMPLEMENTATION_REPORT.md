@@ -26,7 +26,7 @@ Rules on the held-out sets, before and after: phishing email flagged 55.2% → 5
 
 Checks: backend 493 passed / 1 skipped, frontend 299 passed, build, and every tool used in a browser against a local server. Real breach, DNS and RDAP services: 217 breaches with no details missing in 3.4 s, 99 look-alike names in 8.9 s, Certificate Watch in 15–22 s with crt.sh down.
 
-**Live after the merge (2026-12-24, one run each, both sites):** every tool answered. Scam message 12–18 s, email 21–25 s, PDF and picture 16–17 s, all with an AI verdict; Copilot 3–5 s; breach 0.7–6 s; link check 1–7 s; look-alikes 9 s; Certificate Watch 15.5 s with crt.sh still down. Five requests at once no longer block each other.
+**Live after the merge (2026-12-24):** every tool answered in a browser on the Vercel address, and all but the home box, Threat Scanner, email and PDF on the Render address; both use the same backend. Pictures were checked by a direct request. Scam message 12–18 s, email 21–25 s, PDF and picture 16–17 s, all with an AI verdict; Copilot 3–5 s; breach 0.7–6 s; link check 1–7 s; look-alikes 9 s; Certificate Watch 15.5 s with crt.sh still down. Five requests at once no longer block each other.
 
 Found in that run and fixed in `fix/after-live-check`: the first AI model never answered (order swapped), Markdown marks in Copilot answers, a map mark over the text on Live threats, and "The other 1 sit".
 

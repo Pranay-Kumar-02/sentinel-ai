@@ -35,7 +35,7 @@
 | CVE search defaulted to the last 90 days, hiding long-exploited CVEs such as Log4Shell | Medium | **Fixed**: all years by default; newest 2,000 matches ranked |
 | `/cve/recent` filters by NVD's `cvssV3Severity`, so CVEs with only a v4 score are left out | Low | Open |
 | `/analyze` and `/fullscan` return UNKNOWN with "Internal error" when no LLM key is set; the deterministic URL and text signals do not produce a verdict on their own | Medium | **Fixed** (`fix/analyze-fallback`): no request is sent without a key; rule-based findings decide the verdict when the AI gives none, and the UI says so |
-| Rule-based scam verdict caught 1.7% of held-out SMS scams and 4.2% of phishing emails, and flagged 5.7% of legitimate email (measured on labelled data) | High (false negative) | **Improved** (`feat/scam-eval`): 51.4% / 50.3% caught, 1.1% legitimate email flagged; about half of scams still missed without AI |
+| Rule-based scam verdict caught 1.7% of held-out SMS scams and 4.2% of phishing emails, and flagged 5.7% of legitimate email (measured on labelled data) | High (false negative) | **Improved** (`feat/scam-eval`): 51.4% / 50.3% caught, 1.1% legitimate email flagged; with the Indian scripts (`feat/indian-scam-detection`) 55.9% / 55.2% and 1.4%. On Indian scams 79% caught |
 | Threat Scanner "Engine Results" read fields the backend never sends, so every scan showed "0/10 complete" | Medium (misleading UI) | **Fixed** (`fix/analyze-fallback`): reads the real response; shows not configured / unavailable / not run |
 | Verdict confidence ring and "Is This Safe?" confidence read a missing field (always 0 or hidden) | Low | **Fixed** (`fix/analyze-fallback`) |
 | Top bar showed "Command Center" on 9 of 17 pages | Low | **Fixed** |

@@ -15,7 +15,7 @@
 ### D2. Scam-message triage for India-focused channels
 - **Problem:** the original users receive SMS/WhatsApp/UPI scams; most tools target email and English.
 - **Approach:** UPI collect-request patterns, Indian bank/brand lookalikes, Hindi/Hinglish urgency cues, phone-number reputation where a free source exists.
-- **Evidence:** project vision and existing brand list; external prevalence data not yet researched (open question).
+- **Evidence:** 4,543 different reported Indian scam texts (R30), official warnings (R32–R33).
 - **Complexity:** medium. **Success:** precision/recall on a labelled Indian scam set.
 
 ### D3. Known-exploited-first vulnerability view
@@ -42,7 +42,7 @@
 | P0 | Remove fabricated UI metrics and inaccurate claims | Audit §4 | No `Math.random` in any data display; every number traced to a source | **Done on this branch** |
 | P0 | Merge PRs #1–#3 (dependency, accuracy and security fixes) | Audit §2–3 | CI green on `main` | Waiting on owner |
 | P1 | Evidence model for OSINT (D1, step 1) | Audit §2 | Findings with separate confidence/severity, source, timestamps; tests | **Done on this branch** for `/osint` (backend + OSINT Recon page). Not yet applied to `/analyze`, email or breach results |
-| P1 | Labelled evaluation set (phishing + benign + Indian scams) and a precision/recall report | Audit §2 | Script reproduces the numbers; published in README | **Partly done**: look-alike detector (`feat/eval-and-cve-priority`) and rule-based scam/phishing messages (`feat/scam-eval`, R20–R21), dev + held-out (`docs/eval/`). AI path and recent Indian scam messages not yet measured |
+| P1 | Labelled evaluation set (phishing + benign + Indian scams) and a precision/recall report | Audit §2 | Script reproduces the numbers; published in README | **Partly done**: look-alike detector (`feat/eval-and-cve-priority`) and rule-based scam/phishing messages (`feat/scam-eval`, R20–R21), dev + held-out (`docs/eval/`). Indian messages: D2. AI path not yet measured |
 | P1 | Validate LLM-reported ATT&CK IDs against v20 | R1 | Unknown IDs dropped or flagged | **Done** (`feat/attack-ids`): checked against v20.1, unknown IDs left out and named |
 | P1 | Secret Scanner: leaked credentials found in the browser, with revocation steps | R27–R29 | Better recall and fewer false alarms than detect-secrets on held-out labelled code; no pasted text leaves the browser | **Done** (`feat/secret-scanner`); about one in three labelled credentials missed |
 | P1 | Workflow Audit: GitHub Actions checks ranked by who can exploit them | R24–R26 | Agreement with zizmor on held-out repositories reported per check | **Done** (`feat/workflow-audit`); outsider-injection rule has little real-world data (2 cases) |
@@ -54,5 +54,5 @@
 | P2 | HTTPS geolocation (provider or local database) | Audit §3 | No plain-HTTP outbound calls | Open |
 | P2 | Extract connectors from `run_osint` (D5) | Architecture §2 | Each source testable alone | Open |
 | P3 | STIX 2.1 export (D4) | R6 | Schema-valid bundle | Open |
-| P3 | India-focused scam triage (D2) | Vision | Labelled-set metrics | Open |
+| P3 | India-focused scam triage (D2) | R30–R33 | Labelled-set metrics | **Done** (`feat/indian-scam-detection`): 79% of hand-checked held-out scams caught (48% before), [results](eval/scam-india-heldout.md). Phone-number reputation not built: no free source checked |
 | P3 | Persistence + auth → investigation workspace | Architecture §3 | Decision needed (hosting cost) | Needs owner decision |

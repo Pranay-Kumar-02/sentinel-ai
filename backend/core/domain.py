@@ -165,6 +165,8 @@ def check_typosquatting(domain: str) -> dict:
     parts = _EXTRACT(host)
     if not parts.suffix or not parts.domain:  # IP address, localhost, bare word
         return _result(host, None)
+    if is_restricted_bank_domain(host):
+        return _result(host, None)
 
     label = _decode_idna(parts.domain)
     registrable = f"{parts.domain}.{parts.suffix}"
@@ -223,6 +225,24 @@ def check_typosquatting(domain: str) -> dict:
                                    "🔴 HIGH — Brand appears only in the subdomain, the real owner is a different domain")
 
     return _result(host, None)
+
+
+def is_restricted_bank_domain(host: str) -> bool:
+    """Names under .bank.in are issued only to banks licensed by the Reserve
+    Bank of India, through one registrar (circular RBI/2025-26/28)."""
+    return host.endswith(".bank.in")
+
+
+def is_official(host: str) -> bool:
+    """A name only its owner can hold: a government or .bank.in name, or a known
+    brand's own domain under a usual suffix."""
+    host = hostname_from(host)
+    if is_restricted_bank_domain(host) or host.endswith((".gov.in", ".nic.in")):
+        return True
+    parts = _EXTRACT(host)
+    return (f"{parts.domain}.{parts.suffix}" in OFFICIAL_RELATED_DOMAINS
+            or (parts.domain in KNOWN_BRANDS and parts.suffix in ("com", "in", "co.in", "org.in"))
+            or (parts.domain in ("hdfcbank", "icicibank", "axisbank", "onlinesbi", "sbicard") and parts.suffix == "com"))
 
 
 def registrable_domain(host: str) -> str:

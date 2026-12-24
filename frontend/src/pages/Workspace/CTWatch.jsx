@@ -30,10 +30,10 @@ function Site({ item, span, fresh, onOpen }) {
                 <h3>{defang(item.site)}{fresh && <b className="ct-new">New since last check</b>}</h3>
                 {item.status === "inactive" && <p>{STATUS_META.inactive.label}. {STATUS_META.inactive.help}.</p>}
                 {why.length > 0 && <ul>{why.map((s) => <li key={s}>{s}</li>)}</ul>}
-                <details>
+                {item.certificates > 0 && <details>
                     <summary>{count(item.name_count, "name")} on the certificates</summary>
                     <p>{item.names.map(defang).join(", ")}{item.name_count > item.names.length ? `, and ${(item.name_count - item.names.length).toLocaleString("en-US")} more` : ""}</p>
-                </details>
+                </details>}
                 <p className="ct-go">
                     <button type="button" className="ns-link" onClick={() => onOpen(item.site)}>Look up this domain</button>
                     {link && <a className="ns-link" href={link} target="_blank" rel="noopener noreferrer">Certificates on crt.sh</a>}
@@ -41,8 +41,8 @@ function Site({ item, span, fresh, onOpen }) {
             </div>
             <div className="ct-when">
                 {span && <div className="ct-span" aria-hidden="true"><i style={{ left: `${span.left}%`, width: `${span.width}%` }} /></div>}
-                <p>{day(item.first_seen)}{item.last_seen !== item.first_seen ? ` to ${day(item.last_seen)}` : ""}</p>
-                <p>{count(item.certificates, "certificate")}, {item.issuers.join(", ")}</p>
+                {item.first_seen && <p>{day(item.first_seen)}{item.last_seen !== item.first_seen ? ` to ${day(item.last_seen)}` : ""}</p>}
+                {item.certificates > 0 && <p>{count(item.certificates, "certificate")}, {item.issuers.join(", ")}</p>}
                 {item.registrar && <p>Registrar: {item.registrar}</p>}
             </div>
         </li>
@@ -59,7 +59,7 @@ function Result({ data, fresh, previous, onOpen }) {
         <div className="ns-work">
             {data.completeness !== "complete" && (
                 <section className="look-partial" role={data.completeness === "incomplete" ? "alert" : undefined}>
-                    <h2>{data.completeness === "incomplete" ? "The search did not finish" : "About how complete this is"}</h2>
+                    <h2>{data.completeness === "incomplete" ? "The search did not finish" : data.completeness === "names_only" ? "Checked another way this time" : "About how complete this is"}</h2>
                     <p>{data.completeness_note}</p>
                     {data.completeness === "incomplete" && data.items.length > 0 && <p>What did come back is below. It was not saved to your watchlist, because sites may be missing.</p>}
                 </section>
@@ -108,7 +108,8 @@ export default function CTWatch({ onNavigate }) {
         const prior = watchlist.find((w) => w.target === (answer.official_domain ?? answer.brand));
         setPrevious(prior ?? null);
         setFresh(newSites(answer.items, prior?.seen));
-        if (answer.completeness !== "incomplete" && answer.items.length > 0) {
+        // A check by likely names covers other sites than a certificate search, so it would make "new since last time" wrong.
+        if (!["incomplete", "names_only"].includes(answer.completeness) && answer.items.length > 0) {
             const next = recordCheck(watchlist, answer);
             setWatchlist(next);
             saveWatchlist(next);
@@ -127,10 +128,10 @@ export default function CTWatch({ onNavigate }) {
         return (
             <>
                 <VerdictHead scale={false} title={empty ? "The search did not finish" : n ? `${count(n, "site")} using “${data.brand}” may not be yours` : data.completeness === "unknown" ? `Nothing came back for “${data.brand}”` : `No unexplained sites using “${data.brand}”`}>
-                    <p>{empty ? "This is not an all-clear. Try again later." : `Found in ${count(data.certificates_found, "valid certificate")}. No sign of ownership is a reason to look, not proof of harm.`}</p>
+                    <p>{empty ? "This is not an all-clear. Try again later." : `${data.completeness === "names_only" ? `Found by looking up ${data.names_tried} likely names.` : `Found in ${count(data.certificates_found, "valid certificate")}.`} No sign of ownership is a reason to look, not proof of harm.`}</p>
                     <div className="look-again">
                         <button type="button" className="ns-btn" data-quiet="" onClick={() => { reset(); setTarget(""); }}>Check another name</button>
-                        {data.completeness === "incomplete" && <button type="button" className="ns-btn" data-quiet="" onClick={() => check(target)}>Try again</button>}
+                        {["incomplete", "names_only"].includes(data.completeness) && <button type="button" className="ns-btn" data-quiet="" onClick={() => check(target)}>Try again</button>}
                     </div>
                 </VerdictHead>
                 <Result data={data} fresh={fresh} previous={previous} onOpen={open} />

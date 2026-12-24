@@ -43,6 +43,8 @@ COPY . .
 # ${PORT:-8000} falls back to 8000 for local `docker run` testing, and uses
 # Render's real assigned port in production automatically.
 ENV PORT=8000
+# Tesseract's own threads slow it down badly on a server with less than one CPU.
+ENV OMP_THREAD_LIMIT=1
 EXPOSE $PORT
 
 # NOTE: "main:app" assumes your FastAPI instance is named `app` inside

@@ -5,8 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { gsap } from "../../motion/clock";
 import { sceneFiles } from "./world/files";
 
-const HOME = [10, 16];
-const interactive = "a, button, input, textarea, form, label, h1, p";
+const interactive = "a, button, input, textarea, form, label, h1, h2, h3, p, li";
 
 /** Where the names of the places go: beside their mark, moved down where two would meet. */
 function placeNames(svg, tags, world, width, height) {
@@ -29,10 +28,11 @@ function placeNames(svg, tags, world, width, height) {
     svg.firstChild.setAttribute("d", lines);
 }
 
-export default function World({ page, places, target, onState }) {
+/** gaps: how many cells of the shield stand open. days: checks on each of the last days, today first. */
+export default function World({ page, places, target, gaps, days, onState }) {
     const box = useRef(null), names = useRef(null), live = useRef(null);
     const [scene, setScene] = useState("hero");
-    const latest = useRef(places);
+    const latest = useRef({ places, gaps, days });
 
     useEffect(() => {
         const el = box.current, host = page.current, stop = new AbortController();
@@ -53,7 +53,7 @@ export default function World({ page, places, target, onState }) {
             world.warm();
             const size = new ResizeObserver(fit);
             size.observe(el);
-            world.earth.places(latest.current);
+            world.earth.places(latest.current.places); world.holes(latest.current.gaps); world.days(latest.current.days);
             let seen = true, name = "hero", age = 0, quiet;
             const frame = (time, delta) => {
                 if (!seen) return;
@@ -69,24 +69,29 @@ export default function World({ page, places, target, onState }) {
             const end = tellStory(host, world, { onScene: (n) => { name = n; setScene(n); }, onSeen: (s) => { seen = s; world.touch(); } });
             undo.unshift(() => gsap.ticker.remove(frame), end, () => size.disconnect(), () => clearTimeout(quiet), () => { live.current = null; });
             onState("live");
-            on(window, "pointermove", (e) => { if (e.pointerType === "mouse") world.aim([(e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1]); });
+            const spot = (e) => { const r = el.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1]; };
+            on(window, "pointermove", (e) => { if (e.pointerType === "mouse") world.aim(spot(e)); });
             on(document.documentElement, "pointerleave", () => world.aim(null));
-            // The lock works while something is typed or pasted; a click throws the cloth over it again.
+            // While something is typed or pasted the shield answers; a tap on it sends a wave from there.
             const hero = host.querySelector('[data-scene="hero"]');
             on(hero, "input", () => { world.busy(true); clearTimeout(quiet); quiet = setTimeout(() => world.busy(false), 1400); });
-            on(hero, "click", (e) => { if (!e.target.closest(interactive)) world.throwOver(); });
+            on(host, "click", (e) => { if (!e.target.closest(interactive)) world.tap(spot(e)); });
+            // The first picture is there; the finer Earth can follow.
+            const later = setTimeout(() => world.finer().catch(() => {}), 2500);
+            undo.unshift(() => clearTimeout(later));
         })().catch((e) => { if (e.name !== "AbortError") fail(); });
         return () => undo.forEach((f) => f());
     }, [page, onState]);
 
-    useEffect(() => { latest.current = places; live.current?.earth.places(places); live.current?.touch(); }, [places]);
+    useEffect(() => { latest.current = { places, gaps, days }; const w = live.current; if (w) { w.earth.places(places); w.holes(gaps); w.days(days); } }, [places, gaps, days]);
 
-    const [lon, lat] = target ?? HOME;
+    // The globe turns to the report in question, or stands as the Earth does now.
+    const [lon, lat] = target ?? [null, null];
     useEffect(() => {
-        const globe = live.current?.earth.globe;
-        if (!globe) return undefined;
-        const from = globe.quaternion.clone(), to = live.current.earth.facing(lon, lat), k = { v: 0 };
-        const turn = gsap.to(k, { v: 1, duration: 1.3, ease: "power3.inOut", onUpdate: () => globe.quaternion.slerpQuaternions(from, to, k.v) });
+        const world = live.current;
+        if (!world) return undefined;
+        const from = world.facing(), k = { v: 0 };
+        const turn = gsap.to(k, { v: 1, duration: 1.3, ease: "power3.inOut", onUpdate: () => world.face(lon, lat, k.v, from) });
         return () => turn.kill();
     }, [lon, lat, scene]);
 

@@ -9,6 +9,7 @@ from core import emailauth
 from core.domain import check_typosquatting, hostname_from
 from core.errors import public_error
 from core.findings import Finding
+from core.urls import extract_urls, read_html
 
 
 # ── HELPERS ────────────────────────────────────────────────────────────────────
@@ -33,16 +34,36 @@ def extract_ip_from_received(received: str) -> str:
     """Extract IP address from a Received header."""
     ip_pattern = r'\b(?:\d{1,3}\.){3}\d{1,3}\b'
     ips = re.findall(ip_pattern, received)
-    # Filter out private IPs
-    private_prefixes = ("10.", "172.", "192.168.", "127.", "0.")
-    public_ips = [ip for ip in ips if not any(ip.startswith(p) for p in private_prefixes)]
+    public_ips = [ip for ip in ips if is_public_ip(ip)]
     return public_ips[0] if public_ips else (ips[0] if ips else None)
 
 
-def extract_urls_from_body(body: str) -> list:
-    """Extract all URLs from email body."""
-    pattern = r'https?://[^\s<>"{}|\\^`\[\]]+'
-    return list(set(re.findall(pattern, body)))
+def _part_text(part) -> str:
+    payload = part.get_payload(decode=True)
+    if payload is None:
+        return str(part.get_payload())
+    try:
+        return payload.decode(part.get_content_charset() or "utf-8", errors="replace")
+    except LookupError:  # a charset name Python does not know
+        return payload.decode("utf-8", errors="replace")
+
+
+def read_body(msg) -> tuple[str, list[str]]:
+    """(text, links) of the message. Most phishing mail is HTML only, and a link's
+    real target is in the HTML even when the text shows another address."""
+    plain, html_text, links = [], [], []
+    for part in msg.walk():
+        if part.is_multipart() or part.get_content_disposition() == "attachment":
+            continue
+        kind = part.get_content_type()
+        if kind == "text/html":
+            text, targets = read_html(_part_text(part))
+            html_text.append(text)
+            links += targets
+        elif kind == "text/plain":
+            plain.append(_part_text(part))
+    body = "\n".join(plain).strip() or "\n".join(html_text).strip()
+    return body, list(dict.fromkeys(links + extract_urls(body)))
 
 
 # ── IP GEOLOCATION ─────────────────────────────────────────────────────────────
@@ -316,24 +337,7 @@ async def analyze_email_headers(raw_email: str) -> dict:
         if not sender_domain and "@" in from_header:
             sender_domain = from_header.split("@")[-1].strip()
 
-        # Extract body
-        body = ""
-        if msg.is_multipart():
-            for part in msg.walk():
-                if part.get_content_type() == "text/plain":
-                    try:
-                        body += part.get_payload(decode=True).decode("utf-8", errors="replace")
-                    except:
-                        body += str(part.get_payload())
-        else:
-            try:
-                payload = msg.get_payload(decode=True)
-                if payload:
-                    body = payload.decode("utf-8", errors="replace")
-                else:
-                    body = str(msg.get_payload())
-            except:
-                body = str(msg.get_payload())
+        body, body_urls = read_body(msg)
 
         # Parse received header chain
         hop_chain = parse_received_headers(received_hdrs)
@@ -354,9 +358,6 @@ async def analyze_email_headers(raw_email: str) -> dict:
 
         # Display name / Reply-To checks
         spoof_check = check_display_name_spoof(from_header, reply_to)
-
-        # Extract URLs from body
-        body_urls = extract_urls_from_body(body)
 
         auth_results = {
             "spf_header":  spf_result,

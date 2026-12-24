@@ -41,6 +41,7 @@ from core.findings import BRAND_PROTECTION_REGISTRARS
 
 CRTSH = "https://crt.sh/"
 SEARCH_TTL = 6 * 3600
+CRTSH_DEADLINE = 50  # the page's own connection is cut after about two minutes
 MAX_DOMAINS = 400
 MAX_RDAP = 30
 _CACHE: dict[str, tuple[float, list[dict]]] = {}
@@ -98,7 +99,7 @@ async def crtsh_search(label: str, client: httpx.AsyncClient | None = None) -> l
     if hit and time.monotonic() - hit[0] < SEARCH_TTL:
         return hit[1]
     own = client is None
-    client = client or httpx.AsyncClient(timeout=httpx.Timeout(75.0, connect=10.0), headers={"User-Agent": "Sentinel-AI"})
+    client = client or httpx.AsyncClient(timeout=httpx.Timeout(45.0, connect=10.0), headers={"User-Agent": "Sentinel-AI"})
     last = "no answer"
     try:
         async with _CRTSH_SLOTS:
@@ -117,11 +118,46 @@ async def crtsh_search(label: str, client: httpx.AsyncClient | None = None) -> l
                 except (httpx.HTTPError, ValueError) as exc:
                     last = type(exc).__name__
                 if attempt < 2:
-                    await asyncio.sleep(4 * (attempt + 1))
+                    await asyncio.sleep(2 * (attempt + 1))
     finally:
         if own:
             await client.aclose()
     raise SourceUnavailable(f"crt.sh did not answer ({last}). It is often overloaded; try again in a few minutes.")
+
+
+# ── When crt.sh is down ─────────────────────────────────────────────────────
+# crt.sh is the only free keyword search over certificates and it is often
+# overloaded. Then the likeliest phishing names are looked up in DNS instead.
+# That covers fewer names than a certificate search, and the answer says so.
+CANDIDATE_WORDS = ("login", "signin", "verify", "secure", "security", "support", "help", "account", "update", "kyc", "pay",
+                   "wallet", "refund", "reward", "offer", "care", "customer", "alert", "online", "app")
+CANDIDATE_ENDINGS = ("com", "in", "net", "online", "top", "xyz")
+PLAIN_ENDINGS = (*CANDIDATE_ENDINGS, "co", "co.in", "org", "info", "site", "shop", "app", "live", "club", "io", "me", "cc")
+
+
+def candidate_names(label: str, official: str | None) -> list[str]:
+    names = [f"{label}.{e}" for e in PLAIN_ENDINGS]
+    names += [f"{stem}.{e}" for w in CANDIDATE_WORDS for stem in (f"{label}-{w}", f"{label}{w}", f"{w}-{label}")
+              for e in CANDIDATE_ENDINGS]
+    return [n for n in dict.fromkeys(names) if n != official]
+
+
+async def names_in_dns(label: str, official: str | None) -> tuple[dict[str, dict], int]:
+    """(sites, names tried): candidate names that exist in DNS now."""
+    names = candidate_names(label, official)
+    resolver = dns.asyncresolver.Resolver()
+    resolver.lifetime = 4.0
+    sem = asyncio.Semaphore(48)
+
+    async def look(name: str):
+        async with sem:
+            return await _ns(resolver, name)
+    answers = await asyncio.gather(*(look(n) for n in names))
+    found = [n for n, a in zip(names, answers) if isinstance(a, set) or a == "none"]
+    if official and found:
+        found.insert(0, official)
+    return {n: {"site": n, "names": {n}, "cert_ids": set(), "issuers": Counter(), "first_seen": None, "last_seen": None,
+                "in_label": True, "subdomain_only": False} for n in found}, len(names)
 
 
 # ── Matching ────────────────────────────────────────────────────────────────
@@ -406,7 +442,26 @@ def summarize(sites: dict[str, dict], label: str, official: str | None, rows: in
 
 async def watch(target: str) -> dict:
     label, official = parse_target(target)
-    rows = await crtsh_search(label)
+    problem = None
+    try:
+        rows = await asyncio.wait_for(crtsh_search(label), CRTSH_DEADLINE)
+    except (SourceUnavailable, TimeoutError) as exc:
+        rows, problem = [], exc if isinstance(exc, SourceUnavailable) else SourceUnavailable(
+            "crt.sh did not answer in time. It is often overloaded; try again in a few minutes.")
+    if not rows:
+        sites, tried = await names_in_dns(label, official)
+        if sites:
+            await triage(sites, label, official)
+            result = summarize(sites, label, official, 0)
+            result.update(
+                completeness="names_only", names_tried=tried,
+                completeness_note=(f"The certificate search (crt.sh) is not answering, so Sentinel looked up {tried} likely "
+                                   "look-alike names in DNS instead. Names outside that list are not covered. "
+                                   "Run it again later for the full search."),
+                source="DNS look-up of likely names; DNS and RDAP for ownership")
+            return result
+        if problem:
+            raise problem
     sites = group(rows, label, official)
     await triage(sites, label, official)
     result = summarize(sites, label, official, len(rows))

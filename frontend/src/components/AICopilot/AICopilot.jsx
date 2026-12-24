@@ -6,34 +6,9 @@ import { X } from "lucide-react";
 import { useKeyboard } from "../../hooks/useKeyboard";
 import { BASE_URL } from "../../utils/api";
 import { QUESTIONS, builtInAnswer } from "../../utils/answers";
+import { copilotContext } from "../../utils/copilotContext";
 import PageLink from "../Shell/PageLink";
 import "./copilot.css";
-
-const SYSTEM = `You are Sentinel AI Copilot, an expert cybersecurity assistant embedded in the Sentinel AI platform — a Cyber Threat Intelligence platform.
-
-You help users understand:
-- Phishing, malware, social engineering, and cyber fraud
-- Email authentication (SPF, DKIM, DMARC)
-- OSINT and domain intelligence
-- MITRE ATT&CK framework
-- India-specific cyber threats (UPI fraud, KYC scams, etc.)
-- How to stay safe online
-
-Be concise, clear, and actionable. Use simple language unless the user seems technical. Always be helpful and never refuse security education questions.`;
-
-function context({ scanResult, emailResult, forensicsResult }) {
-    const parts = [];
-    if (scanResult?.master_verdict) {
-        parts.push(`Current scan verdict: ${scanResult.master_verdict}`);
-        if (scanResult.llm_analysis?.explanation) parts.push(`Analysis: ${scanResult.llm_analysis.explanation}`);
-    }
-    if (emailResult?.authentication) {
-        const a = emailResult.authentication;
-        parts.push(`Email authentication: SPF=${a.spf}, DKIM=${a.dkim}, DMARC=${a.dmarc}`);
-    }
-    if (forensicsResult?.extracted_text) parts.push(`Extracted text: ${forensicsResult.extracted_text.slice(0, 200)}`);
-    return parts.length ? `\n\nContext from current session:\n${parts.join("\n")}` : "";
-}
 
 function Answer({ m, onNavigate }) {
     if (m.role === "user") return <li data-mine=""><p>{m.content}</p></li>;
@@ -80,7 +55,7 @@ export default function AICopilot({ isOpen, onToggle, onClose, onNavigate, ...re
         const res = await fetch(`${BASE_URL}/chat`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ message: text, system: SYSTEM + context(results), history: messages.slice(-6).map(({ role, content }) => ({ role, content })) }),
+            body: JSON.stringify({ message: text.slice(0, 2000), context: copilotContext(results), history: messages.slice(-6).map(({ role, content }) => ({ role, content: content.slice(0, 4000) })) }),
             signal: abort.current.signal,
         });
         if (res.status === 404) setNoChat(true);

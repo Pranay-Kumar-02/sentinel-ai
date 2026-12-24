@@ -1,10 +1,11 @@
-// The tools, told by the parts of the lock: each group of tools is one layer. One row of a
+// The tools, told round the protected Earth: each group of tools has its own scene. One row of a
 // chapter is open at a time and follows the pointer and the keyboard.
 
 import { useState } from "react";
 import PageLink from "../../components/Shell/PageLink";
 import { objectUrl } from "../../components/Object3D/files";
 import { LIVE_TOOLS, TOOL_GROUPS } from "../Workspace/tools";
+import { DaysNote, GapNote } from "./Notes";
 import { STILLS } from "./stills";
 
 const SAY = {
@@ -14,7 +15,7 @@ const SAY = {
     records: "Look back at what was checked in this browser.",
 };
 
-function Chapter({ group, onNavigate }) {
+function Chapter({ group, note, onNavigate }) {
     const [open, setOpen] = useState(0);
     return (
         <article id={group.id} tabIndex={-1} className="d3-chapter" data-scene={group.id} aria-labelledby={`d3-${group.id}`}>
@@ -35,22 +36,25 @@ function Chapter({ group, onNavigate }) {
                             </li>
                         ))}
                     </ul>
+                    {note}
                 </div>
             </div>
         </article>
     );
 }
 
-export default function Chapters({ onNavigate }) {
+/** live: the drawn scene is there. The still pictures show no live numbers, so they get no notes. */
+export default function Chapters({ live, told, gaps, days, onNavigate }) {
+    const notes = live ? { exposure: <GapNote told={told} count={gaps} />, records: <DaysNote days={days} /> } : {};
     return (
         <section className="d3-tools" aria-labelledby="d3-tools">
             <div id="tools" tabIndex={-1} className="d3-opening" data-scene="opening">
                 <div className="d3-hold">
-                    <h2 id="d3-tools" data-rise>Take it apart</h2>
-                    <p>Four layers, {LIVE_TOOLS.length} tools. Each layer answers a different question.</p>
+                    <h2 id="d3-tools" data-rise>Open the shield</h2>
+                    <p>{LIVE_TOOLS.length} tools in four groups. Each group answers a different question.</p>
                 </div>
             </div>
-            {TOOL_GROUPS.map((g) => <Chapter key={g.id} group={g} onNavigate={onNavigate} />)}
+            {TOOL_GROUPS.map((g) => <Chapter key={g.id} group={g} note={notes[g.id]} onNavigate={onNavigate} />)}
         </section>
     );
 }

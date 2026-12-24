@@ -2,17 +2,7 @@ import re
 import secrets
 from core import attack, textrules
 from core.llm import analyze_with_llm
-
-def extract_urls(text: str) -> list:
-    """Auto-extract all URLs from any text."""
-    pattern = r'https?://[^\s<>"{}|\\^`\[\]]+'
-    urls = re.findall(pattern, text)
-    
-    # Also catch URLs without http
-    pattern2 = r'(?:www\.)[^\s<>"{}|\\^`\[\]]+'
-    urls2 = re.findall(pattern2, text)
-    
-    return list(set(urls + urls2))
+from core.urls import extract_urls
 
 
 def extract_emails(text: str) -> list:
@@ -176,14 +166,16 @@ def get_verdict_color(verdict: str) -> str:
     return colors.get(verdict.upper(), "grey")
 
 
-async def full_analysis(user_input: str) -> dict:
+async def full_analysis(user_input: str, urls: list[str] | None = None) -> dict:
     """
+    `urls`: links already found by the caller, when `user_input` is a report that
+    also names domains which are not links (sender, servers).
     Master analysis function — runs all checks and returns complete report.
     This is the brain of Sentinel AI Phase 1.
     """
     
     # Step 1 — Extract all elements automatically
-    urls_found      = extract_urls(user_input)
+    urls_found      = extract_urls(user_input) if urls is None else urls
     emails_found    = extract_emails(user_input)
     phones_found    = extract_phone_numbers(user_input)
     urgency_data    = detect_urgency_language(user_input)

@@ -35,7 +35,6 @@ export function createPost(samples) {
         float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
         float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
         vec3 curve(vec3 x) { x = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14); return pow(clamp(x, 0.0, 1.0), vec3(1.0 / 2.2)); }
-        vec3 open(vec4 t) { return t.a > 0.003 ? unfold(t.rgb / t.a) * t.a : unfold(t.rgb); }
         // A smaller picture is enlarged with a curve through sixteen points, not with straight lines.
         vec4 seen(vec2 uv) {
           if (!uSmall) return texture2D(uFrom, uv);
@@ -70,7 +69,7 @@ export function createPost(samples) {
           if (uRush > 0.002) {
             // Flying: light is drawn out from the middle, and its colours come apart.
             vec2 dir = (uv - uSpot) * uRush * 0.13; vec3 sum = vec3(0.0), all = vec3(0.0); float a = 0.0; float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-            for (int i = 0; i < 14; i++) { float k = (float(i) + j) / 14.0; vec4 s = texture2D(uFrom, uv - dir * k); vec3 w = vec3(smoothstep(1.0, 0.1, k), 1.0 - abs(k * 2.0 - 1.0) * 0.7, smoothstep(0.0, 0.9, k)) + 0.95; sum += open(s) * w; all += w; a += s.a / 14.0; }
+            for (int i = 0; i < 22; i++) { float k = (float(i) + j) / 22.0; vec4 s = texture2D(uFrom, uv - dir * k); vec3 w = vec3(smoothstep(1.0, 0.1, k), 1.0 - abs(k * 2.0 - 1.0) * 0.7, smoothstep(0.0, 0.9, k)) + 0.95; sum += min(unfold(s.rgb), vec3(12.0)) * w; all += w; a += s.a / 22.0; }
             t = vec4(sum / all, a); t.rgb += room * (1.0 - a);
             // Otherwise the colour is unfolded with its coverage still in it. Without, a half
             // covered pixel at a bright edge would be as white as a full one: a jagged edge.

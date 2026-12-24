@@ -15,6 +15,8 @@ This folder is not part of the site: nothing in `src` imports it.
 
 ## Still pictures of the home page
 
-`world.html` shows the scene of the home page with any set of values; the pictures in `src/assets/taken` come from it. `node art/drape.mjs` drapes the sheets again and writes `src/assets/drape.bin`; run it after changing the lock, the stand or a sheet. `QUICK=1` uses fewer shadow rays, for trying things out.
+`world.html` shows the scene of the home page with any set of values; the pictures in `src/assets/taken` come from it (`window.still("hero")`). `?at=2026-12-24T02:00Z` shows the Earth of another moment.
+
+`python art/earth.py <work folder>` makes the pictures of the Earth and the star file in `src/assets/earth` from their sources.
 
 `horizon.html` draws the fine grain (`src/assets/grain.png`), and the edge of the earth that an earlier home page ended with.

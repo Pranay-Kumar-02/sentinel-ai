@@ -16,10 +16,12 @@ import ipaddress
 import re
 from datetime import UTC, datetime
 
+from core import scamscripts
 from core.domain import (
     OFFICIAL_RELATED_DOMAINS,
     check_typosquatting,
     hostname_from,
+    is_official,
     registrable_domain,
 )
 from core.findings import Finding
@@ -31,17 +33,7 @@ URL_SHORTENERS = frozenset({
     "tiny.cc", "ow.ly", "t.ly", "rebrand.ly", "s.id", "v.gd", "shorte.st",
 })
 
-# Banks and payment apps never ask for these; a message that does is the
-# core of most Indian UPI/KYC scams.
-_SECRET_REQUEST = re.compile(
-    r"\b(share|send|tell|give|provide|forward|reply\s+with)\b[^.\n]{0,40}"
-    r"\b(otp|one[-\s]time\s+password|pin|cvv|password|upi\s+pin)\b"
-    r"|\benter\b[^.\n]{0,30}\b(otp|one[-\s]time\s+password|cvv|upi\s+pin|atm\s+pin)\b",
-    re.IGNORECASE,
-)
-# "Never share your OTP" is advice, not a request.
-_NEGATION = re.compile(r"\b(never|not|don'?t|do\s+not|won'?t|will\s+not|no\s+one)\b[^.\n]*$", re.IGNORECASE)
-_CREDENTIAL_WORDS = ("otp", "password", "kyc", "pan card", "aadhar", "credit card", "bank account")
+_CREDENTIAL_WORDS = ("otp", "password", "kyc", "pan card", "aadhar", "aadhaar", "credit card", "bank account")
 
 # Patterns below were derived from the dev half of docs/eval/scam-*.md (real,
 # CC BY 4.0 labelled messages) and checked on the held-out half once.
@@ -85,14 +77,23 @@ _DELIVERY = re.compile(
     r"\b(unable|failed|missed|could\s+not|couldn'?t|held|on\s+hold|pending|re-?schedule|re-?deliver|undeliver\w*|incorrect|customs)\b",
     re.IGNORECASE,
 )
+# "Pay now or we take you to court": both halves are needed, close together.
+_PAY_OR = re.compile(
+    r"\b(?:pay(?:ment)?|settle|clear|remit|invoice|dues?|overdue|outstanding)\b.{0,160}?"
+    r"\b(?:legal\s+(?:action|proceedings|notice|steps)|court|lawsuit|sue\s+you|debt\s+collect\w*|collections?\s+agency|bailiffs?)\b"
+    r"|\b(?:legal\s+(?:action|proceedings|notice|steps)|lawsuit)\b.{0,160}?\b(?:pay\b|payment|settle|overdue|outstanding)",
+    re.IGNORECASE | re.DOTALL,
+)
 # Digits standing in for letters inside a word: BL0CKED, F1VE, T0DAY, PAYPA1.
-_LEET = re.compile(r"(?<![\w#./=@-])[A-Z]{1,8}[015][A-Z]{1,8}(?:[015][A-Z]{1,8})?(?:'S)?(?![\w@.])")
+_LEET = re.compile(r"(?<![\w#./=@-])(?<!code )(?<!CODE )(?<!Code )[A-Z]{1,8}[015][A-Z]{1,8}(?:[015][A-Z]{1,8})?(?:'S)?(?![\w@.])")
 _HEXLIKE = re.compile(r"^[A-F0-9]+$")
 _LIST_FOOTER = re.compile(r"\b(unsubscribe|subscription|newsletter|mailing\s+list|preferences|opt[\s-]?out|"
                           r"list[\s-]?info|manage\s+your)\b", re.IGNORECASE)
 _SECOND_PERSON = re.compile(r"\b(you|your|you've|you're|ur|u)\b", re.IGNORECASE)
 _PREMIUM_LURE = re.compile(r"\b(congrat\w*|urgent|private|claim|won|award\w*|points|expires?|guaranteed|selected|"
                            r"landline|prize|winner|fancy|await\w*)\b", re.IGNORECASE)
+# A prize lure needs a way to respond; "you got Rs 200 cashback" alone is a receipt.
+_WAY_TO_REPLY = re.compile(r"https?://|www\.|@|\b\d{5}|\b(call|txt|text|reply|contact|e-?mail|click|visit|send|whatsapp|check)\b", re.IGNORECASE)
 _MAILBOX_LURE = re.compile(
     r"\b(mailbox|e-?mail|inbox|storage|quota|account)\b[^.\n]{0,60}"
     r"\b(almost\s+full|full|exceed\w*|over\s+(?:the\s+)?limit|limit\s+(?:reached|exceeded)|quota|stuck|unreceived|"
@@ -131,7 +132,7 @@ def _links_to_brand(hosts: list[str], brand: str) -> bool:
     token = brand.replace(" ", "")
     for h in hosts:
         reg = registrable_domain(h) or h
-        if reg in OFFICIAL_RELATED_DOMAINS or reg.split(".")[0] == token:
+        if is_official(h) or reg.split(".")[0] == token:
             return True
     return False
 
@@ -160,6 +161,11 @@ def assess(text: str, urls: list[str], urgency: dict, impersonation: dict, injec
 
     def add(**kw):
         findings.append(Finding(source=SOURCE, retrieved_at=now, **kw))
+
+    scripts = scamscripts.find(text, official_links=bool(hosts) and all(is_official(h) for h in hosts))
+    found = {s["evidence"]["script"] for s in scripts}
+    for script in scripts:
+        add(**script)
 
     for host in dict.fromkeys(hosts):
         if _is_ip(host):
@@ -205,18 +211,7 @@ def assess(text: str, urls: list[str], urgency: dict, impersonation: dict, injec
             recommendation="Contact the company through its official app or website, not this link.",
             false_positive_notes="Newsletters and resellers mention brands and link to their own sites.")
 
-    secret = next((m for m in _SECRET_REQUEST.finditer(text)
-                   if not _NEGATION.search(text[max(0, m.start() - 25):m.start()])), None)
-    if secret:
-        add(category="credential_request", title="Asks you to share a secret code or password",
-            entity=secret.group(0)[:80], severity="high", confidence="medium",
-            confidence_reason="Banks, UPI apps and government services never ask for these by message; "
-                              "the phrasing is matched by pattern, not understood.",
-            explanation="The message asks for an OTP, PIN, CVV or password. Sharing it lets someone take "
-                        "over your account or payment.",
-            recommendation="Never share these codes with anyone, including people claiming to be the bank.",
-            false_positive_notes="A genuine security notice may say \"never share your OTP\"; read the sentence.")
-    elif hosts and any(w in text.lower() for w in _CREDENTIAL_WORDS):
+    if "secret_request" not in found and hosts and any(w in text.lower() for w in _CREDENTIAL_WORDS):
         add(category="credential_request", title="Mentions account details alongside a link",
             entity=", ".join(w for w in _CREDENTIAL_WORDS if w in text.lower()), severity="low",
             confidence="low", confidence_reason="These words also appear in ordinary bank messages.",
@@ -234,7 +229,9 @@ def assess(text: str, urls: list[str], urgency: dict, impersonation: dict, injec
             recommendation="Check the sender address, not the name, and contact the company through its official site.",
             false_positive_notes="Companies sometimes send through marketing or ticketing services under other domains.")
 
-    if threat:
+    if found & {"kyc_threat", "block_threat", "power_cut"}:
+        pass  # the script says the same, more precisely
+    elif threat:
         add(category="pressure", title="Says your account or card is blocked or at risk",
             entity=threat.group(0)[:80], severity="medium", confidence="medium",
             confidence_reason="Account-threat wording is the most common opener in bank, KYC and mailbox scams; "
@@ -252,9 +249,22 @@ def assess(text: str, urls: list[str], urgency: dict, impersonation: dict, injec
                         "it provides.",
             recommendation="Never log in through a link in a message; go to the service directly.")
 
-    prize = _PRIZE.search(text) if _SECOND_PERSON.search(text) or "!" in text[:200] else None
-    if prize:
-        add(category="lure", title="Promises a prize, cash or reward", entity=prize.group(0)[:80],
+    pay_or = _PAY_OR.search(text)
+    if pay_or and (hosts or _CALLBACK.search(text)) and "digital_arrest" not in found:
+        add(category="pressure", title="Threatens legal action unless you pay", entity=" ".join(pay_or.group(0).split())[:80],
+            severity="medium", confidence="medium",
+            confidence_reason="Fake overdue invoices and loan notices pair a payment link or number with a legal threat; "
+                              "matched by pattern.",
+            explanation="The message says you will face legal action unless you pay through a link or number it provides.",
+            recommendation="Do not pay through the message. Find the company's own contact details and ask whether you owe anything.",
+            false_positive_notes="Real creditors also send legal notices, usually by post and with details you can check.")
+
+    prize = "prize" in found
+    old_prize = _PRIZE.search(text) if (_SECOND_PERSON.search(text) or "!" in text[:200]) \
+        and _WAY_TO_REPLY.search(text) else None
+    if old_prize and not prize:
+        prize = True
+        add(category="lure", title="Promises a prize, cash or reward", entity=old_prize.group(0)[:80],
             severity="medium", confidence="medium",
             confidence_reason="Unexpected winnings are the classic advance-fee and premium-rate lure.",
             explanation="Messages saying you have won money or a prize you did not enter for are almost always scams.",
@@ -290,7 +300,7 @@ def assess(text: str, urls: list[str], urgency: dict, impersonation: dict, injec
             false_positive_notes="Real providers send quota warnings inside their own app, without login links.")
 
     delivery = _DELIVERY.search(text)
-    if delivery and (hosts or callback):
+    if delivery and (hosts or callback) and "parcel_fee" not in found:
         add(category="lure", title="Failed-delivery notice with a link or number", entity=delivery.group(0)[:80],
             severity="medium", confidence="low",
             confidence_reason="Fake delivery notices are a top smishing lure; real couriers also send them.",
@@ -299,7 +309,7 @@ def assess(text: str, urls: list[str], urgency: dict, impersonation: dict, injec
             recommendation="Track the parcel on the courier's own website using the tracking number from the seller.")
 
     leet = [w for w in _LEET.findall(text[:1500]) if not _HEXLIKE.match(w.rstrip("'S"))][:3]
-    if leet:
+    if leet and "disguise" not in found:
         add(category="manipulation", title="Digits disguised as letters", entity=", ".join(leet),
             severity="medium", confidence="medium",
             confidence_reason="Spelling words with look-alike digits (BL0CKED) is used to slip past spam filters.",

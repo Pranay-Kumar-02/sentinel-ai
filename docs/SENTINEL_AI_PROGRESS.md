@@ -21,7 +21,8 @@ PRs #1–#11 were merged into `main` in order on 2026-12-22, and CI passed on th
 | PR #18 | `feat/secret-scanner` | Secret Scanner: find and revoke leaked credentials, in the browser | Merged |
 | PR #19 | `feat/attack-ids` | Checked ATT&CK technique IDs; result panels fixed | Merged |
 | PR #20 | `fix/threat-feed` | Threat feed crash; honest outage state; totals stuck at 0 | Merged; confirmed on the live site |
-| — | `feat/live-smoke-test` | Smoke test of the deployed site after each deploy | Local branch |
+| PR #21 | `feat/live-smoke-test` | Smoke test of the deployed site after each deploy | Merged |
+| — | `feat/indian-scam-detection` | Indian scam scripts in English, Hindi and Hinglish, measured on real messages | Local branch |
 
 ## Roadmap status (from `SENTINEL_AI_INNOVATION_ROADMAP.md`)
 | Item | Status |
@@ -36,6 +37,7 @@ PRs #1–#11 were merged into `main` in order on 2026-12-22, and CI passed on th
 | Certificate Transparency look-alike watch | Done (`feat/ct-watch`); live CT log tailing not built (R19) |
 | Clear "not configured" result for `/analyze` without an LLM key | Done (`fix/analyze-fallback`) |
 | Measure the rule-based text verdict on labelled messages | Done (`feat/scam-eval`): held-out recall 51% SMS / 50% email, 1.1% legitimate email flagged |
+| Scam scripts aimed at people in India (D2) | Done (`feat/indian-scam-detection`): hand-checked never-seen scams caught 48% → 79%; 0 of 257 genuine bank alerts flagged; "digital arrest" and app-file scams tested, not measured |
 | Command Check (ClickFix / fake-CAPTCHA paste-command checker) | Done (`feat/command-check`) |
 | Workflow Audit (GitHub Actions) | Done (`feat/workflow-audit`) |
 | Validate ATT&CK technique IDs from the AI | Done (`feat/attack-ids`) |

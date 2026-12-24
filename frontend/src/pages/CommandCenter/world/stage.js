@@ -1,33 +1,39 @@
-// The stage of the home page: loads the light and the surfaces, builds the lock, the
-// cloth, the floor and the globe, and draws them. It has no clock of its own: the page
-// calls frame(seconds since the last one). What to show is in `rig`; story.js moves it.
+// The stage of the home page: loads the light and the pictures, builds the Earth, its shield and
+// what stands round them, and draws them. It has no clock of its own: the page calls
+// frame(seconds since the last one). What to show is in `rig`; story.js moves it.
 
 import {
-    Color, DataTexture, DirectionalLight, EquirectangularReflectionMapping, Group, LinearFilter, Mesh, PCFShadowMap, PerspectiveCamera, PMREMGenerator, PointLight, RGBAFormat, Scene, SRGBColorSpace, Texture, Vector2, Vector3, WebGLRenderer,
+    DataTexture, DirectionalLight, EquirectangularReflectionMapping, Group, LinearFilter, LinearMipmapLinearFilter, MathUtils, Mesh, MirroredRepeatWrapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Quaternion, Raycaster, RedFormat, RepeatWrapping, RGBAFormat, Scene, Sphere, SRGBColorSpace, Texture, Vector2, Vector3, WebGLRenderer,
 } from "three";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
-import { createCloths } from "./cloths";
 import { createEarth } from "./earth";
-import { sceneFiles } from "./files";
-import { createGround, MIRRORED } from "./ground";
-import { APART, AXIS, buildLock } from "./layers";
-import { brushed, engraving, scale, traces } from "./marks";
-import { createMaterials, ICE, standIn } from "./materials";
+import { fineFiles, sceneFiles, wantsFine } from "./files";
+import { standIn } from "./materials";
+import { createParcel } from "./parcel";
 import { createPost } from "./post";
+import { createRing } from "./ring";
+import { createSatellite } from "./satellite";
+import { createShield, HIT, RADIUS } from "./shield";
+import { createSky } from "./sky";
 import { softBoxes } from "./softboxes";
+import { homeTurn, starTurn } from "./turn";
 
-const VIEW = 25, MOST = 1.75e6, CANVAS = 3.4e6, SAMPLES = 40, EARTH = -17, EARTH_SIZE = 2, SKY = 1024;
+const VIEW = 25, MOST = 1.75e6, CANVAS = 3.4e6, SAMPLES = 40, SKY = 1024;
 const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 const follow = (s, to, stiff, damp, dt) => { s.v += ((to - s.x) * stiff - s.v * damp) * dt; s.x += s.v * dt; if (Math.abs(to - s.x) < 0.0015 && Math.abs(s.v) < 0.004) { s.x = to; s.v = 0; } };
 const spring = (x = 0) => ({ x, v: 0 });
 /** Evenly spread numbers from 0 to 1. */
 const halton = (i, base) => { let f = 1, r = 0; while (i > 0) { f /= base; r += f * (i % base); i = Math.floor(i / base); } return r; };
 
+/** Where the satellite flies, and the direction in which the open cells lie. */
+export const ORBIT = new Vector3(0.10, 0.62, 1.42), WEAK = new Vector3(-0.24, 0.10, 0.96).normalize();
+const SAT = 0.062, DOWN = new Vector3(-0.16, 0.46, 0.87).normalize(), FOOT = 0.17;
+
 /** What the story moves. The values are the opening picture. */
 export const START = {
-    yaw: 0.46, pitch: 0.20, far: 8.2, x: 0, y: 0.06, z: 0, sx: 0.42, sy: 0, roll: 0,
-    apart: 0, lift: 0, cloth: 1, floor: 1, wet: 0.35, glow: 1, spin: 0, iris: 0, open: 0, run: 0, aside: 0, lock: 1, split: 0, push: 0,
-    earth: 0, rush: 0, bend: 0, dark: 0, room: 1,
+    yaw: 0, pitch: 0.02, far: 4.55, x: 0, y: 0, z: 0, sx: 0.44, sy: 0, ux: 0, uy: 1, uz: 0,
+    shell: 1, open: 0, burst: 0, hold: 1, parcel: 1, scan: 0, sat: 0, look: 0, sweep: 0, bad: 0, fixed: 0, ring: 0, days: 0,
+    turn: 0, marks: 0, stars: 1, sun: 0, key: 1, rush: 0, bend: 0, dark: 0, room: 0.4, day: 1,
 };
 
 async function light(blob) {
@@ -38,16 +44,19 @@ async function light(blob) {
     t.minFilter = t.magFilter = LinearFilter; t.flipY = true; t.needsUpdate = true;
     return t;
 }
-/** An empty texture that can already be put on a material. fill() gives it, and its copies, the picture. */
-function picture(blob, sharp, color) {
+/** An empty texture that can already be put on a material. fill() gives it the picture. */
+function picture(blob, sharp, { color = false, grey = false, wrap = RepeatWrapping } = {}) {
     const t = new Texture();
-    t.flipY = false; t.anisotropy = sharp;
+    t.flipY = false; t.anisotropy = sharp; t.wrapS = wrap; t.minFilter = LinearMipmapLinearFilter;
+    // A grey picture needs one channel, a quarter of the memory.
     if (color) t.colorSpace = SRGBColorSpace;
+    if (grey) t.format = RedFormat;
     const image = blob.then((b) => createImageBitmap(b, { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" }));
     image.catch(() => {});
-    t.userData.fill = async (...copies) => { t.image = await image; for (const c of [t, ...copies]) c.needsUpdate = true; };
+    t.userData.fill = async () => { t.image = await image; t.needsUpdate = true; };
     return t;
 }
+const kind = (name) => (name === "day" ? { color: true } : { grey: true });
 const breath = () => new Promise((r) => { setTimeout(r); });
 const flat = new PerspectiveCamera();
 
@@ -102,10 +111,11 @@ export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
 
     const sharp = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     // While the files travel, everything that does not need them is made.
-    const files = sceneFiles(), floorC = picture(files.color, sharp, true), floorN = picture(files.normal, sharp), floorR = picture(files.rough, sharp), wear = picture(files.wear, sharp);
-    const sky = light(files.studio);
-    sky.catch(() => {});
-    await document.fonts?.load("600 40px 'Archivo Variable'", "S0").catch(() => {});
+    const files = sceneFiles(), maps = Object.fromEntries(["day", "night", "clouds", "east", "north", "water"].map((n) => [n, picture(files[n], sharp, kind(n))])), wear = picture(files.wear, sharp, { wrap: MirroredRepeatWrapping });
+    wear.wrapT = MirroredRepeatWrapping;
+    const lamp = light(files.studio), starBytes = files.stars.then((b) => b.arrayBuffer());
+    lamp.catch(() => {}); starBytes.catch(() => {});
+    await document.fonts?.load("600 40px 'Archivo Variable'", "24").catch(() => {});
     stop();
 
     // ── Light ──
@@ -113,54 +123,56 @@ export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
     scene.environment = room.early;
     shaders.push(room.built);
     undo.push(() => room.dispose());
-    const key = new DirectionalLight(0xf3f8ff, 2.6), rim = new DirectionalLight(0x7fdcff, 1.5);
-    const KEY = new Vector3(-2.98, 4.8, 2.02).multiplyScalar(1.2), RIM = new Vector3(3.4, 1.8, -3.6);
-    key.position.copy(KEY);
+    const key = new DirectionalLight(0xfff4e6, 3.2), fill = new DirectionalLight(0x8fdcff, 0.55), KEY = new Vector3();
     key.castShadow = true;
     key.shadow.mapSize.set(1536, 1536);
-    Object.assign(key.shadow.camera, { left: -2.3, right: 2.3, top: 2.3, bottom: -2.3, near: 1, far: 13 });
-    key.shadow.bias = -0.0006; key.shadow.normalBias = 0.012; key.shadow.radius = 3.2;
-    rim.position.copy(RIM);
-    const inner = [0, 1].map(() => new PointLight(ICE.clone(), 0.5, 3.2, 1.8));
-    scene.add(key, key.target, rim, ...inner);
-    for (const l of [key, rim, ...inner]) l.layers.enable(MIRRORED);
+    key.shadow.radius = 3; key.shadow.bias = -0.0006;
+    scene.add(key, key.target, fill, fill.target);
     undo.push(() => key.shadow.dispose());
     await breath(); stop();
 
     // ── Things ──
-    const ground = createGround({ color: floorC, normal: floorN, rough: floorR });
-    const cloths = createCloths(files.drape, fail);
-    const earth = createEarth(), far = new Group();
-    far.position.set(0, AXIS - 0.72, EARTH); far.scale.setScalar(EARTH_SIZE); far.add(earth.all);
-    const post = createPost(Math.min(4, renderer.capabilities.maxSamples));
-    undo.push(() => ground.dispose(), () => cloths.dispose(), () => earth.dispose(), () => post.dispose());
-    const camera = new PerspectiveCamera(VIEW, 1, 0.02, 60);
+    const earth = createEarth(maps), post = createPost(Math.min(4, renderer.capabilities.maxSamples));
+    undo.push(() => earth.dispose(), () => wear.dispose(), () => post.dispose());
+    const camera = new PerspectiveCamera(VIEW, 1, 0.02, 120);
     scene.add(camera);
-    // Every shader is built in the background, with the picture it will draw into: those of
-    // the surroundings while the lock is made, then the lock's own.
+    // Every shader is built in the background, with the picture it will draw into.
     const build = (...things) => {
         scene.add(...things);
         renderer.setRenderTarget(post.main);
         for (const thing of things) shaders.push(renderer.compileAsync(thing, camera, scene));
         renderer.setRenderTarget(null);
     };
-    build(cloths.group, ground.mesh, far);
+    build(earth.all);
     for (const [material, to] of post.passes()) shaders.push(prepare(renderer, [material], to));
     await breath(); stop();
+    const parcel = createParcel(wear); undo.push(() => parcel.dispose()); build(parcel.all);
+    await breath(); stop();
+    const shield = createShield(WEAK); undo.push(() => shield.dispose()); build(shield.mesh);
+    await breath(); stop();
+    const sat = createSatellite(wear, sharp); undo.push(() => sat.dispose()); build(sat.all, sat.cone);
+    await breath(); stop();
+    const ring = createRing(wear, sharp, renderer.capabilities.maxTextureSize); undo.push(() => ring.dispose()); build(ring.all);
+    await breath(); stop();
+    const sky = createSky(await starBytes); undo.push(() => sky.dispose());
+    stop();
+    // The stars stand still and the Earth turns under them, so they hang on its frame of this moment.
+    const heaven = new Group(); heaven.add(sky.stars);
+    build(heaven, sky.sun);
 
-    const paths = traces(sharp), run = { value: 0 };
-    paths.userData.run = run;
-    const name = engraving(sharp), dialMap = scale(sharp), brush = brushed(sharp);
-    const materials = createMaterials({ wear, name, dial: dialMap, paths, brush });
-    undo.push(() => { materials.dispose(); for (const t of [floorC, floorN, floorR, wear, name.deep, name.paint, name.bare, dialMap, brush, paths]) t.dispose(); });
-    const make = buildLock(materials);
-    let built;
-    for (;;) { const { value, done } = make.next(); if (done) { built = value; break; } await breath(); stop(); }
-    const { all: lock, layers, iris, arm } = built;
-    lock.traverse((o) => o.layers.enable(MIRRORED));
-    undo.push(() => lock.traverse((o) => o.geometry?.dispose()));
-    build(lock);
-    const [studio] = await Promise.all([sky, cloths.ready, floorC.userData.fill(), floorN.userData.fill(), floorR.userData.fill(), wear.userData.fill(), ...shaders]);
+    // The Earth as it stands right now, with the sun behind it on the right.
+    const home = homeTurn(Date.now()), away = home.turn.clone(), S = home.sun;
+    heaven.quaternion.copy(home.turn);
+    sky.stars.rotation.y = MathUtils.degToRad(-starTurn(Date.now()));
+    sky.sun.position.copy(S).multiplyScalar(46);
+    sat.all.position.copy(ORBIT); sat.all.scale.setScalar(SAT);
+    sat.all.quaternion.setFromUnitVectors(new Vector3(0, -1, 0), DOWN.clone().sub(ORBIT).normalize()).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), 0.5));
+    // The cone runs from the lens to the ground it looks at.
+    const eye = new Vector3(0, -1.45, 0).multiplyScalar(SAT).applyQuaternion(sat.all.quaternion).add(ORBIT), reach = eye.distanceTo(DOWN);
+    sat.cone.position.copy(eye); sat.cone.quaternion.setFromUnitVectors(new Vector3(0, -1, 0), DOWN.clone().sub(eye).normalize()); sat.cone.scale.set(FOOT * 0.97, reach * 1.03, FOOT * 0.97);
+    ring.all.rotation.order = "ZXY";
+
+    const [studio] = await Promise.all([lamp, ...[...Object.values(maps), wear].map((t) => t.userData.fill()), ...shaders]);
     shaders.length = 0;
     stop();
     scene.environment = room.fill(studio);
@@ -168,75 +180,84 @@ export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
 
     // ── Movement ──
     const rig = { ...START }, place = { x: 1, y: 0, zoom: 1 };
-    let dirty = true, rest = 0, seenAs = "", w = 0, h = 0, detail = 1, slow = 0, quick = 0, wait = 90, done = 0, enough = SAMPLES, looked = false, late = 0, crawl = 0, time = 3, busy = false, moving = true, pointer = null, before = null, shadows = 3, last = "";
-    const px = spring(), py = spring(), gust = spring(), glow = spring(0.3), open = spring(), turn = spring(), near = spring(1);
-    const spot = new Vector3(), aim = new Vector3(), shift = [0, 0], stood = new Vector3(), side = new Vector3(), over = new Vector3();
+    let dirty = true, rest = 0, seenAs = "", w = 0, h = 0, detail = 1, slow = 0, quick = 0, wait = 90, done = 0, enough = SAMPLES, looked = false, late = 0, crawl = 0, time = 3, busy = false, moving = true, pointer = null, shadows = 3, last = "", holes = 0;
+    // The arrival: the shield closes, then something comes and is stopped.
+    let act = 0, beat = 0;
+    const COME = 1.35, STRIKE = 1.95, px = spring(), py = spring(), glow = spring(0), touch = spring(), jolt = spring();
+    const spot = new Vector3(), aim = new Vector3(), shift = [0, 0], stood = new Vector3(), side = new Vector3(), over = new Vector3(), ray = new Raycaster(), ball = new Sphere(new Vector3(), RADIUS), point = new Vector3(), on = new Vector3(0, 0, 1), subject = new Vector3(), flatS = new Vector3();
+
+    /** The place on the shield under a place on the screen, or null. */
+    function under(at) {
+        ray.setFromCamera(new Vector2(at[0], -at[1]), camera);
+        return ray.ray.intersectSphere(ball, point) ? point.normalize() : null;
+    }
 
     function pose(dt) {
-        const hidden = cloths.veil.on && cloths.veil.phase !== "pull" && rig.cloth > 0.5;
-        const speed = pointer && before ? Math.min(1, Math.hypot(pointer[0] - before[0], pointer[1] - before[1]) * 14) : 0;
-        before = pointer && [...pointer];
+        act += dt;
         follow(px, pointer ? pointer[0] : 0, 16, 8, dt);
         follow(py, pointer ? pointer[1] : 0, 16, 8, dt);
-        follow(gust, Math.max(speed, cloths.veil.phase === "pull" && cloths.veil.on ? 0.9 : 0), 9, 4.5, dt);
-        follow(glow, hidden ? 0.3 : 1, 14, 5, dt);
-        follow(open, busy ? 1 : 0, 34, 9, dt);
-        follow(turn, busy ? 1 : 0, 26, 8, dt);
-        follow(near, hidden ? 1 : 0, 3.2, 3.4, dt);
+        const found = pointer && rig.shell > 0.5 && rig.burst < 0.01 ? under(pointer) : null;
+        if (found) on.lerp(found, touch.x < 0.05 ? 1 : Math.min(1, dt * 14)).normalize();
+        follow(touch, found ? 1 : 0, 30, 10, dt);
+        // While something is typed, the shield answers with one wave after another.
+        if (busy) { beat -= dt; if (beat <= 0) { shield.wave(HIT); beat = 0.62; } } else beat = 0;
+        follow(jolt, 0, 120, 9, dt);
+        const landed = act - STRIKE;
+        if (landed >= 0 && landed - dt < 0 && act > dt) { shield.wave(HIT); jolt.v = 1; }
+        follow(glow, landed > 0 ? 1 : 0, 22, 9, dt);
+        shield.step(dt);
 
-        // The layers leave one after the other, the outer ones first.
-        const go = (z) => ease(rig.apart * 1.5 - 0.5 * (1 - Math.min(1, Math.abs(z) / 1.98)));
-        // Then what lies in front of the layer in question moves on, as pages do.
-        for (const [id, z] of Object.entries(APART)) layers[id].position.z = z * go(z) + rig.push * ease((z - rig.split) / 0.24 + 0.5);
-        layers.dial.position.x = rig.aside * 0.9; layers.dial.position.y = rig.aside * 0.55;
-        const spun = -1.5708 * turn.x - rig.spin * 2.6;
-        const wheel = (g, a) => { g.rotation.z = a; g.position.y = g.userData.y + AXIS - Math.cos(a) * AXIS; g.position.x = g.userData.x + Math.sin(a) * AXIS; };
-        layers.dial.userData = { x: layers.dial.position.x, y: layers.dial.position.y };
-        wheel(layers.dial, spun);
-        [1, -1.35, 0.8].forEach((k, i) => { layers[`disc${i}`].userData = { x: 0, y: 0 }; wheel(layers[`disc${i}`], spun * k + i * 0.7 * (1 - ease(rig.open + open.x))); });
-        const up = Math.max(0, rig.open + open.x), swing = -ease((up - 0.35) / 0.65) * 0.62 * Math.min(1, Math.max(0, open.x));
-        arm.position.set(0.25 - Math.cos(swing) * 0.25, ease(up / 0.7) * 0.135, Math.sin(swing) * 0.25 + layers.core.position.z);
-        arm.rotation.y = swing;
-        const eye = 1.11 - 0.81 * ease(rig.iris);
-        for (const { m } of iris) m.rotation.z = eye;
-        lock.position.y = rig.lift;
-        lock.rotation.z = rig.roll;
-        lock.visible = rig.lock > 0.01;
-        run.value = rig.run;
-        const shine = Math.max(0, glow.x) * rig.glow;
-        materials.light.color.copy(ICE).multiplyScalar(2.6 * shine);
-        inner[0].position.set(0, AXIS * rig.apart - 0.05 + rig.lift, 0.46 + rig.apart * 0.23); inner[1].position.set(0, AXIS + rig.lift, -0.30 + layers.board.position.z * 0.45);
-        inner[0].intensity = shine * (0.008 + rig.apart * 0.57) * rig.lock; inner[1].intensity = shine * (0.30 + rig.apart * 0.34) * rig.lock;
-        materials.light.visible = shine > 0.01;
+        const u = shield.share, hold = Math.max(0, glow.x) * rig.hold;
+        shield.mesh.visible = rig.shell > 0.004 && rig.burst < 0.995;
+        u.uSee.value = rig.shell; u.uHold.value = hold; u.uOpen.value = rig.open; u.uBurst.value = rig.burst; u.uBuild.value = Math.min(1, act / COME); u.uRed.value = rig.bad;
+        u.uPoint.value.set(on.x, on.y, on.z, Math.max(0, touch.x) * 0.62 * (1 - Math.min(1, rig.bad)));
+        shield.holes(rig.bad > 0.001 ? holes : 0, rig.fixed);
 
-        cloths.step(dt, time, gust.x, rig.cloth);
-        cloths.group.visible = rig.cloth > 0.01;
-        ground.mesh.visible = rig.floor > 0.01;
-        ground.share.uFade.value = rig.floor; ground.share.uWet.value = rig.wet;
-        far.visible = rig.earth > 0.001;
-        if (far.visible) { earth.step(rig.earth, (h * 0.0100 * EARTH_SIZE) / place.zoom / Math.tan((VIEW * Math.PI) / 360)); }
+        const flying = Math.max(0, 1 - Math.max(0, act - (STRIKE - 0.5)) / 0.5);
+        parcel.step({ away: act >= STRIKE ? Math.max(0, jolt.x) * 0.06 : 0.001 + 3.2 * flying, trail: (act >= STRIKE ? rig.hold : act > STRIKE - 0.5 ? 1 : 0) * (1 - ease(rig.scan * 3)), fire: hold * (1 - ease(rig.scan * 4)) * (1 + Math.max(0, jolt.x) * 6), heat: 1 - ease(rig.scan * 2) * 0.9, scan: rig.scan, see: act > STRIKE - 0.5 ? rig.parcel : 0 });
+
+        // The globe stands as it does now, or turned to the report in question.
+        earth.globe.quaternion.slerpQuaternions(home.turn, away, ease(rig.turn));
+        heaven.quaternion.copy(earth.globe.quaternion);
+        earth.step(rig.marks);
+        const e = earth.share;
+        e.uTouch.value.set(HIT.x, HIT.y, HIT.z, hold * rig.shell); e.uLook.value.set(DOWN.x, DOWN.y, DOWN.z, rig.look); e.uWide.value = FOOT; e.uSweep.value = rig.sweep; e.uDay1.value = rig.day;
+        sat.all.visible = rig.sat > 0.01; sat.cone.visible = rig.look > 0.004; sat.cone.material.uniforms.uSee.value = rig.look;
+        ring.all.visible = rig.ring > 0.002; const grow = 1 + (1 - ease(rig.ring)) * 0.9; ring.all.scale.setScalar(grow);
+        ring.all.rotation.set(0.10, rig.days * ring.step, -0.13);
+        sky.share.uPower.value = rig.sun; sky.sun.visible = rig.sun > 0.004; sky.share.uSee.value = rig.stars; sky.stars.visible = rig.stars > 0.004;
 
         // The camera is a sum of parts: the story, the pointer, and the first moment.
-        const calm = 1 - rig.rush * 0.8, a = rig.yaw + px.x * 0.14 * calm, b = Math.max(-0.02, rig.pitch - py.x * 0.055 * calm), dist = (rig.far + near.x * 0.6 + open.x * 0.35) * (1 + (place.zoom - 1) * (1 - rig.aside));
-        aim.set(rig.x, rig.y + near.x * 0.05, rig.z);
+        const calm = 1 - rig.rush * 0.8, first = 1 - ease(act / 2.6), a = rig.yaw + px.x * 0.10 * calm + first * 0.16, b = rig.pitch - py.x * 0.05 * calm, dist = (rig.far + first * 0.9) * place.zoom;
+        aim.set(rig.x, rig.y, rig.z);
         camera.position.set(aim.x + Math.sin(a) * Math.cos(b) * dist, aim.y + Math.sin(b) * dist, aim.z + Math.cos(a) * Math.cos(b) * dist);
-        camera.lookAt(aim);
+        camera.up.set(rig.ux, rig.uy, rig.uz).normalize(); camera.lookAt(aim);
+        // The studio goes with the camera, only a little slower, so metal keeps its clean shapes.
+        scene.environmentRotation.y = a * 0.88;
         const sx = rig.sx * place.x, sy = rig.sy + place.y;
         shift[0] = (-sx * w) / 2; shift[1] = (sy * h) / 2;
         camera.setViewOffset(w, h, shift[0], shift[1], w, h);
         camera.updateMatrixWorld();
         spot.copy(aim).project(camera);
+        // Sunlight for what is close by, and its shadow box round that thing.
+        subject.copy(rig.sat > 0.01 ? ORBIT : parcel.group.position); KEY.copy(S).multiplyScalar(2);
+        const wide = rig.sat > 0.01 ? 0.36 : 0.075, cam = key.shadow.camera;
+        if (cam.right !== wide) { Object.assign(cam, { left: -wide, right: wide, top: wide, bottom: -wide, near: 1, far: 3 }); cam.updateProjectionMatrix(); key.shadow.normalBias = wide * 0.004; }
+        key.intensity = 3.2 * rig.key;
+        key.position.copy(subject).add(KEY); key.target.position.copy(subject);
+        fill.position.copy(camera.position).addScaledVector(side.setFromMatrixColumn(camera.matrixWorld, 0), -2).add(over.set(0, 2, 0)); fill.target.position.copy(aim);
         const { look } = post;
         look.uSpot.value.set(sx * 0.5 + 0.5, sy * 0.5 + 0.5);
-        look.uTime.value = time; look.uRush.value = rig.rush; look.uBend.value = rig.bend; look.uDark.value = rig.dark; look.uRoom.value = rig.room * (0.55 + 0.45 * Math.min(1, glow.x));
+        look.uTime.value = time; look.uRush.value = rig.rush; look.uBend.value = rig.bend; look.uDark.value = rig.dark; look.uRoom.value = rig.room;
+        sky.share.uSize.value = Math.max(1, look.uSize.value.y / 900) * (post.main.height / Math.max(1, look.uSize.value.y));
 
-        const now = [rig.apart, rig.split, rig.push, rig.lift, rig.roll, rig.aside, rig.lock > 0.01, up, spun, eye].map((x) => Number(x).toFixed(4)).join();
-        if (now !== last || cloths.veil.on || cloths.veil.moved) { shadows = 2; last = now; cloths.veil.moved = false; }
+        const now = [subject.x, subject.y, subject.z, wide, rig.scan].map((x) => Number(x).toFixed(4)).join();
+        if (now !== last) { shadows = 2; last = now; }
     }
+    const shaded = () => rig.sat > 0.01 || rig.parcel > 0.01;
     function draw() {
         if (failed || gone || !w) return;
-        if (shadows > 0 && rig.lock > 0.01) { renderer.shadowMap.needsUpdate = true; shadows--; }
-        if (ground.mesh.visible && rig.wet > 0.02 && rig.lock > 0.01) { ground.mesh.visible = false; ground.mirror(renderer, scene, camera); ground.mesh.visible = true; }
+        if (shadows > 0 && shaded()) { renderer.shadowMap.needsUpdate = true; shadows--; }
         renderer.setRenderTarget(post.main);
         renderer.clear();
         renderer.render(scene, camera);
@@ -249,24 +270,22 @@ export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
      */
     function refine() {
         const n = done, turn1 = n * 2.399963, r = Math.sqrt((n + 0.5) / SAMPLES);
-        const jx = halton(n + 1, 2) - 0.5, jy = halton(n + 1, 3) - 0.5, ratio = post.look.uSize.value.x / w, lens = 0.004 * camera.position.distanceTo(aim);
+        const jx = halton(n + 1, 2) - 0.5, jy = halton(n + 1, 3) - 0.5, ratio = post.look.uSize.value.x / w, lens = 0.0016 * camera.position.distanceTo(aim);
         stood.copy(camera.position);
         side.setFromMatrixColumn(camera.matrixWorld, 0); over.setFromMatrixColumn(camera.matrixWorld, 1);
         camera.position.addScaledVector(side, Math.cos(turn1) * r * lens).addScaledVector(over, Math.sin(turn1) * r * lens);
         camera.lookAt(aim);
         camera.setViewOffset(w, h, shift[0] + jx / ratio, shift[1] + jy / ratio, w, h);
         camera.updateMatrixWorld();
-        // The lamps are areas: the key a soft box of about a metre, the rim a narrow strip.
-        const a = turn1 * 1.7 + 1, q = Math.sqrt(((n * 7) % SAMPLES + 0.5) / SAMPLES);
-        key.position.set(KEY.x + Math.cos(a) * q * 0.62, KEY.y + Math.sin(a) * q * 0.30, KEY.z + Math.sin(a) * q * 0.62);
-        rim.position.set(RIM.x + Math.cos(a) * q * 0.4, RIM.y + (halton(n + 1, 5) - 0.5) * 3, RIM.z);
-        if (rig.lock > 0.01) renderer.shadowMap.needsUpdate = true;
+        const a = turn1 * 1.7 + 1, q = Math.sqrt(((n * 7) % SAMPLES + 0.5) / SAMPLES) * 0.05;
+        flatS.copy(key.position); key.position.addScaledVector(side, Math.cos(a) * q).addScaledVector(over, Math.sin(a) * q);
+        if (shaded()) renderer.shadowMap.needsUpdate = true;
         const to = post.sample();
         renderer.setRenderTarget(to); renderer.clear(); renderer.render(scene, camera);
         post.collect(renderer, to, n);
         post.render(renderer, true);
         done += 1;
-        key.position.copy(KEY); rim.position.copy(RIM);
+        key.position.copy(flatS);
         camera.position.copy(stood); camera.lookAt(aim); camera.setViewOffset(w, h, shift[0], shift[1], w, h); camera.updateMatrixWorld();
         shadows = 2;
     }
@@ -275,21 +294,39 @@ export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
         const size = renderer.getSize(new Vector2());
         if (size.x !== cw || size.y !== ch) renderer.setSize(cw, ch, false);
         const scale = Math.min(1, Math.sqrt(MOST / (cw * ch))) * detail;
-        post.size(cw, ch, scale); ground.size(cw, ch);
+        post.size(cw, ch, scale);
         camera.aspect = w / h; camera.updateProjectionMatrix();
         done = 0; dirty = true;
     }
 
     return {
-        rig, camera, earth, scene, renderer, layers, key, rim,
+        rig, camera, earth, scene, renderer, home,
         size(width, height) { if (!width || !height || (width === w && height === h)) return; w = width; h = height; fit(); },
         /** Where the object goes on this screen: how far aside, how high, how small. */
-        put(p) { Object.assign(place, p); far.scale.setScalar(EARTH_SIZE / place.zoom); },
+        put(p) { Object.assign(place, p); },
         aim(at) { pointer = at; },
         busy(on) { busy = on; },
         touch() { dirty = true; },
-        throwOver: () => cloths.throwOver(),
-        hidden: () => cloths.veil.on,
+        /** A tap on the shield sends a wave from there. Says whether there was a shield. */
+        tap(at) { const p = rig.shell > 0.5 && rig.burst < 0.01 && under(at); if (p) shield.wave(p); return Boolean(p); },
+        /** Which place the globe turns to in the part about the reports. Without one it stands as it does now. */
+        face(lon, lat, k = 1, from = away.clone()) { away.slerpQuaternions(from, lon === null ? home.turn : earth.facing(lon, lat), k); dirty = true; },
+        facing: () => away.clone(),
+        /** How many cells of the shield stand open. */
+        holes(n) { holes = Math.max(0, Math.min(7, n)); dirty = true; },
+        days(counts) { ring.days(counts); dirty = true; },
+        /** Finer pictures of the Earth, one at a time, when nothing moves. */
+        async finer() {
+            if (!wantsFine(w)) return;
+            for await (const [name, blob] of fineFiles()) {
+                const t = picture(Promise.resolve(blob), sharp, kind(name));
+                await t.userData.fill();
+                while (!gone && (moving || document.hidden)) await new Promise((r) => { setTimeout(r, 120); });
+                if (gone) { t.dispose(); return; }
+                renderer.initTexture(t); earth.finer(name, t); dirty = true;
+                await new Promise((r) => { setTimeout(r, 60); });
+            }
+        },
         /** One step. Slow machines get fewer pixels, not fewer frames. */
         frame(seconds, watch = true) {
             if (failed || gone || !w) return;
@@ -315,8 +352,8 @@ export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
             const dt = Math.min(seconds, 0.05);
             pose(dt / 2); pose(dt / 2);
             // Nothing is drawn while nothing changes, so a page that is only read costs nothing.
-            const state = [...Object.values(rig), px.x, py.x, gust.x, glow.x, open.x, turn.x, near.x, ...earth.globe.quaternion].map((x) => Math.round(x * 20000)).join() + cloths.veil.on + w + h + detail;
-            if (state === seenAs) rest += 1; else { rest = 0; seenAs = state; }
+            const state = [...Object.values(rig), px.x, py.x, glow.x, touch.x, jolt.x, ...(touch.x > 0.001 ? on : []), ...earth.globe.quaternion].map((x) => Math.round(x * 20000)).join() + (act < 3.2 || shield.busy() || busy) + w + h + detail;
+            if (state === seenAs && act >= 3.2 && !shield.busy()) rest += 1; else { rest = 0; seenAs = state; }
             moving = rest <= 3 || dirty;
             if (!moving) { if (watch && done < enough) { refine(); looked = true; } return; }
             dirty = false; time += dt; done = 0;
@@ -325,15 +362,15 @@ export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
         /** Draws every kind of picture once, unseen, so nothing has to be sent to the graphics chip in the middle of a scroll. */
         warm() {
             const now = { ...rig };
-            for (const set of [{ earth: 1, lock: 1, floor: 1 }, { rush: 0.5, bend: 0.2, apart: 1, wet: 1 }]) { Object.assign(rig, now, set); pose(0.0001); draw(); }
-            Object.assign(rig, now); time = 3; dirty = true;
+            act = 9;
+            for (const set of [{ marks: 1, sat: 1, look: 1, bad: 1, sun: 1 }, { ring: 1, scan: 0.5, open: 1, far: 3 }, { rush: 0.5, bend: 0.2, burst: 0.4 }]) { Object.assign(rig, now, set); pose(0.0001); draw(); }
+            Object.assign(rig, now); time = 3; act = 0; shadows = 3; dirty = true;
         },
-        /** For one still picture: everything at rest, the cover gone. */
-        still(set = {}) { Object.assign(rig, set); cloths.veil.on = false; glow.x = 1; near.x = 0; for (let i = 0; i < 2; i++) { pose(0.0001); draw(); } done = 0; },
+        /** For one still picture: everything at rest. */
+        still(set = {}) { Object.assign(rig, set); act = 9; glow.x = 1; glow.v = jolt.x = jolt.v = touch.x = px.x = py.x = 0; for (let i = 0; i < 2; i++) { pose(0.0001); draw(); } done = 0; },
         /** The still at its best, at once. For art/world.html. */
         polish(n = SAMPLES) { for (done = 0; done < n;) refine(); },
         detail: () => detail,
         dispose,
-        ink: Color,
     };
 }

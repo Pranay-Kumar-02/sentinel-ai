@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { scrollPage } from "../../motion/scroll";
 import { TOOL_GROUPS } from "../Workspace/tools";
 
-const STOPS = [["top", "Start"], ["tools", "Take it apart"], ...TOOL_GROUPS.map((g) => [g.id, g.label]), ["world", "Live reports"], ["lists", "This week"], ["sources", "Sources"]];
+const STOPS = [["top", "Start"], ["tools", "Open the shield"], ...TOOL_GROUPS.map((g) => [g.id, g.label]), ["world", "Live reports"], ["lists", "This week"], ["sources", "Sources"]];
 
 export default function Rail({ moving }) {
     const [now, setNow] = useState("top");

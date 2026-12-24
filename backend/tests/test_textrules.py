@@ -96,7 +96,7 @@ def test_provider_failure_falls_back_to_rules(monkeypatch):
     ("Congratulations! You have won a £1000 cash prize. Call 09061234567 to claim. 150ppm",
      "Promises a prize, cash or reward"),
     ("Dear customer, your SBI account has been blocked. Update KYC at http://sbi-kyc.example.top",
-     "Says your account or card is blocked or at risk"),
+     "Says you must update KYC or PAN or lose your account"),
     ("Please verify your account details at http://secure-login.example.xyz to continue",
      "Asks you to verify or update account details"),
     ("Your parcel could not be delivered. Re-schedule at http://redeliver.example.top",

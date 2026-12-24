@@ -1,5 +1,5 @@
 // The finish of the objects on the site: brushed gunmetal and dark
-// anodised metal like the lock of the opening scene, lit by cold light. Changes the
+// anodised metal lit by cold light. Changes the
 // shared materials in place.
 
 import * as THREE from "three";

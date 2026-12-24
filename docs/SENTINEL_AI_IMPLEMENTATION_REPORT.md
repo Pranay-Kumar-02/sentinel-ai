@@ -2,6 +2,32 @@
 
 What each branch changed, how it was checked, and what was not checked. Newest first.
 
+## `fix/every-feature-works` (contains PRs #30 and #33)
+
+Every feature was run on the live site on 2026-12-24 with made-up input. What did not work, and the fix:
+
+| Feature | On the live site | Fix |
+|---|---|---|
+| AI verdict | No answer for an email, a PDF and a Word file; 48–77 s | Fixed free models, reasoning off, a second model after 9 s, 28 s limit |
+| All requests | One picture being read held up every other visitor | File, QR and picture reading run in threads |
+| Copilot | No AI endpoint, only built-in answers | `POST /chat` |
+| VirusTotal | "Pending" even for wikipedia.org | The existing report is read first |
+| QR scanner | "Clean" while VirusTotal was unfinished; "malicious" on one engine | Unfinished is "not checked"; same thresholds as the link check |
+| Breach Monitor | Details missing for 157 of 217 breaches; 15 s | The two published breach lists, cached for a day |
+| Certificate Watch | Error whenever crt.sh is down | DNS look-up of likely names, labelled as such |
+| Look-alike Domains | 15.7 s | Asynchronous DNS |
+| Links | Listed twice, kept closing punctuation, missed `sbi-kyc.top/login`, missed links in HTML-only email | One link finder (`core/urls.py`) |
+| Vulnerability search | The first visitor after a restart waited for the exploit lists | Lists load at start-up |
+| Domain check | An address that does not exist was "safe" | "Unknown" |
+
+New rule: a payment link or number together with a legal threat.
+
+Rules on the held-out sets, before and after: phishing email flagged 55.2% → 57.7% (437/757), genuine email flagged 1.4% → 1.5% (30/2,042), SMS unchanged, Indian hand-checked sample unchanged (79.4%), synthetic Indian scams 68.1% → 68.3% ([older sets](eval/scam-heldout-links.md), [Indian set](eval/scam-india-heldout-links.md)).
+
+Checks: backend 493 passed / 1 skipped, frontend 299 passed, build, and every tool used in a browser against a local server. Real breach, DNS and RDAP services: 217 breaches with no details missing in 3.4 s, 99 look-alike names in 8.9 s, Certificate Watch in 15–22 s with crt.sh down.
+
+**Not verified before deployment:** AI answers, `/chat`, VirusTotal, Safe Browsing and picture text reading; the keys and Tesseract exist only on the server. The free AI account allows about 50 requests a day; after that the rules decide.
+
 ## `fix/threat-feed` (builds on `main`)
 
 - **Cause**: `_geo_lookup` called the async `extract_ip` without `await`, so every item with a domain name held a coroutine that could not be turned into JSON. No test covered the endpoint with data; `tests/test_threat_feed.py` now does, with URLhaus, DNS and ip-api faked.
@@ -114,6 +140,27 @@ What each branch changed, how it was checked, and what was not checked. Newest f
 - A plain `iwr <url> | iex` looks exactly like an official installer as text; without the "a page told me" answer it is rated SUSPICIOUS, not DANGEROUS.
 - Text only: what a downloaded file does is not known. Commands assembled by JavaScript at copy time are judged as pasted.
 - Windows Defender quarantined a raw ClickGrab report on download. The evaluation therefore reads reports in memory and caches only the extracted commands, base64-encoded, under the git-ignored `backend/eval/.cache/`. Defender settings were not changed.
+
+## `feat/indian-scam-detection` (local, not pushed)
+
+- **New rules** (`backend/core/scamscripts.py`): 19 scam scripts, plus checks for words broken up to dodge filters and for personal mobile numbers posing as customer care. Each finding quotes the words that triggered it, says why it could be wrong and what to do (1930 helpline where money or codes are involved).
+- **Fair test** (`backend/eval/evaluate_scam_india.py`): similar messages form families that never cross from the practice half to the held-out half. Rules were frozen by checksum before the held-out half was scored once; afterwards only the quoted words changed, with identical scores.
+- **Labels are noisy**: people also report genuine messages. 320 held-out messages, one per family, were labelled from the text before any verdict was seen: 141 scams, 135 genuine, 44 unclear. The reader was an AI assistant, not an independent expert.
+- Links under `.bank.in` are no longer called look-alikes.
+
+| Never-seen messages | Before | After |
+|---|---|---|
+| Hand-checked scams flagged | 48.2% (68/141) | **79.4%** (112/141; 95% CI 72.0–85.3%) |
+| Hand-checked scams marked DANGEROUS | 13.5% | 51.8% |
+| Hand-checked genuine reports flagged | 5.9% (8/135) | 5.9% (8/135) |
+| Genuine bank alerts flagged | 0.8% (2/257) | 0% (0/257; up to 1.5%) |
+| Synthetic scams / genuine look-alikes flagged | 24.0% / 0.8% | 68.1% / 2.3% |
+| Older SMS set: scams / genuine flagged | 51.4% / 1 of 2412 | 55.9% / 2 of 2412 |
+| Older email set: phishing / genuine flagged | 50.3% / 1.1% | 55.2% / 1.4% |
+
+Details: [before](eval/scam-india-heldout-baseline.md), [after](eval/scam-india-heldout.md), [older sets](eval/scam-heldout-scripts.md).
+
+**Limits:** about one in five hand-checked scams is still missed. The real messages are from 2017–2023, so "digital arrest", parcel-in-your-name and app-file scams have tests but no measured rate. Genuine Tamil-English look-alikes were flagged in 5 of 27 synthetic cases, and Hindi is weaker (57% of synthetic scams). For the older email set, a first held-out run showed 2.2% false alarms; the fix was made on the dev half only and the set was scored again. The AI verdict is not measured; when the AI answers, it decides the verdict and the rules are shown as findings.
 
 ## `feat/scam-eval` (builds on PR #8; local, not pushed)
 

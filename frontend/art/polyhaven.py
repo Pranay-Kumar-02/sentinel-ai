@@ -2,7 +2,7 @@
 
     python art/polyhaven.py        needs Pillow and numpy
 
-Writes src/assets/polyhaven: the studio light as gzipped Radiance HDR and the surfaces as WebP.
+Writes src/assets/polyhaven: the studio light as gzipped Radiance HDR and the wear on the metal as WebP.
 """
 import concurrent.futures as cf
 import gzip
@@ -16,15 +16,8 @@ from PIL import Image
 
 OUT = pathlib.Path(__file__).parent.parent / "src/assets/polyhaven"
 LIGHT = "wooden_studio_16"
-# name of the file here: asset, map, size, quality, greyscale
-SURFACES = {
-    "floor-color": ("concrete_floor_painted", "Diffuse", 512, 72, False),
-    "floor-normal": ("concrete_floor_painted", "nor_gl", 1024, 82, False),
-    "floor-rough": ("concrete_floor_painted", "Rough", 1024, 72, True),
-}
 # The fine wear on the metal: one clean sheet of a scratched plate, cut out between its seams.
 WEAR = ("blue_metal_plate", (650, 640, 1550, 1415))
-
 
 
 def get(url):
@@ -34,12 +27,6 @@ def get(url):
 
 def files(asset):
     return json.loads(get(f"https://api.polyhaven.com/files/{asset}"))
-
-
-def surface(name, asset, kind, size, quality, grey):
-    im = Image.open(io.BytesIO(get(files(asset)[kind]["1k"]["jpg"]["url"])))
-    im = im.convert("L" if grey else "RGB").resize((size, size), Image.LANCZOS)
-    im.save(OUT / f"{name}.webp", quality=quality, method=6)
 
 
 def wear():
@@ -81,7 +68,7 @@ def light():
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     with cf.ThreadPoolExecutor(6) as pool:
-        for job in [pool.submit(light), pool.submit(wear), *(pool.submit(surface, n, *s) for n, s in SURFACES.items())]:
+        for job in [pool.submit(light), pool.submit(wear)]:
             job.result()
     for f in sorted(OUT.iterdir()):
         print(f"{f.name:20} {f.stat().st_size / 1024:7.0f} KB")

@@ -22,6 +22,9 @@ SURFACES = {
     "floor-normal": ("concrete_floor_painted", "nor_gl", 1024, 82, False),
     "floor-rough": ("concrete_floor_painted", "Rough", 1024, 72, True),
 }
+# The fine wear on the metal: one clean sheet of a scratched plate, cut out between its seams.
+WEAR = ("blue_metal_plate", (650, 640, 1550, 1415))
+
 
 
 def get(url):
@@ -37,6 +40,12 @@ def surface(name, asset, kind, size, quality, grey):
     im = Image.open(io.BytesIO(get(files(asset)[kind]["1k"]["jpg"]["url"])))
     im = im.convert("L" if grey else "RGB").resize((size, size), Image.LANCZOS)
     im.save(OUT / f"{name}.webp", quality=quality, method=6)
+
+
+def wear():
+    asset, part = WEAR
+    im = Image.open(io.BytesIO(get(files(asset)["Rough"]["2k"]["jpg"]["url"])))
+    im.convert("L").crop(part).save(OUT / "metal-wear.webp", quality=88, method=6)
 
 
 def light():
@@ -72,7 +81,7 @@ def light():
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     with cf.ThreadPoolExecutor(6) as pool:
-        for job in [pool.submit(light), *(pool.submit(surface, n, *s) for n, s in SURFACES.items())]:
+        for job in [pool.submit(light), pool.submit(wear), *(pool.submit(surface, n, *s) for n, s in SURFACES.items())]:
             job.result()
     for f in sorted(OUT.iterdir()):
         print(f"{f.name:20} {f.stat().st_size / 1024:7.0f} KB")

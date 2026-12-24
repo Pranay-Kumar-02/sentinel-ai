@@ -3,7 +3,7 @@
 // calls frame(seconds since the last one). What to show is in `rig`; story.js moves it.
 
 import {
-    Color, DataTexture, DirectionalLight, EquirectangularReflectionMapping, Group, LinearFilter, Mesh, PCFShadowMap, PerspectiveCamera, PMREMGenerator, PointLight, RGBAFormat, Scene, SRGBColorSpace, Texture, Vector3, WebGLRenderer,
+    Color, DataTexture, DirectionalLight, EquirectangularReflectionMapping, Group, LinearFilter, Mesh, PCFShadowMap, PerspectiveCamera, PMREMGenerator, PointLight, RGBAFormat, Scene, SRGBColorSpace, Texture, Vector2, Vector3, WebGLRenderer,
 } from "three";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { createCloths } from "./cloths";
@@ -14,11 +14,14 @@ import { APART, AXIS, buildLock } from "./layers";
 import { brushed, engraving, scale, traces } from "./marks";
 import { createMaterials, ICE, standIn } from "./materials";
 import { createPost } from "./post";
+import { softBoxes } from "./softboxes";
 
-const VIEW = 25, MOST = 1.75e6, EARTH = -17, EARTH_SIZE = 2, SKY = 1024;
+const VIEW = 25, MOST = 1.75e6, CANVAS = 3.4e6, SAMPLES = 40, EARTH = -17, EARTH_SIZE = 2, SKY = 1024;
 const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-const follow = (s, to, stiff, damp, dt) => { s.v += ((to - s.x) * stiff - s.v * damp) * dt; s.x += s.v * dt; };
+const follow = (s, to, stiff, damp, dt) => { s.v += ((to - s.x) * stiff - s.v * damp) * dt; s.x += s.v * dt; if (Math.abs(to - s.x) < 0.0015 && Math.abs(s.v) < 0.004) { s.x = to; s.v = 0; } };
 const spring = (x = 0) => ({ x, v: 0 });
+/** Evenly spread numbers from 0 to 1. */
+const halton = (i, base) => { let f = 1, r = 0; while (i > 0) { f /= base; r += f * (i % base); i = Math.floor(i / base); } return r; };
 
 /** What the story moves. The values are the opening picture. */
 export const START = {
@@ -30,6 +33,7 @@ export const START = {
 async function light(blob) {
     const file = await blob;
     const { data, width, height, type } = new HDRLoader().parse(await new Response(file.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+    softBoxes(data, width, height);
     const t = new DataTexture(data, width, height, RGBAFormat, type, EquirectangularReflectionMapping);
     t.minFilter = t.magFilter = LinearFilter; t.flipY = true; t.needsUpdate = true;
     return t;
@@ -78,7 +82,9 @@ function prepare(renderer, materials, target, scene = null) {
 
 export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
     let gone = false, failed = false;
-    const renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance" });
+    // Without a graphics chip the browser may draw with the processor, far too slowly for this.
+    // It then gives no context here, and the page shows its still pictures.
+    const renderer = new WebGLRenderer({ canvas, failIfMajorPerformanceCaveat: true, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance" });
     const undo = [() => renderer.dispose()], shaders = [];
     const fail = (why) => { if (failed || gone) return; failed = true; onFail(why); };
     const clear = () => { undo.reverse().forEach((f) => f()); renderer.forceContextLoss(); };
@@ -96,7 +102,7 @@ export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
 
     const sharp = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     // While the files travel, everything that does not need them is made.
-    const files = sceneFiles(), floorC = picture(files.color, sharp, true), floorN = picture(files.normal, sharp), floorR = picture(files.rough, sharp), wear = floorR.clone();
+    const files = sceneFiles(), floorC = picture(files.color, sharp, true), floorN = picture(files.normal, sharp), floorR = picture(files.rough, sharp), wear = picture(files.wear, sharp);
     const sky = light(files.studio);
     sky.catch(() => {});
     await document.fonts?.load("600 40px 'Archivo Variable'", "S0").catch(() => {});
@@ -106,16 +112,15 @@ export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
     const scene = new Scene(), room = studioLight(renderer);
     scene.environment = room.early;
     shaders.push(room.built);
-    scene.environmentRotation.set(0, 2.15, 0);
-    scene.environmentIntensity = 0.62;
     undo.push(() => room.dispose());
     const key = new DirectionalLight(0xf3f8ff, 2.6), rim = new DirectionalLight(0x7fdcff, 1.5);
-    key.position.set(-2.98, 4.8, 2.02).multiplyScalar(1.2);
+    const KEY = new Vector3(-2.98, 4.8, 2.02).multiplyScalar(1.2), RIM = new Vector3(3.4, 1.8, -3.6);
+    key.position.copy(KEY);
     key.castShadow = true;
     key.shadow.mapSize.set(1536, 1536);
     Object.assign(key.shadow.camera, { left: -2.3, right: 2.3, top: 2.3, bottom: -2.3, near: 1, far: 13 });
     key.shadow.bias = -0.0006; key.shadow.normalBias = 0.012; key.shadow.radius = 3.2;
-    rim.position.set(3.4, 1.8, -3.6);
+    rim.position.copy(RIM);
     const inner = [0, 1].map(() => new PointLight(ICE.clone(), 0.5, 3.2, 1.8));
     scene.add(key, key.target, rim, ...inner);
     for (const l of [key, rim, ...inner]) l.layers.enable(MIRRORED);
@@ -147,7 +152,7 @@ export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
     paths.userData.run = run;
     const name = engraving(sharp), dialMap = scale(sharp), brush = brushed(sharp);
     const materials = createMaterials({ wear, name, dial: dialMap, paths, brush });
-    undo.push(() => { materials.dispose(); for (const t of [floorC, floorN, floorR, wear, name.deep, name.paint, dialMap, brush, paths]) t.dispose(); });
+    undo.push(() => { materials.dispose(); for (const t of [floorC, floorN, floorR, wear, name.deep, name.paint, name.bare, dialMap, brush, paths]) t.dispose(); });
     const make = buildLock(materials);
     let built;
     for (;;) { const { value, done } = make.next(); if (done) { built = value; break; } await breath(); stop(); }
@@ -155,7 +160,7 @@ export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
     lock.traverse((o) => o.layers.enable(MIRRORED));
     undo.push(() => lock.traverse((o) => o.geometry?.dispose()));
     build(lock);
-    const [studio] = await Promise.all([sky, cloths.ready, floorC.userData.fill(), floorN.userData.fill(), floorR.userData.fill(wear), ...shaders]);
+    const [studio] = await Promise.all([sky, cloths.ready, floorC.userData.fill(), floorN.userData.fill(), floorR.userData.fill(), wear.userData.fill(), ...shaders]);
     shaders.length = 0;
     stop();
     scene.environment = room.fill(studio);
@@ -163,9 +168,9 @@ export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
 
     // ── Movement ──
     const rig = { ...START }, place = { x: 1, y: 0, zoom: 1 };
-    let dirty = true, rest = 0, seenAs = "", w = 0, h = 0, detail = 1, slow = 0, time = 3, busy = false, pointer = null, before = null, shadows = 3, last = "";
+    let dirty = true, rest = 0, seenAs = "", w = 0, h = 0, detail = 1, slow = 0, quick = 0, wait = 90, done = 0, enough = SAMPLES, looked = false, late = 0, crawl = 0, time = 3, busy = false, moving = true, pointer = null, before = null, shadows = 3, last = "";
     const px = spring(), py = spring(), gust = spring(), glow = spring(0.3), open = spring(), turn = spring(), near = spring(1);
-    const spot = new Vector3(), aim = new Vector3();
+    const spot = new Vector3(), aim = new Vector3(), shift = [0, 0], stood = new Vector3(), side = new Vector3(), over = new Vector3();
 
     function pose(dt) {
         const hidden = cloths.veil.on && cloths.veil.phase !== "pull" && rig.cloth > 0.5;
@@ -199,9 +204,9 @@ export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
         lock.visible = rig.lock > 0.01;
         run.value = rig.run;
         const shine = Math.max(0, glow.x) * rig.glow;
-        materials.light.color.copy(ICE).multiplyScalar(4.2 * shine);
+        materials.light.color.copy(ICE).multiplyScalar(2.6 * shine);
         inner[0].position.set(0, AXIS * rig.apart - 0.05 + rig.lift, 0.46 + rig.apart * 0.23); inner[1].position.set(0, AXIS + rig.lift, -0.30 + layers.board.position.z * 0.45);
-        inner[0].intensity = shine * (0.16 + rig.apart * 0.42) * rig.lock; inner[1].intensity = shine * (0.30 + rig.apart * 0.34) * rig.lock;
+        inner[0].intensity = shine * (0.008 + rig.apart * 0.57) * rig.lock; inner[1].intensity = shine * (0.30 + rig.apart * 0.34) * rig.lock;
         materials.light.visible = shine > 0.01;
 
         cloths.step(dt, time, gust.x, rig.cloth);
@@ -217,7 +222,8 @@ export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
         camera.position.set(aim.x + Math.sin(a) * Math.cos(b) * dist, aim.y + Math.sin(b) * dist, aim.z + Math.cos(a) * Math.cos(b) * dist);
         camera.lookAt(aim);
         const sx = rig.sx * place.x, sy = rig.sy + place.y;
-        camera.setViewOffset(w, h, (-sx * w) / 2, (sy * h) / 2, w, h);
+        shift[0] = (-sx * w) / 2; shift[1] = (sy * h) / 2;
+        camera.setViewOffset(w, h, shift[0], shift[1], w, h);
         camera.updateMatrixWorld();
         spot.copy(aim).project(camera);
         const { look } = post;
@@ -236,11 +242,42 @@ export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
         renderer.render(scene, camera);
         post.render(renderer);
     }
+    /**
+     * One more sample of the still picture. While nothing moves, many pictures are averaged, each
+     * from a slightly other place in the pixel, in the lens and in the lamps. That gives clean
+     * edges, soft shadows and a little depth of field, on slow machines too.
+     */
+    function refine() {
+        const n = done, turn1 = n * 2.399963, r = Math.sqrt((n + 0.5) / SAMPLES);
+        const jx = halton(n + 1, 2) - 0.5, jy = halton(n + 1, 3) - 0.5, ratio = post.look.uSize.value.x / w, lens = 0.004 * camera.position.distanceTo(aim);
+        stood.copy(camera.position);
+        side.setFromMatrixColumn(camera.matrixWorld, 0); over.setFromMatrixColumn(camera.matrixWorld, 1);
+        camera.position.addScaledVector(side, Math.cos(turn1) * r * lens).addScaledVector(over, Math.sin(turn1) * r * lens);
+        camera.lookAt(aim);
+        camera.setViewOffset(w, h, shift[0] + jx / ratio, shift[1] + jy / ratio, w, h);
+        camera.updateMatrixWorld();
+        // The lamps are areas: the key a soft box of about a metre, the rim a narrow strip.
+        const a = turn1 * 1.7 + 1, q = Math.sqrt(((n * 7) % SAMPLES + 0.5) / SAMPLES);
+        key.position.set(KEY.x + Math.cos(a) * q * 0.62, KEY.y + Math.sin(a) * q * 0.30, KEY.z + Math.sin(a) * q * 0.62);
+        rim.position.set(RIM.x + Math.cos(a) * q * 0.4, RIM.y + (halton(n + 1, 5) - 0.5) * 3, RIM.z);
+        if (rig.lock > 0.01) renderer.shadowMap.needsUpdate = true;
+        const to = post.sample();
+        renderer.setRenderTarget(to); renderer.clear(); renderer.render(scene, camera);
+        post.collect(renderer, to, n);
+        post.render(renderer, true);
+        done += 1;
+        key.position.copy(KEY); rim.position.copy(RIM);
+        camera.position.copy(stood); camera.lookAt(aim); camera.setViewOffset(w, h, shift[0], shift[1], w, h); camera.updateMatrixWorld();
+        shadows = 2;
+    }
     function fit() {
-        const ratio = Math.min(Math.max(window.devicePixelRatio || 1, 1), 2, Math.sqrt(MOST / (w * h))) * detail, cw = Math.max(1, Math.round(w * ratio)), ch = Math.max(1, Math.round(h * ratio));
-        renderer.setSize(cw, ch, false);
-        post.size(cw, ch); ground.size(cw, ch);
+        const ratio = Math.min(Math.max(window.devicePixelRatio || 1, 1), 2, Math.max(1, Math.sqrt(CANVAS / (w * h)))), cw = Math.max(1, Math.round(w * ratio)), ch = Math.max(1, Math.round(h * ratio));
+        const size = renderer.getSize(new Vector2());
+        if (size.x !== cw || size.y !== ch) renderer.setSize(cw, ch, false);
+        const scale = Math.min(1, Math.sqrt(MOST / (cw * ch))) * detail;
+        post.size(cw, ch, scale); ground.size(cw, ch);
         camera.aspect = w / h; camera.updateProjectionMatrix();
+        done = 0; dirty = true;
     }
 
     return {
@@ -257,18 +294,32 @@ export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
         frame(seconds, watch = true) {
             if (failed || gone || !w) return;
             const ms = seconds * 1000;
-            if (watch) {
-                slow = ms > 21 && ms < 200 ? slow + 1 : Math.max(0, slow - 0.08);
-                if (slow > 16 && detail > 0.45) { detail *= 0.85; slow = 0; fit(); }
+            // One long pause is a busy moment, several in a row are the machine. Not so from about a
+            // second: that is the browser, which slows down a window that is covered by another.
+            const paused = ms >= 900;
+            crawl = watch && ms >= 200 && !paused ? crawl + 1 : 0;
+            if (crawl > 4) { fail("Too slow to be smooth."); return; }
+            if (looked) {
+                // The time a sample of the still took. A machine that is slow each time makes do with fewer.
+                late = ms > 120 && !paused ? late + 1 : 0;
+                if (late > 1) enough = Math.min(enough, ms > 400 ? 2 : 10);
+            } else if (watch && moving) {
+                slow = ms > 21 && ms < 200 ? slow + (ms > 48 ? 3 : 1) : Math.max(0, slow - 0.25);
+                quick = ms < 19 ? quick + 1 : 0;
+                if (slow > 16 && detail > 0.5) { detail = Math.max(0.5, detail * 0.85); slow = 0; quick = 0; wait = Math.min(1200, wait * 2); fit(); }
+                // What was slow for a moment gets its pixels back, each time after a longer wait.
+                else if (quick > wait && detail < 1) { detail = Math.min(1, detail / 0.85); quick = 0; fit(); }
                 if (slow > 90 && ms > 48) { fail("Too slow to be smooth."); return; }
             }
+            looked = false;
             const dt = Math.min(seconds, 0.05);
             pose(dt / 2); pose(dt / 2);
             // Nothing is drawn while nothing changes, so a page that is only read costs nothing.
-            const state = [...Object.values(rig), px.x, py.x, gust.x, glow.x, open.x, turn.x, near.x, ...earth.globe.quaternion].map((x) => Math.round(x * 2000)).join() + cloths.veil.on + w + h + detail;
+            const state = [...Object.values(rig), px.x, py.x, gust.x, glow.x, open.x, turn.x, near.x, ...earth.globe.quaternion].map((x) => Math.round(x * 20000)).join() + cloths.veil.on + w + h + detail;
             if (state === seenAs) rest += 1; else { rest = 0; seenAs = state; }
-            if (rest > 3 && !dirty) return;
-            dirty = false; time += dt;
+            moving = rest <= 3 || dirty;
+            if (!moving) { if (watch && done < enough) { refine(); looked = true; } return; }
+            dirty = false; time += dt; done = 0;
             draw();
         },
         /** Draws every kind of picture once, unseen, so nothing has to be sent to the graphics chip in the middle of a scroll. */
@@ -278,7 +329,9 @@ export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
             Object.assign(rig, now); time = 3; dirty = true;
         },
         /** For one still picture: everything at rest, the cover gone. */
-        still(set = {}) { Object.assign(rig, set); cloths.veil.on = false; glow.x = 1; near.x = 0; for (let i = 0; i < 2; i++) { pose(0.0001); draw(); } },
+        still(set = {}) { Object.assign(rig, set); cloths.veil.on = false; glow.x = 1; near.x = 0; for (let i = 0; i < 2; i++) { pose(0.0001); draw(); } done = 0; },
+        /** The still at its best, at once. For art/world.html. */
+        polish(n = SAMPLES) { for (done = 0; done < n;) refine(); },
         detail: () => detail,
         dispose,
         ink: Color,

@@ -22,7 +22,7 @@ export function createGround({ color, normal, rough }) {
         s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vHere;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvHere = (modelMatrix * vec4(position, 1.0)).xyz;");
         s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vHere; uniform sampler2D uMirror; uniform mat4 uMirrorAt; uniform float uWet, uFade; uniform vec3 uPool;")
             .replace("#include <map_fragment>", "#include <map_fragment>\nfloat grey = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = mix(vec3(grey), diffuseColor.rgb, 0.12) * vec3(0.55, 0.62, 0.68);")
-            .replace("#include <aomap_fragment>", "reflectedLight.directSpecular *= 0.22; reflectedLight.indirectSpecular *= 0.55;")
+            .replace("#include <aomap_fragment>", "reflectedLight.directSpecular *= 0.22; reflectedLight.indirectSpecular *= 0.16; reflectedLight.indirectDiffuse *= 0.36;")
             .replace("#include <opaque_fragment>", `
             vec4 p = uMirrorAt * vec4(vHere, 1.0);
             vec3 tilt = normal - normalize(vNormal);

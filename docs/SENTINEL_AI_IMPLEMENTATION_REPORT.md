@@ -115,6 +115,27 @@ What each branch changed, how it was checked, and what was not checked. Newest f
 - Text only: what a downloaded file does is not known. Commands assembled by JavaScript at copy time are judged as pasted.
 - Windows Defender quarantined a raw ClickGrab report on download. The evaluation therefore reads reports in memory and caches only the extracted commands, base64-encoded, under the git-ignored `backend/eval/.cache/`. Defender settings were not changed.
 
+## `feat/indian-scam-detection` (local, not pushed)
+
+- **New rules** (`backend/core/scamscripts.py`): 19 scam scripts, plus checks for words broken up to dodge filters and for personal mobile numbers posing as customer care. Each finding quotes the words that triggered it, says why it could be wrong and what to do (1930 helpline where money or codes are involved).
+- **Fair test** (`backend/eval/evaluate_scam_india.py`): similar messages form families that never cross from the practice half to the held-out half. Rules were frozen by checksum before the held-out half was scored once; afterwards only the quoted words changed, with identical scores.
+- **Labels are noisy**: people also report genuine messages. 320 held-out messages, one per family, were labelled from the text before any verdict was seen: 141 scams, 135 genuine, 44 unclear. The reader was an AI assistant, not an independent expert.
+- Links under `.bank.in` are no longer called look-alikes.
+
+| Never-seen messages | Before | After |
+|---|---|---|
+| Hand-checked scams flagged | 48.2% (68/141) | **79.4%** (112/141; 95% CI 72.0–85.3%) |
+| Hand-checked scams marked DANGEROUS | 13.5% | 51.8% |
+| Hand-checked genuine reports flagged | 5.9% (8/135) | 5.9% (8/135) |
+| Genuine bank alerts flagged | 0.8% (2/257) | 0% (0/257; up to 1.5%) |
+| Synthetic scams / genuine look-alikes flagged | 24.0% / 0.8% | 68.1% / 2.3% |
+| Older SMS set: scams / genuine flagged | 51.4% / 1 of 2412 | 55.9% / 2 of 2412 |
+| Older email set: phishing / genuine flagged | 50.3% / 1.1% | 55.2% / 1.4% |
+
+Details: [before](eval/scam-india-heldout-baseline.md), [after](eval/scam-india-heldout.md), [older sets](eval/scam-heldout-scripts.md).
+
+**Limits:** about one in five hand-checked scams is still missed. The real messages are from 2017–2023, so "digital arrest", parcel-in-your-name and app-file scams have tests but no measured rate. Genuine Tamil-English look-alikes were flagged in 5 of 27 synthetic cases, and Hindi is weaker (57% of synthetic scams). For the older email set, a first held-out run showed 2.2% false alarms; the fix was made on the dev half only and the set was scored again. The AI verdict is not measured; when the AI answers, it decides the verdict and the rules are shown as findings.
+
 ## `feat/scam-eval` (builds on PR #8; local, not pushed)
 
 ### 1. Changes

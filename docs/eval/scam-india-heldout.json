@@ -1,0 +1,469 @@
+{
+  "evaluated_at": "2026-12-24T05:19:11+00:00",
+  "split": "heldout",
+  "sources": [
+    "Scams: Agarwal, Papasavva, Suarez-Tangil & Vasek, Fishing for Smishing, ACM IMC 2025, doi:10.1145/3730567.3764431, github.com/reportsmishing/Smishing-Dataset-IMC25 (CC BY 4.0)",
+    "Genuine: anonymised bank alerts in the tests of github.com/sarim2000/pennywiseai-tracker (AGPL-3.0; read, not redistributed)",
+    "Synthetic: huggingface.co/datasets/Ridham115/indian-scam-sms-synthetic-audited (CC BY 4.0)"
+  ],
+  "real": {
+    "scam": {
+      "flagged": {
+        "k": 600,
+        "n": 1241,
+        "rate": 0.48348106365834004,
+        "ci": [
+          0.45577120055089826,
+          0.5112928821404257
+        ]
+      },
+      "dangerous": {
+        "k": 405,
+        "n": 1241,
+        "rate": 0.32634971796937956,
+        "ci": [
+          0.3008330823027308,
+          0.35293812842801603
+        ]
+      },
+      "families": 847,
+      "flagged_family_average": 0.38608984598289414,
+      "by_kind": {
+        "banking": {
+          "k": 297,
+          "n": 643,
+          "rate": 0.4618973561430793,
+          "ci": [
+            0.4237025358671992,
+            0.500544760534269
+          ]
+        },
+        "delivery": {
+          "k": 14,
+          "n": 40,
+          "rate": 0.35,
+          "ci": [
+            0.2213433317104915,
+            0.5049440300646263
+          ]
+        },
+        "government": {
+          "k": 15,
+          "n": 32,
+          "rate": 0.46875,
+          "ci": [
+            0.30869129901682335,
+            0.6355076206742619
+          ]
+        },
+        "others": {
+          "k": 122,
+          "n": 246,
+          "rate": 0.4959349593495935,
+          "ci": [
+            0.4339991946313925,
+            0.5579957333549798
+          ]
+        },
+        "telecom": {
+          "k": 152,
+          "n": 277,
+          "rate": 0.5487364620938628,
+          "ci": [
+            0.489866064130118,
+            0.6062735391195431
+          ]
+        },
+        "wrong number": {
+          "k": 0,
+          "n": 3,
+          "rate": 0.0,
+          "ci": [
+            0.0,
+            0.5615060804490177
+          ]
+        }
+      },
+      "rules": {
+        "Says you must update KYC or PAN or lose your account": 295,
+        "Names a brand but links somewhere else": 205,
+        "Mentions account details alongside a link": 129,
+        "Promises a prize, cash or reward": 95,
+        "Asks you to call or text a number about money or an account": 79,
+        "Says your account or service is about to be stopped": 60,
+        "Threatens to cut your electricity": 53,
+        "Shortened link hides the destination": 37,
+        "Says your account or card is blocked or at risk": 36,
+        "Uses urgency or threats": 32,
+        "Key words are broken up to dodge spam filters": 24,
+        "Says money is waiting for you to claim": 16,
+        "Asks you to update KYC or PAN through a link": 13,
+        "Asks you to verify or update account details": 13,
+        "Reward points \"expiring\": redeem through this link": 12,
+        "Mailbox full or messages held: a common login lure": 8,
+        "A stranger offers money or business by email": 5,
+        "Offers easy money for simple online work": 4,
+        "Asks you to share a secret code or password": 3,
+        "Wants you to install an app from outside the app store": 3,
+        "Asks you to send ID or bank details in a message": 3,
+        "Free data or recharge through a link": 3,
+        "Failed-delivery notice with a link or number": 2,
+        "\"Customer care\" is an ordinary mobile number": 1,
+        "Digits disguised as letters": 1,
+        "Asks for your UPI PIN or a scan to receive money": 1,
+        "Premium-rate number or short code": 1,
+        "Claims the police or a court is after you": 1,
+        "Parcel is held until you pay or \"correct\" your address": 1
+      }
+    },
+    "legit": {
+      "flagged": {
+        "k": 0,
+        "n": 257,
+        "rate": 0.0,
+        "ci": [
+          0.0,
+          0.014727712144075176
+        ]
+      },
+      "dangerous": {
+        "k": 0,
+        "n": 257,
+        "rate": 0.0,
+        "ci": [
+          0.0,
+          0.014727712144075176
+        ]
+      },
+      "families": 153,
+      "flagged_family_average": 0.0,
+      "by_kind": {},
+      "rules": {
+        "Asks you to call or text a number about money or an account": 27,
+        "Names a brand but links somewhere else": 7,
+        "Mentions account details alongside a link": 2
+      }
+    },
+    "spam": {
+      "flagged": {
+        "k": 21,
+        "n": 44,
+        "rate": 0.4772727272727273,
+        "ci": [
+          0.3375475794427176,
+          0.620647798638283
+        ]
+      },
+      "dangerous": {
+        "k": 3,
+        "n": 44,
+        "rate": 0.06818181818181818,
+        "ci": [
+          0.023458970172840127,
+          0.1822532133661719
+        ]
+      },
+      "families": 35,
+      "flagged_family_average": 0.5142857142857142,
+      "by_kind": {
+        "spam": {
+          "k": 21,
+          "n": 44,
+          "rate": 0.4772727272727273,
+          "ci": [
+            0.3375475794427176,
+            0.620647798638283
+          ]
+        }
+      },
+      "rules": {
+        "Promises a prize, cash or reward": 21,
+        "Names a brand but links somewhere else": 3,
+        "Mentions account details alongside a link": 2,
+        "Asks you to send ID or bank details in a message": 1,
+        "Shortened link hides the destination": 1,
+        "Asks you to call or text a number about money or an account": 1
+      }
+    }
+  },
+  "synthetic": {
+    "scam": {
+      "flagged": {
+        "k": 275,
+        "n": 404,
+        "rate": 0.6806930693069307,
+        "ci": [
+          0.6337120219575266,
+          0.7242700965904588
+        ]
+      },
+      "dangerous": {
+        "k": 178,
+        "n": 404,
+        "rate": 0.4405940594059406,
+        "ci": [
+          0.39296744966924374,
+          0.489339799027309
+        ]
+      },
+      "families": 403,
+      "flagged_family_average": 0.6799007444168734,
+      "by_kind": {
+        "bn_en": {
+          "k": 26,
+          "n": 40,
+          "rate": 0.65,
+          "ci": [
+            0.4950559699353738,
+            0.7786566682895086
+          ]
+        },
+        "en": {
+          "k": 48,
+          "n": 59,
+          "rate": 0.8135593220338984,
+          "ci": [
+            0.6962080757461748,
+            0.8925738776095642
+          ]
+        },
+        "hi": {
+          "k": 26,
+          "n": 46,
+          "rate": 0.5652173913043478,
+          "ci": [
+            0.4224718277662822,
+            0.6979095404080942
+          ]
+        },
+        "hinglish": {
+          "k": 114,
+          "n": 161,
+          "rate": 0.7080745341614907,
+          "ci": [
+            0.6336500311723374,
+            0.7728007676551429
+          ]
+        },
+        "mr_en": {
+          "k": 18,
+          "n": 30,
+          "rate": 0.6,
+          "ci": [
+            0.42320052498273836,
+            0.7540960567391659
+          ]
+        },
+        "ta_en": {
+          "k": 13,
+          "n": 26,
+          "rate": 0.5,
+          "ci": [
+            0.32060306315002074,
+            0.6793969368499793
+          ]
+        },
+        "te_en": {
+          "k": 30,
+          "n": 42,
+          "rate": 0.7142857142857143,
+          "ci": [
+            0.5643250392275445,
+            0.8283314125542434
+          ]
+        }
+      },
+      "rules": {
+        "Promises a prize, cash or reward": 51,
+        "Says you must update KYC or PAN or lose your account": 49,
+        "Parcel is held until you pay or \"correct\" your address": 38,
+        "Mentions account details alongside a link": 35,
+        "Threatens to cut your electricity": 31,
+        "Asks you to call or text a number about money or an account": 30,
+        "Offers easy money for simple online work": 30,
+        "Offers a quick loan with a fee or no checks": 29,
+        "Names a brand but links somewhere else": 25,
+        "Asks you to share a secret code or password": 21,
+        "\"Customer care\" is an ordinary mobile number": 18,
+        "Asks you to send ID or bank details in a message": 9,
+        "Says your account or service is about to be stopped": 9,
+        "Pushes you to confirm with a code": 9,
+        "Shortened link hides the destination": 8,
+        "Failed-delivery notice with a link or number": 8,
+        "Asks you to verify or update account details": 4,
+        "Link imitates axis": 4,
+        "Wants you to install an app from outside the app store": 4,
+        "Link imitates hdfc": 4,
+        "Says money is waiting for you to claim": 4,
+        "Asks you to update KYC or PAN through a link": 3,
+        "Uses urgency or threats": 3,
+        "Link imitates icici": 2,
+        "Link imitates paytm": 2,
+        "Link imitates sbi": 2,
+        "Says your account or card is blocked or at risk": 2,
+        "Link imitates kotak": 1,
+        "Link imitates gpay": 1,
+        "Link imitates amazon": 1,
+        "Key words are broken up to dodge spam filters": 1
+      }
+    },
+    "legit": {
+      "flagged": {
+        "k": 9,
+        "n": 383,
+        "rate": 0.02349869451697128,
+        "ci": [
+          0.012410877009746926,
+          0.0440504756472579
+        ]
+      },
+      "dangerous": {
+        "k": 7,
+        "n": 383,
+        "rate": 0.018276762402088774,
+        "ci": [
+          0.008880737496294115,
+          0.037240465600787476
+        ]
+      },
+      "families": 383,
+      "flagged_family_average": 0.02349869451697128,
+      "by_kind": {
+        "bn_en": {
+          "k": 0,
+          "n": 33,
+          "rate": 0.0,
+          "ci": [
+            0.0,
+            0.10427343003561192
+          ]
+        },
+        "en": {
+          "k": 0,
+          "n": 66,
+          "rate": 0.0,
+          "ci": [
+            0.0,
+            0.05500446725160935
+          ]
+        },
+        "hi": {
+          "k": 0,
+          "n": 39,
+          "rate": 0.0,
+          "ci": [
+            0.0,
+            0.08966985360023902
+          ]
+        },
+        "hinglish": {
+          "k": 3,
+          "n": 150,
+          "rate": 0.02,
+          "ci": [
+            0.006824627715648315,
+            0.05714766586424165
+          ]
+        },
+        "mr_en": {
+          "k": 0,
+          "n": 31,
+          "rate": 0.0,
+          "ci": [
+            0.0,
+            0.11025900073475385
+          ]
+        },
+        "ta_en": {
+          "k": 5,
+          "n": 27,
+          "rate": 0.18518518518518517,
+          "ci": [
+            0.0818058657428532,
+            0.36699056505191746
+          ]
+        },
+        "te_en": {
+          "k": 1,
+          "n": 37,
+          "rate": 0.02702702702702703,
+          "ci": [
+            0.004786851054907726,
+            0.13824378437563367
+          ]
+        }
+      },
+      "rules": {
+        "Mentions account details alongside a link": 21,
+        "Asks you to call or text a number about money or an account": 7,
+        "Asks you to share a secret code or password": 4,
+        "Threatens to cut your electricity": 2,
+        "Says you must update KYC or PAN or lose your account": 2,
+        "Offers a quick loan with a fee or no checks": 1,
+        "Mailbox full or messages held: a common login lure": 1
+      }
+    }
+  },
+  "checked": {
+    "genuine": {
+      "flagged": {
+        "k": 8,
+        "n": 135,
+        "rate": 0.05925925925925926,
+        "ci": [
+          0.030329997338257482,
+          0.1125781800379756
+        ]
+      },
+      "dangerous": {
+        "k": 2,
+        "n": 135,
+        "rate": 0.014814814814814815,
+        "ci": [
+          0.004072118099076125,
+          0.05240663178568465
+        ]
+      }
+    },
+    "scam": {
+      "flagged": {
+        "k": 112,
+        "n": 141,
+        "rate": 0.7943262411347518,
+        "ci": [
+          0.7202325037685993,
+          0.8528072859050857
+        ]
+      },
+      "dangerous": {
+        "k": 73,
+        "n": 141,
+        "rate": 0.5177304964539007,
+        "ci": [
+          0.43588103024866454,
+          0.5986394390087862
+        ]
+      }
+    },
+    "unclear": {
+      "flagged": {
+        "k": 4,
+        "n": 44,
+        "rate": 0.09090909090909091,
+        "ci": [
+          0.035921611478836546,
+          0.21159519397917487
+        ]
+      },
+      "dangerous": {
+        "k": 1,
+        "n": 44,
+        "rate": 0.022727272727272728,
+        "ci": [
+          0.004023148385637013,
+          0.11807979131537633
+        ]
+      }
+    }
+  }
+}

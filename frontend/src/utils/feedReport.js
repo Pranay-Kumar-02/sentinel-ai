@@ -61,7 +61,7 @@ export function feedHeadline(items) {
             title: `${HOST_NAMES[host] ?? host} served ${rest.length ? `${onHost} of the last ${n}` : `all of the last ${n}`}`,
             words: [
                 kinds.length === 1 ? `Every one carries ${kinds[0][0]}.` : `They carry ${kinds.length} kinds of malware.`,
-                rest.length ? `The other ${rest.length} sit on ${whereWords(rest)}.` : meaningOf(kinds[0][0]),
+                rest.length ? `The other ${rest.length === 1 ? "one sits" : `${rest.length} sit`} on ${whereWords(rest)}.` : meaningOf(kinds[0][0]),
             ].filter(Boolean).join(" "),
         };
     }

@@ -11,6 +11,9 @@ describe("feedHeadline", () => {
         expect(title).toBe("GitHub’s file host served 16 of the last 25");
         expect(words).toBe("Every one carries Devpopper. The other 9 sit on 9 servers in 3 countries.");
     });
+    it("words a single other report correctly", () => {
+        expect(feedHeadline([...many(24, () => git()), item({ country: "CN" })]).words).toBe("Every one carries Devpopper. The other one sits on 1 server in China.");
+    });
     it("says so when one host served every report", () => {
         expect(feedHeadline(many(25, () => git())).title).toBe("GitHub’s file host served all of the last 25");
     });

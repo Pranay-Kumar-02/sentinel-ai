@@ -11,7 +11,7 @@ const BOTTOM = -56;
 
 function frame(w, h) {
     const phone = w < 960;
-    const k = phone ? w / 352 : Math.min((w * 0.68) / 330, h / ((TOP - BOTTOM) * 1.12));
+    const k = phone ? w / 352 : Math.min((w * 0.64) / 330, h / ((TOP - BOTTOM) * 1.12));
     const cx = phone ? w / 2 : w - 172 * k;
     const cy = h / 2 + ((TOP + BOTTOM) / 2) * k * 1.12;
     return { phone, k, at: (lon, lat) => [cx + lon * k, cy - lat * k * 1.12] };
@@ -44,7 +44,7 @@ export default function FlatMap({ places, chosen, onChoose, children }) {
     const [ref, { width: w, height: h }] = useSize();
     const canvas = useRef(null);
     const wide = w >= 960;
-    const marks = useMemo(() => (w && h ? layout(places, w, h, wide ? { left: 0, top: 0, w: w * 0.36, h: h * 0.62, id: "" } : null) : []), [places, w, h, wide]);
+    const marks = useMemo(() => (w && h ? layout(places, w, h, wide ? { left: 0, top: 0, w: w * 0.41, h: h * 0.62, id: "" } : null) : []), [places, w, h, wide]);
 
     useEffect(() => {
         if (!w || !h || !canvas.current) return;

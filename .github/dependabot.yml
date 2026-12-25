@@ -4,6 +4,11 @@ updates:
     directories: [/backend, /repo-check]
     schedule:
       interval: weekly
+    ignore:
+      # From 2.0 on it always installs onnxruntime, networkx and more, which Sentinel
+      # never uses. 1.28 reads the same PDF files without any of them.
+      - dependency-name: pymupdf
+        versions: [">=2"]
     groups:
       # Everything in repo-check/requirements.txt. A test wants the same versions
       # in both folders, so one pull request updates a package in both.

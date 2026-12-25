@@ -42,10 +42,10 @@ const flat = new PerspectiveCamera();
 export function studioLight(renderer) {
     const pmrem = new PMREMGenerator(renderer);
     let target = null, built;
-    // These are internals of three.js 0.185. Without them the light still works, only later.
-    if (pmrem._setSize && pmrem._allocateTargets) {
+    // These are internals of three.js 0.188. Without them the light still works, only later.
+    if (pmrem._setSize && pmrem._allocateTarget) {
         pmrem._setSize(SKY / 4);
-        target = pmrem._allocateTargets();
+        target = pmrem._allocateTarget();
         if (pmrem._ggxMaterial) built = prepare(renderer, [pmrem._ggxMaterial], target);
     }
     return {
@@ -66,7 +66,7 @@ export function prepare(renderer, materials, target, scene = null) {
 }
 
 /**
- * three.js 0.185 keeps one small table of light for the whole visit, and that table keeps every
+ * three.js 0.188 keeps one small table of light for the whole visit, and that table keeps every
  * renderer that ever used it, with its canvas and scene. Released first, the old ones can go.
  */
 export function release(renderer, scene) {

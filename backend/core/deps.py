@@ -22,6 +22,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import sys
 import time
 import tomllib
 from datetime import UTC, datetime
@@ -413,20 +414,35 @@ def _where(text: str, name: str, version: str) -> int:
     return at
 
 
-async def malicious(files: dict[str, str]) -> dict:
-    """Known malware among the locked versions of several lock files. Only names and versions are sent to OSV."""
+def locked(files: dict[str, str]) -> set[tuple]:
+    """(ecosystem, name, version) of everything in the lock files. A file that cannot be read counts as empty."""
+    out = set()
+    for name, text in files.items():
+        try:
+            out |= {(p["ecosystem"], p["name"], p["version"]) for p in parse(text, name, sys.maxsize).get("packages", [])}
+        except DepsError:
+            pass
+    return out
+
+
+async def malicious(files: dict[str, str], known: set[tuple] = frozenset()) -> dict:
+    """Known malware among the locked versions of several lock files. Only names and versions are sent to OSV.
+    known: packages (see `locked`) that were there before a change, which are left out."""
     wanted: dict[tuple, dict] = {}
     notes, read = [], []
     for name, text in files.items():
         try:
-            parsed = await asyncio.to_thread(parse, text, name, MAX_LOOKUP)  # a large lock file takes most of a second
+            # A large lock file takes most of a second. With `known` the limit applies to what is new.
+            parsed = await asyncio.to_thread(parse, text, name, sys.maxsize if known else MAX_LOOKUP)
         except DepsError as exc:
             notes.append(f"{name}: {exc}")
             continue
         read.append(name)
         notes += [f"{name}: {n}" for n in parsed["notes"]]
         for p in parsed.get("packages", []):
-            wanted.setdefault((p["ecosystem"], p["name"], p["version"]), {**p, "file": name})
+            key = (p["ecosystem"], p["name"], p["version"])
+            if key not in known:
+                wanted.setdefault(key, {**p, "file": name})
     packages = list(wanted.values())
     if len(packages) > MAX_LOOKUP:
         notes.append(f"Only the first {MAX_LOOKUP:,} of {len(packages):,} packages were checked.")

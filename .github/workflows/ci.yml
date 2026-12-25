@@ -42,7 +42,9 @@ jobs:
       # its dependencies use. No fixed release exists yet. When Pillow 13.1.0 is
       # out, update requirements.txt and remove this --ignore-vuln.
       - name: Audit dependencies for known vulnerabilities
-        run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
+        run: |
+          pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
+          pip-audit -r ../repo-check/requirements.txt
 
   frontend:
     name: Frontend (tests + build + audit)
@@ -76,3 +78,15 @@ jobs:
       - name: Lint (non-blocking for now)
         run: npm run lint
         continue-on-error: true
+
+  # Runs the action on this repository, so that it is tried on a real runner before others use it.
+  repo-check:
+    name: Repo Check action
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./repo-check

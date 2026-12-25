@@ -162,6 +162,6 @@ def test_limits():
 
 def test_the_same_files_are_read_as_in_the_browser():  # frontend/src/utils/repoCheck.test.js holds the same list
     read = [".vscode/tasks.json", "apps/web/.vscode/tasks.json", "x.code-workspace", ".devcontainer/api/devcontainer.json", ".claude/settings.local.json", ".gemini/settings.json", ".cursor/rules/setup.mdc",
-            ".github/hooks/a.json", ".mcp.json", "package.json", "binding.gyp", ".npmrc", "AGENTS.md", "yarn.lock", "requirements-dev.txt", "mise.toml"]
+            ".github/hooks/a.json", ".mcp.json", "package.json", "binding.gyp", ".npmrc", "AGENTS.md", "yarn.lock", "requirements-dev.txt", "mise.toml", ".VSCode/Tasks.json", "Claude.md"]
     left = [".claude/setup.mjs", "node_modules/a/package.json", "a/b/c/d/package.json", "examples/app/package.json", "src/index.js", ".env", ".vscode/settings.json"]
     assert [p for p in read if not repocheck.wanted(p)] == [] and [p for p in left if repocheck.wanted(p)] == []

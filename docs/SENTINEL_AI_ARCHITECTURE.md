@@ -57,6 +57,10 @@ Two model groups. The second is asked when the first fails or takes longer than 
 
 Static checks on the YAML node tree, so every hit keeps its line number. Expressions are reduced to the values they can output (comparisons and `contains()` cannot carry shell syntax), matched against text outsiders write, and rated by the workflow's triggers. File size, jobs, steps and total work are capped because YAML aliases can repeat a large block cheaply. The browser fetches public repositories; the endpoint (`routers/wfaudit.py`) only receives text. Evaluation: `backend/eval/collect_workflows.py`, then `backend/eval/evaluate_wfaudit.py`.
 
+### Repo Check (`core/repocheck.py`, `repo-check/`)
+
+One set of rules, two ways in. On the page the browser fetches settings files, lock files and the list of paths, and `POST /repo/check` judges them. The GitHub Action `repo-check/check.py` loads the same module on GitHub's computer, reads the pull request and the point where it branched off through the API, and reports only the difference. It checks nothing out and does not contact Sentinel's server. The names of the files to read are kept twice, in `repocheck.py` and `utils/repoCheck.js`; change them together.
+
 ### Secret Scanner (`frontend/src/utils/secretScan.js`)
 
 The only analysis that runs in the browser, because the input is the secret itself: there is no endpoint, and findings carry offsets and a masked preview, never the value. Known formats run first, then private keys, JWTs, addresses, headers and SQL, then `name = value` pairs filtered by name, placeholder and entropy. The first match on a span wins. Unquoted values count only in configuration-style files. Each regex is bounded, and at most 2,000 findings are kept per file. Evaluation: `backend/eval/collect_creddata.py`, then `node eval/secretScan.eval.mjs dev|heldout` from `frontend/`.

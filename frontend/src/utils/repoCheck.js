@@ -5,9 +5,9 @@ import { parseRepo } from "./workflowAudit";
 
 const DIR = "^(?:[^/]+/){0,3}";
 // The same rules as _CONFIG, _GUIDE, _LOCK and _VENDORED in core/repocheck.py.
-const CONFIG = new RegExp(DIR + String.raw`(?:\.vscode/(?:tasks|mcp)\.json|[^/]+\.code-workspace|\.devcontainer(?:/[^/]+)?/devcontainer\.json|\.devcontainer\.json|\.claude/settings(?:\.local)?\.json|\.gemini/settings\.json|\.cursor/(?:hooks|mcp)\.json|\.codex/(?:config\.toml|hooks\.json)|\.github/hooks/[^/]+\.json|\.mcp\.json|package\.json|binding\.gyp|\.npmrc|\.envrc|\.?mise\.toml)$`);
-const GUIDE = new RegExp(DIR + String.raw`(?:\.cursor/rules/.+\.mdc?|\.cursorrules|\.windsurfrules|\.clinerules|CLAUDE\.md|AGENTS\.md|GEMINI\.md|\.github/copilot-instructions\.md)$`);
-const LOCK = new RegExp(DIR + String.raw`(?:package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|poetry\.lock|uv\.lock|Cargo\.lock|requirements[^/]*\.txt)$`);
+const CONFIG = new RegExp(DIR + String.raw`(?:\.vscode/(?:tasks|mcp)\.json|[^/]+\.code-workspace|\.devcontainer(?:/[^/]+)?/devcontainer\.json|\.devcontainer\.json|\.claude/settings(?:\.local)?\.json|\.gemini/settings\.json|\.cursor/(?:hooks|mcp)\.json|\.codex/(?:config\.toml|hooks\.json)|\.github/hooks/[^/]+\.json|\.mcp\.json|package\.json|binding\.gyp|\.npmrc|\.envrc|\.?mise\.toml)$`, "i"); // Windows and macOS do not tell .VSCode from .vscode
+const GUIDE = new RegExp(DIR + String.raw`(?:\.cursor/rules/.+\.mdc?|\.cursorrules|\.windsurfrules|\.clinerules|CLAUDE\.md|AGENTS\.md|GEMINI\.md|\.github/copilot-instructions\.md)$`, "i");
+const LOCK = new RegExp(DIR + String.raw`(?:package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|poetry\.lock|uv\.lock|Cargo\.lock|requirements[^/]*\.txt)$`, "i");
 const VENDORED = /(?:^|\/)(?:node_modules|vendor|third_party|testdata|fixtures?|__fixtures__|examples?|templates?)\//;
 const SCRIPT = /\.(?:mjs|cjs|js|ts|py|sh|ps1|bat|cmd|rb)$/i;
 const TOOL_DIR = /^\.(?:vscode|claude|gemini|cursor|github)\//;
@@ -31,6 +31,9 @@ const depth = (path) => path.split("/").length;
 export function wanted(path) {
     return (CONFIG.test(path) || GUIDE.test(path) || LOCK.test(path)) && !VENDORED.test(path);
 }
+
+/** Whether a link at this path would put settings where an editor or an agent looks for them. */
+const linkMatters = (path) => wanted(path) || ["settings.json", "tasks.json", "hooks.json", "devcontainer.json", "config.toml", "hooks/a.json", "a.json", "a.mdc"].some((x) => wanted(`${path}/${x}`));
 
 /** Which files to read and which paths to name, nearest to the top first. entries: [{ path, size }]. */
 export function choose(entries) {
@@ -76,7 +79,9 @@ export async function loadRepo({ repo, ref, name }, { signal, fetchFn = fetch } 
     };
     const commit = await get(`commits/${steps(ref)}`);
     const tree = await get(`git/trees/${commit.sha}?recursive=1`);
-    const { read, left, paths } = choose(tree.tree.filter((t) => t.type === "blob").map((t) => ({ path: t.path, size: t.size ?? 0 })));
+    const isLink = (t) => t.mode === "120000"; // its content is only the name of another file
+    const { read, left, paths } = choose(tree.tree.filter((t) => t.type === "blob" && !isLink(t)).map((t) => ({ path: t.path, size: t.size ?? 0 })));
+    const links = tree.tree.filter((t) => isLink(t) && linkMatters(t.path)).map((t) => t.path);
     const files = [];
     for (let i = 0; i < read.length; i += 40) {
         files.push(...await Promise.all(read.slice(i, i + 40).map(async ({ path }) => {
@@ -85,7 +90,34 @@ export async function loadRepo({ repo, ref, name }, { signal, fetchFn = fetch } 
             return { path, content: await res.text() };
         })));
     }
-    return { name, commit: commit.sha, files, paths, left, partial: Boolean(tree.truncated), total: tree.tree.length };
+    return { name, commit: commit.sha, files, paths, left, links, partial: Boolean(tree.truncated), total: tree.tree.length };
+}
+
+/** The workflow file that runs the same check on every pull request. repo-check/README.md shows the same one. */
+export const workflowFile = (commit) => `name: Repo Check
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repo-check:
+    name: Repo Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: Pranay-Kumar-02/sentinel-ai/repo-check@${commit}
+`;
+
+/** The newest commit of Sentinel AI, to fix the workflow to one version that nobody can change later. */
+export async function newestCommit({ signal, fetchFn = fetch } = {}) {
+    const res = await fetchFn("https://api.github.com/repos/Pranay-Kumar-02/sentinel-ai/commits/main", { signal });
+    if (!res.ok) throw new Error(githubError(res));
+    const { sha } = await res.json();
+    if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error("GitHub did not name a commit.");
+    return sha;
 }
 
 /** Read a folder chosen on this computer. The browser opens the files as text, so nothing in it starts. */

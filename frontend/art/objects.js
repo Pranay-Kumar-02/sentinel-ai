@@ -200,6 +200,15 @@ export const OBJECTS = {
         const s = group(solid(shieldShape(0.42), 0.2, M.accent, 0, 0, 0, 0.05), tick(0.45, M.pale, 0, -0.01, 0.12, 0.05));
         return group(at(solid(torso, 0.5, M.body, 0, 0, 0, 0.12), -0.12, 0.56, 0), ball(0.4, M.body, -0.12, 1.17, 0), at(s, 0.5, 0.52, 0.42));
     },
+    developer: () => { // an access badge on its strap
+        const person = new THREE.Shape(); person.moveTo(-0.3, -0.26); person.bezierCurveTo(-0.3, 0.02, -0.16, 0.08, 0, 0.08); person.bezierCurveTo(0.16, 0.08, 0.3, 0.02, 0.3, -0.26); person.closePath();
+        const card = group(solid(rounded(1.24, 1.62, 0.13), 0.12, M.body, 0, 0, 0, 0.035), box(0.36, 0.09, 0.05, M.dark, 0, 0.66, 0.05, 0.04),
+            solid(rounded(0.84, 0.76, 0.08), 0.05, M.dark, 0, 0.13, 0.06, 0.018), solid(person, 0.12, M.accent, 0, 0.03, 0.11, 0.03), ball(0.155, M.accent, 0, 0.29, 0.11),
+            line(0.84, M.pale, -0.42, -0.42, 0.06, 0.09), line(0.54, M.steel, -0.42, -0.58, 0.06, 0.06));
+        const clip = group(box(0.2, 0.34, 0.1, M.steel, 0, 0.82, 0.02, 0.04), ring(0.12, 0.03, M.steel, 0, 1.06, 0.02));
+        const strap = [-1, 1].map((s) => { const b = box(0.17, 0.86, 0.035, M.accent, s * 0.15, 1.46, -0.01, 0.015); b.rotation.z = -s * 0.36; return b; });
+        return at(group(card, clip, ...strap), 0, 0.85, 0, -0.06, 0, 0.05);
+    },
     score: () => {
         const arc = (a, b, m, r = 0.78, t = 0.13) => { const x = ring(r, t, m, 0, 0, 0, b - a); x.rotation.z = a; return x; };
         const needle = group(solid(poly([-0.07, 0], [0.07, 0], [0, 0.66]), 0.09, M.pale, 0, 0, 0, 0.018)); needle.rotation.z = -0.62;

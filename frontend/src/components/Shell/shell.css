@@ -90,6 +90,8 @@
 .ns-sources ul { display: flex; gap: 8px 26px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .ns-sources li { white-space: nowrap; }
 .ns-sources b { color: var(--text); font-weight: 400; }
+.ns-made { flex: none; margin-left: auto; padding-left: 26px; text-decoration: underline; text-underline-offset: 3px; }
+.ns-made:hover { color: var(--text); }
 
 /* ── Phone and small tablet ──────────────────────────────── */
 

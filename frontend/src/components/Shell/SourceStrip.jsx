@@ -4,9 +4,10 @@
 import { useSyncExternalStore } from "react";
 import { useBackendHealth } from "../../hooks/useBackendHealth";
 import { useThreatFeed } from "../../hooks/useThreatFeed";
+import PageLink from "./PageLink";
 import { getSources, sourceRows, subscribeSources } from "../../utils/sources";
 
-export default function SourceStrip() {
+export default function SourceStrip({ onNavigate }) {
     const { alive } = useBackendHealth();
     const { feed, error } = useThreatFeed({ maxItems: 1, intervalMs: 60_000 });
     const sources = useSyncExternalStore(subscribeSources, getSources);
@@ -17,6 +18,7 @@ export default function SourceStrip() {
                     <li key={name}><i className="ns-dot" data-on={on} aria-hidden="true" /><b>{name}</b> {words}</li>
                 ))}
             </ul>
+            <PageLink to="/developer" onNavigate={onNavigate} className="ns-made">Made by Pranay Kumar Vonamala</PageLink>
         </footer>
     );
 }

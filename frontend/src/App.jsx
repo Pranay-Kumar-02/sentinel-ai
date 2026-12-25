@@ -126,7 +126,7 @@ export default function App() {
                 </div>
             </main>
             <div ref={seam} className="ns-seam" aria-hidden="true"><i /><i /><b /></div>
-            {compact ? <PhoneTabs activePath={path} onNavigate={navigate} /> : <SourceStrip />}
+            {compact ? <PhoneTabs activePath={path} onNavigate={navigate} /> : <SourceStrip onNavigate={navigate} />}
 
             <Suspense fallback={null}>
                 {used.copilot && <AICopilot isOpen={copilot} onToggle={() => setCopilot((v) => !v)} onClose={() => setCopilot(false)} onNavigate={navigate} />}

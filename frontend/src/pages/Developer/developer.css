@@ -1,0 +1,16 @@
+.dev-who { display: flex; align-items: center; gap: 26px; margin-top: 26px; }
+.dev-who p { margin: 0; }
+.dev-photo { flex: none; width: 176px; height: 176px; border-radius: var(--round); overflow: hidden; }
+/* Cropped to the face and the helmet. */
+.dev-photo img { display: block; width: 185%; height: auto; margin-left: -27%; }
+.dev-list a { text-decoration: underline; text-underline-offset: 4px; overflow-wrap: anywhere; }
+.dev-list a:hover { color: var(--accent); }
+.dev-contact { scroll-margin-top: 130px; }
+.dev-contact .ns-quiet { margin: 8px 0 0; max-width: 52ch; }
+.dev-form { display: grid; justify-items: start; gap: 6px; }
+.dev-form :is(input, textarea) { width: 100%; margin-bottom: 12px; padding: 11px 14px; background: var(--bg-surface); border: 1px solid var(--control); border-radius: var(--round); color: var(--text); font: 400 16px/1.5 var(--font-body); resize: vertical; }
+@media (max-width: 1000px) {
+  .dev-contact { row-gap: 32px; }
+  .dev-photo { width: 144px; height: 144px; }
+}
+@media (max-width: 560px) { .dev-who { flex-direction: column; align-items: flex-start; gap: 18px; } }

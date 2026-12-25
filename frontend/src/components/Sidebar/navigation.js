@@ -1,7 +1,7 @@
 // The app's menu. The top bar, the phone bar and the tool lists all read it, so
 // every page has one name and one place.
 
-import { GraduationCap, Info, Settings, Wrench } from "lucide-react";
+import { GraduationCap, Info, Settings, UserRound, Wrench } from "lucide-react";
 
 // `icon` is a 24 px path. `tab` is the shorter name used in the row of tools.
 export const NAV_GROUPS = [
@@ -48,6 +48,7 @@ export const NAV_FOOTER = [
     { path: "/learn", label: "Learn", icon: GraduationCap },
     { path: "/settings", label: "Settings", icon: Settings },
     { path: "/about", label: "About", icon: Info },
+    { path: "/developer", label: "Developer", icon: UserRound },
 ];
 
 /** The mode a page belongs to, or null for the pages in the More menu. */

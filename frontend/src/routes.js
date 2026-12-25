@@ -22,6 +22,7 @@ const LOAD = {
     "/learn": () => import("./pages/Learn"),
     "/settings": () => import("./pages/Settings"),
     "/about": () => import("./pages/About"),
+    "/developer": () => import("./pages/Developer"),
     "/workspace": () => import("./pages/Workspace"),
     "/breach": () => import("./pages/Workspace/BreachMonitor"),
     "/typosquat": () => import("./pages/Workspace/TyposquatWatchdog"),

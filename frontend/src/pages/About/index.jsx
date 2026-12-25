@@ -55,7 +55,10 @@ export default function About({ onNavigate }) {
                 </div>
                 <section className="ns-lit about-who">
                     <div><h2>Pranay Kumar Vonamala</h2><p>Creator and architect. B.Tech CSE, VIT Vellore.</p></div>
-                    <a className="ns-btn" href={REPO} target="_blank" rel="noopener noreferrer">Source code on GitHub</a>
+                    <div className="look-again">
+                        <PageLink to="/developer" onNavigate={onNavigate} className="ns-btn">About the developer</PageLink>
+                        <a className="ns-btn" href={REPO} target="_blank" rel="noopener noreferrer">Source code on GitHub</a>
+                    </div>
                 </section>
             </div>
         </>

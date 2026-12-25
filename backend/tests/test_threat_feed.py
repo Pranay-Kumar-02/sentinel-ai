@@ -1,10 +1,11 @@
-"""The threat feed endpoint, end to end, with URLhaus, DNS and ip-api faked."""
+"""The threat feed endpoint, end to end, with URLhaus, DNS and the location source faked."""
 import asyncio
 import time
 
 import httpx
 import pytest
 
+from core import geo
 from engines import threat_feed
 
 RECORDS = [
@@ -24,20 +25,27 @@ def feed(client, monkeypatch):
     async def send(self, request, *args, **kwargs):
         if request.url.host == "urlhaus-api.abuse.ch":
             return httpx.Response(200, json={"query_status": "ok", "urls": RECORDS}, request=request)
-        assert request.url.host == "ip-api.com"
-        looked_up.append(request.url.path.removeprefix("/json/"))
+        if request.url.host == "check.torproject.org":
+            return httpx.Response(200, text="185.220.101.1\n", request=request)
+        assert request.url.scheme == "https" and request.url.host == "ipwho.is"
+        looked_up.append(request.url.path.removeprefix("/"))
         return httpx.Response(200, request=request, json={
-            "status": "success", "countryCode": "NL", "country": "Netherlands", "lat": 52.4, "lon": 4.9})
+            "success": True, "country_code": "NL", "country": "Netherlands", "latitude": 52.4, "longitude": 4.9})
 
     async def extract_ip(host):
         return {"bad.example": "198.51.100.7"}.get(host)
 
     monkeypatch.setattr(httpx.AsyncClient, "send", send)
+    monkeypatch.setattr(geo, "is_public_ip", lambda ip: True)  # the example addresses are reserved ones
+    geo._cache.clear()
+    geo._tor.update(next=0.0, exits=None)
     monkeypatch.setattr(threat_feed, "extract_ip", extract_ip)
     monkeypatch.setattr(threat_feed, "URLHAUS_AUTH_KEY", "test")
     monkeypatch.setattr(threat_feed, "_cache", {"items": [], "fetched_at": 0.0})
     client.looked_up = looked_up
-    return client
+    yield client
+    geo._cache.clear()
+    geo._tor.update(next=0.0, exits=None)
 
 
 def test_domain_hosts_are_resolved_and_located(feed):

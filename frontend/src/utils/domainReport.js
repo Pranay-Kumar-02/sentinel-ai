@@ -64,7 +64,7 @@ export function registrationLife(result, now = Date.now()) {
 export function runsOn(result) {
     const g = result?.ip_geolocation ?? {};
     const known = (v) => (typeof v === "string" && v.trim() && v !== "Unknown" ? v : null);
-    const kind = [g.is_tor && "Tor exit", g.is_proxy && "Proxy or VPN", g.is_hosting && "Hosting company", g.is_mobile && "Mobile network"].filter(Boolean);
+    const kind = [g.is_tor && "Tor exit", g.is_proxy && !g.is_tor && "Proxy or VPN", g.is_hosting && "Hosting company", g.is_mobile && "Mobile network"].filter(Boolean);
     return {
         ip: known(result?.ip),
         servers: (Array.isArray(result?.whois?.name_servers) ? result.whois.name_servers : []).filter(known).map((s) => s.toLowerCase()),
@@ -78,7 +78,8 @@ export function runsOn(result) {
     };
 }
 
-const SOURCE = { "RDAP (registration)": "Registration (RDAP)", "ip-api.com (hosting)": "Hosting (ip-api.com)", "Sentinel look-alike analysis": "Look-alike of a known brand" };
+// "ip-api.com (hosting)" is in checks saved before December 2026.
+const SOURCE = { "RDAP (registration)": "Registration (RDAP)", "IP location": "Hosting", "ip-api.com (hosting)": "Hosting (ip-api.com)", "Sentinel look-alike analysis": "Look-alike of a known brand" };
 const STATUS = { ok: "Checked", pending: "Scan not finished", not_configured: "Not set up on this server", unavailable: "No answer" };
 
 /** Rows for CheckRuns, in the server's words where it gave a result. */
@@ -89,6 +90,7 @@ export function sourceChecks(result) {
     const sb = result?.safe_browsing ?? {};
     const found = {
         "RDAP (registration)": life && `Registered ${new Date(life.created).getUTCFullYear()}`,
+        "IP location": runsOn(result).kind[0] ?? runsOn(result).place,
         "ip-api.com (hosting)": runsOn(result).kind[0] ?? runsOn(result).place,
         "Sentinel look-alike analysis": typo.is_typosquatting ? `Imitates ${typo.matched_brand}` : "No match",
         VirusTotal: vt.total_engines ? `${vt.malicious ?? 0} of ${vt.total_engines} flagged it` : null,

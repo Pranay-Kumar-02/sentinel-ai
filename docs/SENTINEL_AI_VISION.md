@@ -21,7 +21,7 @@
 | Capability | Status | Evidence |
 |---|---|---|
 | Threat Scanner (LLM + OSINT, escalation) | **Working**; LLM via OpenRouter free router, so model varies per request | `core/analyzer.py`, `/analyze`, `/fullscan` |
-| OSINT Recon (VirusTotal, Safe Browsing, RDAP, ip-api, typosquatting) | **Working**; 3 sources need API keys | `engines/osint.py` |
+| OSINT Recon (VirusTotal, Safe Browsing, RDAP, IP location, typosquatting) | **Working**; 3 sources need API keys | `engines/osint.py` |
 | Forensics Lab (image OCR, PDF, DOCX, QR) | **Working**; OCR needs Tesseract on the host | `engines/forensics.py`, `routers/qr.py` |
 | Email Analyzer (headers, SPF/DKIM/DMARC, hops) | **Working** | `engines/email_forensics.py` |
 | Live threat feed + globe | **Working, real data** (OffSeq Mirage attacks on the globe, URLhaus malware links) | `engines/live_attacks.py`, `engines/threat_feed.py` |

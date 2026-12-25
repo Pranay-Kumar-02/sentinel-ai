@@ -99,7 +99,7 @@ def test_missing_sources_produce_coverage_records_not_findings(scan):
 def test_every_finding_is_complete_and_ids_are_stable(scan):
     kwargs = dict(vt={"malicious": 5, "total_engines": 90},
                   sb={"is_dangerous": True, "threats": ["MALWARE"]},
-                  geo={"country": "NL", "is_proxy": True, "is_hosting": True, "org": "Example VPN"})
+                  geo={"country": "NL", "is_tor": True, "is_proxy": True, "is_hosting": True, "org": "Example Relay"})
     first = scan("https://paypa1.com", **kwargs)["findings"]
     osint._cache.clear()
     second = scan("https://paypa1.com", **kwargs)["findings"]

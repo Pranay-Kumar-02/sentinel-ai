@@ -193,21 +193,21 @@ def build_osint_findings(*, url: str, domain: str, retrieved_at: str, vt: dict, 
         ))
 
     # ── Hosting infrastructure ────────────────────────────────────────────
-    if "error" not in geo and geo.get("is_proxy"):
+    if "error" not in geo and geo.get("is_tor"):
         out.append(Finding(
             category="infrastructure",
-            title="Server IP is a known proxy or VPN exit",
+            title="Server IP is a known Tor exit",
             entity=domain,
             severity="low",
-            confidence="medium",
-            confidence_reason="single geolocation provider's classification",
-            source="ip-api.com",
+            confidence="high",
+            confidence_reason="listed by the Tor Project itself",
+            source="Tor Project exit list",
             retrieved_at=retrieved_at,
             evidence={"ip_org": geo.get("org"), "country": geo.get("country")},
-            explanation="Hiding a site's real hosting behind a proxy is sometimes used to frustrate takedowns.",
+            explanation="The address also relays traffic of the Tor network, which hides who is behind it.",
             recommendation="Weigh together with the other findings; not a reason to block on its own.",
-            limitations="Provider classification; fetched over plain HTTP (free tier).",
-            false_positive_notes="Many legitimate services sit behind proxies and CDNs.",
+            limitations="Only Tor is recognised. Commercial VPNs and proxies are not checked.",
+            false_positive_notes="Volunteers run Tor exits on ordinary servers that can also host other sites.",
         ))
 
     return [f.to_dict() for f in out]

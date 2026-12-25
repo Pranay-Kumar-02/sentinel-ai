@@ -7,7 +7,7 @@ const OSINT_SOURCE = {
     virustotal: "VirusTotal",
     safebrowsing: "Google Safe Browsing",
     whois: "RDAP (registration)",
-    geo: "ip-api.com (hosting)",
+    geo: "IP location",
     typo: "Sentinel look-alike analysis",
 };
 

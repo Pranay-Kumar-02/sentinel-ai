@@ -51,7 +51,7 @@
 | P2 | Dependency Risk: SBOM / lockfile / scanner report ranked by exploitation (extends D3) | R14, R15 | Same CVEs as pip-audit on a test file; exploited-first plan with fix versions | **Done** (`feat/dependency-risk`) |
 | P2 | KEV + EPSS in CVE Pulse (D3) | R2, R3 | Fields shown with retrieval date; daily cache | **Done** (`feat/eval-and-cve-priority`): KEV + EPSS + SSVC tiers, dated reasons, paste-to-rank, evaluation against KEV additions |
 | P2 | Findings for email and forensics results | D1, R42–R43 | Same model across all analysers | **Done** (`feat/file-email-findings`) |
-| P2 | HTTPS geolocation (provider or local database) | Audit §3 | No plain-HTTP outbound calls | Open |
+| P2 | HTTPS geolocation (provider or local database) | Audit §3 | No plain-HTTP outbound calls | Built on `feat/https-location`: ipwho.is, then ipapi.is, and the Tor Project's exit list |
 | P2 | Extract connectors from `run_osint` (D5) | Architecture §2 | Each source testable alone | Open |
 | P3 | STIX 2.1 export (D4) | R6, R41 | Schema-valid bundle | **Done** (`feat/export-reports`): valid for the official checker and read by MISP's converter. Import into a running OpenCTI not tested |
 | P3 | India-focused scam triage (D2) | R30–R33 | Labelled-set metrics | **Done** (`feat/indian-scam-detection`): 79% of hand-checked held-out scams caught (48% before), [results](eval/scam-india-heldout.md). Phone-number reputation not built: no free source checked |

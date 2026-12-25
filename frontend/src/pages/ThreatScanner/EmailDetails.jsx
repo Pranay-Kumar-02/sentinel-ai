@@ -162,7 +162,7 @@ export function EmailProof({ email }) {
         ["First address in the route", email.originating_ip],
         ["That address is in", [geo.city, geo.country].filter((x) => x && x !== "Unknown").join(", ")],
         ["Run by", geo.isp !== "Unknown" ? geo.isp : null],
-        ["Kind of address", geo.is_proxy ? "Proxy or VPN" : geo.is_hosting ? "Hosting company" : null],
+        ["Kind of address", geo.is_tor ? "Tor exit" : geo.is_proxy ? "Proxy or VPN" : geo.is_hosting ? "Hosting company" : null],
         ["Sender check score", email.risk_score !== undefined ? `${email.risk_score} of 100 risk` : null],
     ].filter(([, v]) => v);
     return (

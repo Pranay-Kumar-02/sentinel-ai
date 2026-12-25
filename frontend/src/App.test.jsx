@@ -201,3 +201,11 @@ it("Scan History: finds, removes and deletes only after a second yes", async () 
     await click("Delete all");
     expect(JSON.parse(localStorage.getItem("sentinel_scan_history"))).toHaveLength(2);
 });
+
+it("explains the phone app for the phone in use, and switches", async () => {
+    await open("/app");
+    expect(text()).toContain("Choose Sentinel. The check starts by itself.");
+    await click("iPhone or iPad");
+    expect(text()).toMatch(/Paste/);
+    expect(text()).not.toContain("The check starts by itself.");
+});

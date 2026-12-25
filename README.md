@@ -40,6 +40,10 @@ The result is a platform that behaves less like a single AI model wearing a secu
 
 **How it's different:** Most "check if this is phishing" tools fall into one of two failure modes. Either they're simple keyword blocklists that miss any attack phrased slightly differently than what's already in the list, or they're a pure LLM wrapper with no independent verification, capable of confidently hallucinating a verdict with no real evidence behind it. Sentinel AI's Threat Scanner requires two genuinely independent evidence streams — LLM reasoning about the content itself, and OSINT verification of any URLs or domains mentioned — to agree before committing to a severity level, with the actual escalation logic visible and consistent rather than a black box.
 
+### On Your Phone
+
+The website installs as an app from the page *Phone app*, without an app store. On Android, Sentinel then appears in the share menu: share a message, link, screenshot, PDF or Word file to it and the check starts by itself. An Android app file (APK) is recognised on the phone and never opened or uploaded. On an iPhone, copy the message and tap *Paste*, because Apple does not let web apps receive shares. The app opens without a connection, but a check needs one.
+
 ### Keeping and Sharing a Result
 
 Results with a verdict or a list of addresses end with **Keep or share this report**. *Save as PDF* opens the print window with a clean report for people: verdict, findings with their confidence, what to do, and which checks did not run. *Download STIX 2.1* makes a file for tools such as MISP and OpenCTI. In that file an address is marked as harmful only when VirusTotal or Google Safe Browsing lists it; all others are marked only as seen. Both are made in the browser, and nothing is sent anywhere for them. The PDF contains the text that was checked, the STIX file does not.
@@ -227,7 +231,7 @@ python scripts/smoke_live.py
 
 ## What's Next
 
-The LLM analysis engine, OSINT recon, file forensics, email forensics, live threat feed, three-dimensional visualization, breach monitoring, and typosquatting detection are all built and functional today. Ahead: a personal security score, an attack surface monitor, a CVE explorer, a full investigation workspace for tracking ongoing analyses over time, a browser extension, a public API for other developers to build against, and eventually a community-contributed threat intelligence network, where every user's scan makes the platform smarter for everyone else's.
+Next is a server side for saved investigations: accounts, history on more than one device, and an alert when a watched domain, repository or package turns bad. Today your history and watchlist stay in your browser. The ranked plan is in the [roadmap](docs/SENTINEL_AI_INNOVATION_ROADMAP.md), and what was built and checked is in the [implementation report](docs/SENTINEL_AI_IMPLEMENTATION_REPORT.md).
 
 ## Contributing
 

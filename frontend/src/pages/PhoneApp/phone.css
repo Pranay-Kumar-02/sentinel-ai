@@ -1,0 +1,9 @@
+.phone-steps ol { margin: 14px 0 0; padding: 0; list-style: none; counter-reset: step; }
+.phone-steps li { display: grid; grid-template-columns: 44px 1fr; align-items: baseline; padding: 16px 0; border-top: 1px solid var(--border); font-size: 17px; line-height: 1.5; counter-increment: step; }
+.phone-steps li::before { content: counter(step); color: var(--accent); font: 620 22px var(--font-display); font-variant-numeric: tabular-nums; }
+.phone-pick button { min-height: 44px; padding: 0 20px; }
+.phone-code > div { display: flex; align-items: center; gap: 28px; margin-top: 18px; }
+.phone-code img { flex: none; padding: 12px; background: #fff; border-radius: var(--round); }
+.phone-code p { margin: 0; max-width: 34ch; color: var(--text-sub); }
+.phone-code b { color: var(--text); font-weight: 500; overflow-wrap: anywhere; }
+@media (max-width: 1000px) { .phone-code { display: none; } }

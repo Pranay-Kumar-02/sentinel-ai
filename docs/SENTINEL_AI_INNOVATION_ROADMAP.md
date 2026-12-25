@@ -59,7 +59,7 @@
 
 ## 3. Next upgrades, ranked (December 2026)
 
-Ranked by how much a security engineer gains, how rare it is, and whether free infrastructure can carry it. Items 1, 2, 3, 5, 6 and 7 are built. The live attack globe, asked for by the owner, came between them.
+Ranked by how much a security engineer gains, how rare it is, and whether free infrastructure can carry it. Items 1, 2, 3, 5, 6, 7 and 8 are built. The live attack globe, asked for by the owner, came between them.
 
 | # | Upgrade | Why it matters | What it needs |
 |---|---|---|---|
@@ -70,5 +70,6 @@ Ranked by how much a security engineer gains, how rare it is, and whether free i
 | 5 | **Export**: PDF for people, STIX 2.1 for tools (D4) | Results can go into a ticket, OpenCTI or MISP | Built on `feat/export-reports`, on every page that gives a verdict or a list of addresses |
 | 6 | **Incident clock**: what to report to whom and by when, filled from an investigation | The EU Cyber Resilience Act asks manufacturers for a first warning within 24 hours of learning of an exploited flaw, since 11 September 2026 ([Regulation 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj), Article 14) | Built on `feat/incident-clock`: eight rules of the EU, UK, India and US. The laws must be checked again when they change |
 | 7 | Findings with evidence for email and forensics | Same proof on every page | Built on `feat/file-email-findings`: what a PDF or Word file can do, attachments of emails, links that show another address |
+| 8 | **Phone app** with "share to Sentinel" | Scams arrive on phones. Sharing a message is easier than copying it into a website | Built on `feat/phone-app`: installs from the website, no app store. iPhones cannot share into web apps, so they paste |
 
 Not claimed: Sentinel is not ready to replace a commercial product. It runs on free servers, keeps no history, has no accounts and no outside security review.

@@ -22,7 +22,8 @@ const AICopilot = lazy(() => import("./components/AICopilot/AICopilot"));
 const CommandPalette = lazy(() => import("./components/CommandPalette/CommandPalette"));
 
 // For a while the home page was at /dashboard-2, then the whole site at /2. Those addresses still lead here.
-const readPath = () => window.location.pathname.replace(/^\/(2|dashboard-2)(?=\/|$)/, "") || "/";
+// Shares arrive at /share, where only the phone app's worker answers; anyone else is taken to the check itself.
+const readPath = () => window.location.pathname.replace(/^\/(2|dashboard-2)(?=\/|$)/, "").replace(/^\/share$/, "/easy") || "/";
 
 function NotFound({ onNavigate }) {
     return (

@@ -10,3 +10,8 @@
 .easy summary { width: fit-content; min-height: 42px; color: var(--text-sub); cursor: pointer; }
 .easy details p { margin: 8px 0 0; color: var(--text-sub); }
 @media (max-width: 1000px) { .easy-why { padding: 24px 20px 28px; } }
+.easy-note { max-width: 66ch; margin: 0 0 22px; padding-left: 16px; border-left: 3px solid var(--amber); font-size: 17px; }
+.easy-name { overflow-wrap: anywhere; font-weight: 600; }
+.easy .look-sample { min-width: 64px; text-align: left; font-size: 17px; }
+/* The button to check has to be in sight on a phone without scrolling. */
+@media (max-width: 700px) { .easy .look-source textarea { height: 132px; min-height: 0; } }

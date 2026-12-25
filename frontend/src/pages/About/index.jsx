@@ -12,7 +12,7 @@ const PRINCIPLES = [
     ["Free to use", "No account and no payment. The source code is on GitHub."],
     ["Explained", "Each verdict lists its evidence, its sources and what could not be checked."],
     ["Made for India too", "It knows UPI scams, KYC messages and calls that claim to be from TRAI."],
-    ["For everyone", "Nothing to install and no expertise needed. Plain English results."],
+    ["For everyone", "No expertise needed and nothing you must install. Plain English results."],
 ];
 const HOW = [
     "Rules look for known scam patterns and point to the exact words.",

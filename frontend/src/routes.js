@@ -38,6 +38,7 @@ const LOAD = {
     "/score": () => import("./pages/Workspace/SentinelScore"),
     "/dashboard": () => import("./pages/PersonalDashboard"),
     "/easy": () => import("./pages/EasyCheck"),
+    "/app": () => import("./pages/PhoneApp"),
     "/privacy": () => import("./pages/Privacy"),
 };
 

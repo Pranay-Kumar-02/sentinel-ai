@@ -134,6 +134,18 @@ export const OBJECTS = {
         const g = group(coin(0.9, 0.32, M.body, 0, 0, 0, 0.09), ring(0.74, 0.045, M.accent, 0, 0, 0.16), tick(1.25, M.accent, -0.01, 0, 0.2, 0.22));
         return at(g, 0, 1.0, 0);
     },
+    app: () => { // a phone that has been handed a message and has answered it
+        const bubble = (w, h, m, x, y, z, s) => { const b = rounded(w, h, 0.09); const tail = solid(poly([0, 0], [0.13 * s, -0.12], [0.2 * s, 0.04]), 0.05, m, x + s * (w / 2 - 0.3) * -1, y - h / 2 + 0.03, z, 0.012); return group(solid(b, 0.05, m, x, y, z, 0.014), tail); };
+        const frame = solid(rounded(1.02, 1.98, 0.17), 0.13, M.body, 0, 0, 0, 0.045);
+        const face = solid(rounded(0.94, 1.9, 0.13), 0.02, M.dark, 0, 0, 0.115, 0.008);
+        const words = group(bubble(0.64, 0.38, M.steel, -0.08, 0.56, 0.16, -1), line(0.44, M.dark, -0.3, 0.63, 0.215, 0.045), line(0.3, M.dark, -0.3, 0.52, 0.215, 0.045));
+        const answer = group(solid(shieldShape(0.36), 0.12, M.accent, 0, 0, 0, 0.04), tick(0.42, M.pale, 0, 0, 0.1, 0.05));
+        const keys = group(box(0.035, 0.26, 0.07, M.steel, 0.525, 0.42, 0.065, 0.012), box(0.035, 0.15, 0.07, M.steel, -0.515, 0.55, 0.065, 0.012), box(0.035, 0.15, 0.07, M.steel, -0.515, 0.34, 0.065, 0.012));
+        const top = group(box(0.2, 0.045, 0.02, M.body, 0, 0.86, 0.135, 0.02), line(0.3, M.steel, -0.15, -0.86, 0.13, 0.022));
+        const phone = group(frame, face, keys, top, words, at(answer, 0, -0.22, 0.2));
+        phone.scale.setScalar(0.84);
+        return at(phone, 0, 0.92, 0, -0.1, 0, 0.07);
+    },
     osint: () => {
         const globe = group(ball(0.74, M.body, 0, 0, 0));
         for (const a of [0, 1, 2]) { const r = ring(0.752, 0.014, M.steel, 0, 0, 0); r.rotation.y = (a * Math.PI) / 3; globe.add(r); }

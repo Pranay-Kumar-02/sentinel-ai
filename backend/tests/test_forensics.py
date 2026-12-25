@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
+from engines import forensics
 from engines.forensics import run_forensics
 from routers.qr import decode_qr
 
@@ -89,3 +90,11 @@ def test_image_ocr_extracts_text():
 def test_corrupt_image_does_not_crash():
     result = asyncio.run(run_forensics(b"\x89PNG\r\n\x1a\nbroken", "broken.png", "image/png"))
     assert isinstance(result, dict)
+
+
+def test_words_around_a_qr_code_are_read_too():
+    qr = {"qr_data": PHISH_URL, "extracted_text": PHISH_URL, "extracted_urls": [PHISH_URL]}
+    got = forensics.with_words(qr, "Your parcel is held. Scan to pay or open http://pay.example.top/x")
+    assert got["extracted_text"].startswith(PHISH_URL) and "parcel is held" in got["extracted_text"]
+    assert got["extracted_urls"][0] == PHISH_URL and any("pay.example.top" in u for u in got["extracted_urls"])
+    assert forensics.with_words(qr, "Il| .: a1 ~") is qr  # what text recognition makes of the squares

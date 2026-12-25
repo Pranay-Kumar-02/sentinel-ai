@@ -1,6 +1,7 @@
 import { nextSteps } from "./scanReport";
 import { describe, expect, it } from "vitest";
-import { allFindings, checkRows, headline, linkChecks } from "./scanReport";
+import { scanCase } from "./caseReport";
+import { allFindings, checkRows, headline, linkChecks, whatToDo } from "./scanReport";
 
 const high = { id: "F-1", severity: "high", title: "Asks you to share a secret code", recommendation: "Never share it.", entity: "share the OTP" };
 const low = { id: "F-2", severity: "low", title: "Something small", recommendation: "Look twice." };
@@ -43,6 +44,38 @@ describe("scan report", () => {
     it("keeps findings from every check, once each", () => {
         const r = { ...rulesOnly("DANGEROUS", [high]), email_forensics: { findings: [high, { id: "E-1" }] }, osint_results: [{ findings: [{ id: "O-1" }] }] };
         expect(allFindings(r).map((f) => f.id)).toEqual(["F-1", "E-1", "O-1"]);
+    });
+});
+
+describe("what a file can do", () => {
+    const macro = { id: "F-9", severity: "high", confidence: "medium", title: "The Word file contains macros", entity: "word/vbaProject.bin", recommendation: "Do not press “Enable content”.", evidence: { items: ["word/vbaProject.bin"], count: 1 } };
+    const small = { id: "F-8", severity: "low", title: "The file loads a picture from the internet", recommendation: "Read it in Protected View.", evidence: { items: ["https://a.example/x.png"], count: 1 } };
+    const ai = (findings, ran = true) => ({
+        master_verdict: "SUSPICIOUS", osint_results: [], forensics: { filename: "a.docx", findings, inspection: { ran, limits: [] } },
+        llm_analysis: { findings: [], ai_analysis: { ai_status: "ok", explanation: "An ordinary letter.", recommended_actions: "1. No action is needed." }, summary: { verdict: "SAFE", analysis_mode: "ai", confidence: 90 } },
+    });
+    const inside = (r) => checkRows(r).find((x) => x.name === "Inside of the file");
+
+    it("leads with it and puts its advice before the AI model's", () => {
+        expect(headline(ai([small, macro])).title).toBe("Suspicious. The Word file contains macros.");
+        expect(headline(ai([macro, { ...macro, id: "F-7", title: "The file loads its template from the internet", confidence: "high" }])).title).toContain("The file loads its template"); // the surer one
+        expect(whatToDo(ai([small, macro]))).toEqual(["Do not press “Enable content”.", "No action is needed."]);
+        expect(whatToDo(ai([small]))).toEqual(["No action is needed."]);
+        expect(allFindings(ai([macro]))[0].places.map((p) => p.code)).toEqual(["word/vbaProject.bin"]);
+    });
+    it("says whether the inside was looked at, and stays silent for pictures and older answers", () => {
+        expect(inside(ai([macro]))).toMatchObject({ ran: true, words: "1 finding" });
+        expect(inside(ai([]))).toMatchObject({ ran: true, words: "Nothing found" });
+        expect(inside(ai([], false))).toMatchObject({ ran: false, words: "Could not be opened" });
+        expect(inside(ai([], null))).toBeUndefined();
+        expect(inside(rulesOnly("UNKNOWN", []))).toBeUndefined();
+    });
+    it("reaches the exported report, with addresses made safe", () => {
+        const two = { ...small, evidence: { items: ["https://a.example/x.png", "https://b.example/y.png"], count: 7 } };
+        const c = scanCase(ai([two, macro]));
+        expect(c.findings[0]).toMatchObject({ places: ["hxxps://a[.]example/x.png", "hxxps://b[.]example/y.png"], more: 2 });
+        expect(c.findings[1].places).toEqual([]); // its one place is already in "Found"
+        expect(c.steps[0]).toMatch(/Enable content/);
     });
 });
 

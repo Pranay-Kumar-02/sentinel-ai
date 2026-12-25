@@ -322,7 +322,7 @@ export function fileScanType(filename = "") {
     const ext = fileExtension(filename);
     if (["png", "jpg", "jpeg", "webp", "bmp"].includes(ext)) return "screenshot";
     if (ext === "pdf") return "pdf";
-    if (ext === "docx") return "docx";
+    if (["docx", "docm", "dotx", "dotm"].includes(ext)) return "docx";
     if (["png", "jpg", "jpeg"].includes(ext)) return "qr"; // ambiguous — prefer screenshot
     return "screenshot";
 }

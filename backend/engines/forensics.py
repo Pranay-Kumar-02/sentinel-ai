@@ -1,8 +1,10 @@
 import asyncio
 import io
 import os
+from datetime import UTC, datetime
 from pathlib import Path
 
+from core import fileparts
 from core.errors import public_error
 from core.uploads import SAFE_IMAGE_FORMATS
 from core.urls import extract_urls
@@ -112,7 +114,9 @@ def _read_qr(file_bytes: bytes, filename: str) -> dict:
             decoded = qr_decode(enhanced)
 
         if decoded:
-            qr_data = decoded[0].data.decode("utf-8")
+            # A picture can hold several codes, and a code may be written in capitals.
+            values = list(dict.fromkeys(d.data.decode("utf-8", errors="replace") for d in decoded))
+            qr_data = "\n".join(values)
             qr_type = decoded[0].type
 
             return {
@@ -120,8 +124,9 @@ def _read_qr(file_bytes: bytes, filename: str) -> dict:
                 "filename":     filename,
                 "qr_data":      qr_data,
                 "qr_type":      qr_type,
-                "is_url":       qr_data.startswith("http") or qr_data.startswith("www"),
-                "extracted_urls": [qr_data] if qr_data.startswith("http") else [],
+                "qr_values":    values,
+                "is_url":       values[0].lower().startswith(("http://", "https://", "www.")),
+                "extracted_urls": [v for v in values if v.lower().startswith(("http://", "https://"))],
                 "extracted_text": qr_data,
                 "ready_for_analysis": True,
             }
@@ -155,6 +160,9 @@ def _read_pdf(file_bytes: bytes, filename: str) -> dict:
         import fitz  # PyMuPDF
 
         pdf = fitz.open(stream=file_bytes, filetype="pdf")
+        if pdf.needs_pass:  # expected, so not logged as a fault
+            return {"file_type": "pdf", "filename": filename, "extracted_text": "", "extracted_urls": [], "ready_for_analysis": False,
+                    "error": "The PDF is locked with a password, so its text could not be read"}
 
         all_text = ""
         all_urls = []
@@ -265,7 +273,8 @@ def _read_docx(file_bytes: bytes, filename: str) -> dict:
         return {
             "file_type":   "docx",
             "filename":    filename,
-            "error":       public_error(e, 'forensics'),
+            # Files with macros and templates are refused by this reader. That is expected, so it is not logged as a fault.
+            "error":       "This kind of Word file could not be read" if "is not a Word file" in str(e) else public_error(e, 'forensics'),
             "extracted_text": "",
             "extracted_urls": [],
             "ready_for_analysis": False,
@@ -291,7 +300,7 @@ async def analyze_docx(file_bytes: bytes, filename: str) -> dict:
 
 
 # ── MASTER FORENSICS FUNCTION ──────────────────────────────────────────────────
-async def run_forensics(file_bytes: bytes, filename: str, content_type: str) -> dict:
+async def run_forensics(file_bytes: bytes, filename: str, content_type: str, original_name: str | None = None) -> dict:
     """
     Main forensics function — routes to correct analyzer based on file type.
     """
@@ -320,8 +329,28 @@ async def run_forensics(file_bytes: bytes, filename: str, content_type: str) -> 
             "ready_for_analysis": False,
         }
 
+    kind = {".pdf": "pdf", ".docx": "docx", ".doc": "docx", ".jpg": "jpeg"}.get(ext, "png")
+    parts = await asyncio.to_thread(
+        fileparts.inspect, file_bytes, kind, original_name or filename, forensics_result.get("qr_values", []),
+        datetime.now(UTC).isoformat(timespec="seconds"))
+
+    # The Word reader refuses files with macros and misses links in headers,
+    # footnotes and fields. The parts give both.
+    if kind == "docx" and forensics_result.get("error") and parts["text"]:
+        text = parts["text"]
+        forensics_result = {"file_type": "docx", "filename": filename, "extracted_text": text[:5000], "char_count": len(text),
+                            "extracted_urls": extract_urls(text), "metadata": {}, "ready_for_analysis": len(text) > 10}
+    if parts["links"]:
+        links = list(dict.fromkeys([*forensics_result.get("extracted_urls", []), *parts["links"]]))
+        forensics_result |= {"extracted_urls": links, "url_count": len(links)}
+
+    if original_name and fileparts.extension(original_name) in ("docm", "dotx", "dotm"):
+        forensics_result["filename"] = f"{Path(filename).stem}.{fileparts.extension(original_name)}"
+
     return {
         **forensics_result,
+        "findings":   parts["findings"],
+        "inspection": {"ran": parts["ran"], "limits": parts["limits"]},
         "file_size_bytes": len(file_bytes),
         "file_size_kb":    round(len(file_bytes) / 1024, 2),
     }

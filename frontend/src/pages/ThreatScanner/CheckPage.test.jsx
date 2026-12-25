@@ -72,6 +72,16 @@ describe("Forensics Lab", () => {
         expect(fetch.mock.calls[0][0]).toMatch(/\/forensics\/upload$/);
         for (const words of ["letter.docx", "Word file", "Accounts", "Invoice", "2026-12-01", "Only the first 5,000 of 9,000", "http://a.example/x"]) expect(text()).toContain(words);
     });
+    it("accepts a macro file and shows what is inside it", async () => {
+        answer({ master_verdict: "DANGEROUS", llm_analysis: null, osint_results: [], error: "x", forensics: { file_type: "docx", filename: "bill.docx", extracted_text: "", ready_for_analysis: false, inspection: { ran: true, limits: ["2 parts of the file could not be read."] },
+            findings: [{ id: "F1", title: "A program is packed inside the Word file", severity: "high", confidence: "high", entity: "scan.js", explanation: "A double click starts it.", recommendation: "Do not click on anything.", source: "Sentinel file analysis", limitations: "Judged by the name.", evidence: { items: ["scan.js"], count: 1 } }] } });
+        mount(ForensicsLab);
+        expect(document.querySelector("input[type=file]").accept).toContain(".docm");
+        choose(new File(["x"], "bill.docm"));
+        await send();
+        for (const words of ["Dangerous. A program is packed inside the Word file.", "Do not click on anything.", "Judged by the name.", "Inside of the file", "1 finding", "2 parts of the file could not be read."]) expect(text()).toContain(words);
+        expect(document.querySelector(".ns-places code").textContent).toBe("scan.js");
+    });
     it("keeps the file and gives the server's reason when it is refused", async () => {
         answer({ detail: "Unsupported file type." }, 400);
         mount(ForensicsLab);

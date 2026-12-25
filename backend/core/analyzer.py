@@ -166,8 +166,10 @@ def get_verdict_color(verdict: str) -> str:
     return colors.get(verdict.upper(), "grey")
 
 
-async def full_analysis(user_input: str, urls: list[str] | None = None) -> dict:
+async def full_analysis(user_input: str, urls: list[str] | None = None, file_facts: list[str] | None = None) -> dict:
     """
+    `file_facts`: titles of what Sentinel found in the file itself. Never pass
+    words from the file here: the model is told to trust this part.
     `urls`: links already found by the caller, when `user_input` is a report that
     also names domains which are not links (sender, servers).
     Master analysis function — runs all checks and returns complete report.
@@ -200,6 +202,7 @@ AUTO-EXTRACTED INTELLIGENCE (computed by Sentinel from the content above; truste
 - Urgency score: {urgency_data['urgency_score']}/100
 - Impersonated brands detected: {impersonation['impersonated_brands']}
 - Text addressing an AI model / prompt injection: {injection['matches'] if injection['detected'] else 'None'}
+- Found in the file itself: {file_facts if file_facts else 'None'}
 
 Now perform your full threat analysis on this input.
 """

@@ -14,12 +14,16 @@ export function linkChecks(result) {
     return result?.overall_verdict ? [result] : [];
 }
 
+/** What a finding about a file or an attachment names, as the places shown under it. */
+const withItems = (f) => (f.evidence?.items?.length ? { ...f, places: f.evidence.items.map((code) => ({ key: code, at: "", code })), count: f.evidence.count } : f);
+
 /** Every finding in the answer, whichever check it came from, once each. */
 export function allFindings(result) {
     const seen = new Set();
     return [
         ...(ruleFindings(result) ?? []),
-        ...(result?.email_forensics?.findings ?? []),
+        ...(result?.forensics?.findings ?? []).map(withItems),
+        ...(result?.email_forensics?.findings ?? []).map(withItems),
         ...linkChecks(result).flatMap((c) => c.findings ?? []),
     ].filter((f) => {
         const key = f.id ?? `${f.title}|${f.entity}`;
@@ -33,18 +37,28 @@ export function nextSteps(result) {
     return [...new Set(advice.filter((r) => r && !/^(weigh together|on its own)/i.test(r)))];
 }
 
+/** What to do. The AI model reads the words only, so what the file itself can do comes before its advice. */
+export function whatToDo(result) {
+    const { recommendations } = reportView(result);
+    if (!recommendations.length) return nextSteps(result);
+    const parts = [...(result?.forensics?.findings ?? []), ...(result?.email_forensics?.findings ?? [])].filter((f) => f.evidence?.items && ["critical", "high"].includes(f.severity));
+    return [...new Set([...parts.map((f) => f.recommendation), ...recommendations])];
+}
+
 /** What was checked: the text the server read out of a file, or what was typed. */
 export function checkedText(result, input) {
     const f = result?.forensics;
     return f ? (f.extracted_text ?? f.qr_data ?? "") : input;
 }
 
+const SURE = { high: 0, medium: 1, low: 2 };
+
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** { verdict, title, why } for the head of the page. */
 export function headline(result) {
     const verdict = normalizeVerdict(reportView(result).verdict);
-    const findings = allFindings(result).sort((a, b) => (RANK[a.severity] ?? 9) - (RANK[b.severity] ?? 9));
+    const findings = allFindings(result).sort((a, b) => (RANK[a.severity] ?? 9) - (RANK[b.severity] ?? 9) || (SURE[a.confidence] ?? 9) - (SURE[b.confidence] ?? 9));
     const top = findings[0];
     const signs = plural(findings.length, "warning sign");
     const sources = linkChecks(result).flatMap((c) => c.sources ?? []);
@@ -54,10 +68,11 @@ export function headline(result) {
 
     const unread = result?.forensics?.ready_for_analysis === false;
     if (verdict === "UNKNOWN") {
+        const error = result?.forensics?.error?.replace(/\.?$/, ".");
         return {
             verdict,
-            title: result?.forensics?.error ? "The file could not be read" : unread ? "Nothing readable in this file" : "No clear answer",
-            why: [result?.forensics?.error ?? (unread ? "No text or code was found in it, so there was nothing to check. That does not show it is safe." : findings.length ? `${signs} found.` : "No known warning signs were found, but that does not show it is safe."), notice].filter(Boolean).join(" "),
+            title: error ? "The file could not be read" : unread ? "Nothing readable in this file" : "No clear answer",
+            why: [error ?? (unread ? "No text or code was found in it, so there was nothing to check. That does not show it is safe." : findings.length ? `${signs} found.` : "No known warning signs were found, but that does not show it is safe."), notice].filter(Boolean).join(" "),
         };
     }
     if (verdict === "SAFE") {
@@ -97,12 +112,14 @@ export function checkRows(result) {
     const links = linkChecks(result);
     const linkOnly = links[0] === result;
     const asked = { ...result, osint_results: links };
-    return ENGINES.filter(([id]) => !linkOnly || !TEXT_ONLY.has(id)).map(([id, name]) => {
+    const inside = result?.forensics?.inspection?.ran, parts = result?.forensics?.findings ?? [];
+    const rows = typeof inside === "boolean" ? [{ name: "Inside of the file", ran: inside, words: !inside ? "Could not be opened" : parts.length ? plural(parts.length, "finding") : "Nothing found" }] : [];
+    return rows.concat(ENGINES.filter(([id]) => !linkOnly || !TEXT_ONLY.has(id)).map(([id, name]) => {
         if (id === "findings") {
             const f = ruleFindings(result);
             return { name, ran: f !== null, words: f === null ? "Not reported" : f.length ? plural(f.length, "finding") : "Nothing found" };
         }
         const { status, value } = engineState(asked, id);
         return { name, ran: status === "complete", words: value ?? WORDS[status] };
-    });
+    }));
 }

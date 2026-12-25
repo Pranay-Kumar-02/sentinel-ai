@@ -1,9 +1,10 @@
 // The parts of the scene that must be true or whole, checked without a graphics chip.
 import { readFileSync } from "node:fs";
-import { Vector3 } from "three";
+import { PMREMGenerator, Vector3 } from "three";
 import { expect, test } from "vitest";
 import { sunAt } from "../../../utils/watch";
 import { countDays, DAYS } from "./days";
+import { studioLight } from "./load";
 import { cells, holes, HOLES, shieldShape } from "./shield";
 import { readStars } from "./sky";
 import { homeTurn, onGlobe, starTurn } from "./turn";
@@ -55,4 +56,10 @@ test("days are counted in local time, today first, and what is older or broken i
     expect(days).toHaveLength(DAYS);
     expect([days[0], days[1], days[2], days[30]]).toEqual([1, 2, 0, 1]);
     expect(days.reduce((a, b) => a + b)).toBe(4);
+});
+
+test("this three.js still has the internals that prepare the light in the background", () => {
+    // If this fails after an update of three.js, the home page freezes for seconds while it loads. See studioLight in load.js.
+    for (const name of ["_setSize", "_allocateTarget"]) expect(PMREMGenerator.prototype[name], name).toBeTypeOf("function");
+    expect(studioLight({}).early?.isPMREMTexture).toBe(true);
 });

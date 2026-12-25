@@ -43,6 +43,7 @@ PRs #1–#11 were merged into `main` in order on 2026-12-22, and CI passed on th
 | Validate ATT&CK technique IDs from the AI | Done (`feat/attack-ids`) |
 | Secret Scanner (leaked keys and passwords) | Done (`feat/secret-scanner`); Git history not scanned |
 | Export: PDF and STIX 2.1 (D4) | Done (`feat/export-reports`); import into a running OpenCTI not tested |
+| Phone app with share menu | Built (`feat/phone-app`); not tried on a real phone |
 | Licence, code of conduct, security policy, privacy page | Written (`feat/licence-and-privacy`); not reviewed by a lawyer |
 | Connector interface (D5) | Not started |
 | ip-api.com over HTTPS or a local database | Not started |

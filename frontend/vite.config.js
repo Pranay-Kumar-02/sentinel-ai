@@ -1,6 +1,7 @@
 import process from 'node:process'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { phoneApp } from './pwa/plugin.js'
 
 // Records the deployed commit in the page, so scripts/smoke_live.py can tell
 // when a deploy is live. Render and Vercel each name the commit; other builds omit it.
@@ -24,7 +25,7 @@ const preloadFonts = {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), commitTag, preloadFonts],
+  plugins: [react(), commitTag, preloadFonts, phoneApp()],
   // The licences of everything in the page, linked from Privacy and terms.
   build: { license: { fileName: 'licenses.md' } },
 })

@@ -57,7 +57,7 @@ input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1
 .ns-cap { display: flex; justify-content: space-between; gap: 12px; padding: 12px 36px; border-bottom: 1px solid var(--lit-line); color: var(--on-lit-sub); font-size: 12.5px; }
 
 @media (max-width: 1000px) {
-  :root { --pad: 18px; --bar: 54px; --strip: calc(76px + env(safe-area-inset-bottom)); }
+  :root { --pad: max(18px, env(safe-area-inset-left), env(safe-area-inset-right)); --bar: 54px; --strip: calc(76px + env(safe-area-inset-bottom)); }
   .ns-cap { padding: 10px 20px; }
 }
 

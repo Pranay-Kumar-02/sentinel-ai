@@ -70,7 +70,7 @@ export default function Settings({ onNavigate }) {
                         </section>
                     </div>
                 </div>
-                <p className="ns-quiet">Sentinel AI, built by Pranay Kumar Vonamala. <PageLink to="/privacy" onNavigate={onNavigate} className="ns-link">Privacy and terms</PageLink></p>
+                <p className="ns-quiet">Sentinel AI, built by Pranay Kumar Vonamala. <PageLink to="/app" onNavigate={onNavigate} className="ns-link">Phone app</PageLink> <PageLink to="/privacy" onNavigate={onNavigate} className="ns-link">Privacy and terms</PageLink></p>
             </div>
         </>
     );

@@ -2,6 +2,39 @@
 
 What each branch changed, how it was checked, and what was not checked. Newest first.
 
+## `feat/phone-app`
+
+Sentinel as a phone app, the legal files, encrypted location lookups, and a clean-up. Split into six branches: `feat/https-location`, `fix/breach-address-in-body`, `fix/words-around-qr`, `chore/package-cleanup`, `feat/licence-and-privacy` and `feat/phone-app`. The checks below ran on all of them together.
+
+### 1. Changes
+- **Phone app.** The website installs like an app, without an app store. On Android it appears in the share menu for text, links, pictures, PDF, Word and Android app files. On an iPhone people copy and tap *Paste*. `frontend/pwa/` holds the worker and the build step, `/app` the instructions. No new package.
+- **Safe sharing.** A share is checked by itself only in the installed app. In a browser tab it only fills the box, because any website could send that form. An Android app file is answered on the phone and never uploaded. What was shared is deleted once the page has read it.
+- **Without a connection** the app opens, says that it cannot check now, and starts the check again by itself when the server answers (three times at most).
+- **Legal.** `LICENSE` (MIT), `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CONTRIBUTING.md`, `THIRD_PARTY_NOTICES.md`, forms for issues and pull requests, the page `/privacy`, and Google's required notice beside every Safe Browsing warning. The licences of the packages in the website are served as `/licenses.md`.
+- **Location over HTTPS.** `core/geo.py` asks ipwho.is, then ipapi.is, and the Tor Project's exit list. ip-api.com (plain HTTP) is gone. Commercial VPNs are no longer recognised, only Tor.
+- **Breach check** sends the email address in the body of the request, so it no longer appears in access logs. The old address still works.
+- **Words around a QR code** in a picture are read too, not only the code.
+- **Clean-up.** Tailwind was installed but unused: removed with 58 packages under it. OpenCV 5.1. PyMuPDF 1.28.2 instead of the proposed 2.3 (R50).
+
+### 2. Verification
+
+| Check | Result |
+|---|---|
+| Backend tests with the new OpenCV and PyMuPDF | 728 passed, 1 skipped (Tesseract not installed) |
+| Frontend tests; build | 410 passed; build works; lint has the 2 known older errors |
+| Chrome, normal profile | Installable without errors, install button offered |
+| Chrome at phone size, against a local server with a local AI model | Shared text, picture and APK answered; nothing sent for the APK; opened without a connection; check started again by itself after 5.5 s |
+| Nine widths, 320 to 1920 px: `/easy`, `/app`, `/privacy`, `/settings`, `/about` | Nothing wider than the screen, no script errors |
+| Built styles with and without Tailwind | Byte for byte the same |
+| OpenCV 4.13 and 5.1 on 120 made-up QR pictures | 112 read by each; 3.8 s and 2.8 s |
+| Location of 5 public addresses, live | All right, 1.9 s together; the second source was tried too |
+
+Kept on the phone for opening without a connection: 52 files, 855 KB.
+
+### 3. Not checked
+- A real Android phone or iPhone, Safari and Firefox. The share menu itself exists only on a phone; here the same request was sent by hand.
+- The legal texts were not read by a lawyer. The name "Sentinel AI" was not checked for trademarks.
+
 ## `feat/free-ai-providers`
 
 Roadmap number 2, free only: AI answers that do not run out, come faster and are right more often.

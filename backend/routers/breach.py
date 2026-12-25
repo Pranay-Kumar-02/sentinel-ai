@@ -15,6 +15,7 @@ import httpx
 from core.netguard import path_segment
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
 from core.errors import public_error
 
 router = APIRouter(prefix="/breach", tags=["Breach Monitor"])
@@ -64,10 +65,21 @@ async def breach_details(client: httpx.AsyncClient) -> dict[str, dict]:
         return by_name or _lists["by_name"]
 
 
-@router.get("/check")
+class BreachIn(BaseModel):
+    email: str = Field(max_length=320, description="Email address to check")
+
+
+@router.post("/check")
+async def check_breach_private(body: BreachIn):
+    """The address travels in the body, so it never lands in a request log."""
+    return await check_breach(body.email)
+
+
+@router.get("/check", deprecated=True)
 async def check_breach(email: str = Query(..., description="Email address to check")):
     """
-    Check if an email appears in any known data breaches.
+    Check if an email appears in any known data breaches. For older copies of
+    the site only: here the address is part of the web address and gets logged.
     
     Step 1: XposedOrNot detects breach names (free, no key)
     Step 2: details come from the published breach lists

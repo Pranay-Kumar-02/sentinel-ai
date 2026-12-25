@@ -260,7 +260,7 @@ def test_breach_details_come_from_the_full_lists(client, monkeypatch):
             {"breachID": "OnlyXon", "breachedDate": "2020-01-02T00:00:00+00:00", "exposedRecords": 7, "verified": True}]})
     breach._lists.update(at=0.0, by_name={})
     serve(monkeypatch, breach, handler)
-    got = {b["Name"]: b for b in client.get("/breach/check?email=a@b.co").json()["breaches"]}
+    got = {b["Name"]: b for b in client.post("/breach/check", json={"email": "a@b.co"}).json()["breaches"]}
     assert got["Adobe"]["PwnCount"] == 152445165 and got["OnlyXon"]["BreachDate"] == "2020-01-02"
     assert got["Nowhere"]["IsVerified"] is False and "No details" in got["Nowhere"]["Description"]
     assert client.get("/breach/breach/adobe").json()["Name"] == "Adobe"

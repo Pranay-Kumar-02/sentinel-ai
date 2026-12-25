@@ -6,7 +6,7 @@ import VerdictHead from "../../components/Evidence/VerdictHead";
 import LookupForm from "../../components/Lookup/LookupForm";
 import Steps from "../../components/Lookup/Steps";
 import Waiting from "../../components/Lookup/Waiting";
-import { useLookup } from "../../hooks/useLookup";
+import { postJson, useLookup } from "../../hooks/useLookup";
 import { breachMarks, breachTime, breachYears, groupBreaches, hasPasswords, isSecret, leakedTypes, levelOf } from "../../utils/breaches";
 import { dayText } from "../../utils/domainReport";
 import { htmlToText } from "../../utils/text";
@@ -102,7 +102,7 @@ function Result({ breaches }) {
     );
 }
 
-const PRIVACY = "The address goes to Sentinel’s server, which asks XposedOrNot. Breach details come from Have I Been Pwned, which is not sent the address. Sentinel does not save it, but it can appear in the server’s request log.";
+const PRIVACY = "The address goes to Sentinel’s server, which asks XposedOrNot. Breach details come from Have I Been Pwned, which is not sent the address. Sentinel does not save it.";
 
 export default function BreachMonitor() {
     const { data, error, loading, startedAt, run, reset } = useLookup();
@@ -113,7 +113,7 @@ export default function BreachMonitor() {
         if (!isEmail(value)) { setBad("That is not a full email address, such as name@example.com"); return; }
         setBad(null);
         window.scrollTo({ top: 0, behavior: "instant" });
-        run(`/breach/check?email=${encodeURIComponent(value)}`);
+        run("/breach/check", postJson({ email: value }));
     }
 
     if (data) {

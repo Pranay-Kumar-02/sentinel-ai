@@ -180,6 +180,17 @@ it("Is this safe?: keeps the verdict, the reason and the advice in plain words",
     for (const words of ["It pushes you to act now.", "What to do", "Technical details"]) expect(text()).toContain(words);
 });
 
+it("sends an email address in the request, never in the web address", async () => {
+    answers = { "/breach/check": { email: "name@example.com", breaches: [] } };
+    await open("/breach");
+    await type("name@example.com", "#main input");
+    await send();
+    await until(() => text().includes("Not listed in any known breach"));
+    const [[url, options]] = calls("/breach");
+    expect(String(url)).not.toContain("example.com");
+    expect([options.method, JSON.parse(options.body)]).toEqual(["POST", { email: "name@example.com" }]);
+});
+
 it("Scan History: finds, removes and deletes only after a second yes", async () => {
     const row = (id, input) => ({ id, input, scanType: "message", verdict: "SAFE", confidence: 80, riskScore: 5, timestamp: new Date().toISOString() });
     localStorage.setItem("sentinel_scan_history", JSON.stringify([row("a", "first one"), row("b", "second one")]));

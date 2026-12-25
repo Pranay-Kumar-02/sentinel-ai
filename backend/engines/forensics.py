@@ -1,6 +1,7 @@
 import asyncio
 import io
 import os
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -283,6 +284,15 @@ def _read_docx(file_bytes: bytes, filename: str) -> dict:
 
 # Reading a file is pure computing and can take many seconds on a small server.
 # In a worker thread it no longer stops every other request meanwhile.
+def with_words(qr_result: dict, words: str) -> dict:
+    """What a QR code holds together with the text printed around it."""
+    # Text recognition reads the squares of a code as a few stray signs.
+    if len(re.findall(r"[^\W\d_]{3,}", words)) < 3:
+        return qr_result
+    links = list(dict.fromkeys([*qr_result["extracted_urls"], *extract_urls(words)]))
+    return qr_result | {"extracted_text": f"{qr_result['qr_data']}\n\n{words}", "picture_text": words, "extracted_urls": links}
+
+
 async def analyze_image(file_bytes: bytes, filename: str) -> dict:
     return await asyncio.to_thread(_read_image, file_bytes, filename)
 
@@ -318,7 +328,9 @@ async def run_forensics(file_bytes: bytes, filename: str, content_type: str, ori
         # Try QR first, then OCR
         qr_result = await analyze_qr(file_bytes, filename)
         if qr_result.get("qr_data"):
-            forensics_result = qr_result
+            # A poster or screenshot tells its story in the words around the code.
+            words = (await analyze_image(file_bytes, filename)).get("extracted_text", "")
+            forensics_result = with_words(qr_result, words)
         else:
             forensics_result = await analyze_image(file_bytes, filename)
 

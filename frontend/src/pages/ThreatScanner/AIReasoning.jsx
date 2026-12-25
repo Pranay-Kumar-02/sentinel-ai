@@ -26,6 +26,13 @@ export default function AIReasoning({ result }) {
             <blockquote>{text}</blockquote>
             {signs.length > 0 && <><h3>Signs it named</h3><ul>{signs.map((s, i) => <li key={i}>{s}</li>)}</ul></>}
             <p className="ns-quiet">{model ? `Written by ${model}.` : "Written by an AI model."} It can be wrong.{note && ` ${note}`}</p>
+            {ai.second_opinion && (
+                <p className="ns-quiet">
+                    {ai.second_opinion.second_verdict === "SAFE"
+                        ? "The rule checks found a warning sign, so a second AI model read it too. Both models saw no scam. Look at the findings yourself before you trust it."
+                        : "The first AI model saw no scam. The rule checks did, so a second model read it too, and its answer counts."}
+                </p>
+            )}
             {ai.left_out > 0 && <p className="ns-quiet">{ai.left_out === 1 ? "One sentence was" : `${ai.left_out} sentences were`} left out, claiming more than the model can check.</p>}
         </div>
     );

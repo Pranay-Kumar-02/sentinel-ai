@@ -28,7 +28,7 @@ const LIMITS = [
 const STACK = [
     ["In your browser", "React and Vite"],
     ["On the server", "Python with FastAPI"],
-    ["AI", "Free open-weight models through OpenRouter"],
+    ["AI", "Free open-weight models on Groq, Cloudflare and OpenRouter"],
     ["Public sources", "VirusTotal, Safe Browsing, URLhaus, RDAP, crt.sh, NVD, CISA KEV, EPSS, OSV.dev, Have I Been Pwned"],
 ];
 

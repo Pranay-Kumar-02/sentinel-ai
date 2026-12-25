@@ -10,7 +10,8 @@ sys.path.insert(0, str(BACKEND_DIR))
 
 # Tests must never spend real API quota: blank every third-party key before
 # the app modules read them at import time.
-for key in ("OPENROUTER_API_KEY", "VIRUSTOTAL_API_KEY", "GOOGLE_SAFE_BROWSING_KEY", "URLHAUS_AUTH_KEY"):
+for key in ("OPENROUTER_API_KEY", "GROQ_API_KEY", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN", "LLM_PROVIDERS",
+            "VIRUSTOTAL_API_KEY", "GOOGLE_SAFE_BROWSING_KEY", "URLHAUS_AUTH_KEY"):
     os.environ[key] = ""
 
 
@@ -34,6 +35,14 @@ def block_network(monkeypatch):
         raise NetworkBlocked(f"Test tried to reach the network: {request.method} {request.url}")
 
     monkeypatch.setattr(httpx.AsyncClient, "send", _blocked)
+
+
+@pytest.fixture(autouse=True)
+def forget_ai_answers():
+    """Saved answers and used-up limits of one test must not reach the next."""
+    from core import aiproviders, llm
+    aiproviders.wake_all()
+    llm._cache.clear()
 
 
 @pytest.fixture

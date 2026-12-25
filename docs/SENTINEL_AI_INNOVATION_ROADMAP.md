@@ -59,12 +59,12 @@
 
 ## 3. Next upgrades, ranked (December 2026)
 
-Ranked by how much a security engineer gains, how rare it is, and whether free infrastructure can carry it. Items 1, 3, 5, 6 and 7 are built. The live attack globe, asked for by the owner, came between them.
+Ranked by how much a security engineer gains, how rare it is, and whether free infrastructure can carry it. Items 1, 2, 3, 5, 6 and 7 are built. The live attack globe, asked for by the owner, came between them.
 
 | # | Upgrade | Why it matters | What it needs |
 |---|---|---|---|
 | 1 | **Repo Check** and malware first in Dependency Risk | Worms start when a folder is opened (R34–R35), before any scanner of the build runs | Built and live since 2026-12-25 |
-| 2 | **AI that does not run out** | The free limit is about 50 answers a day for all visitors together. After that, Copilot has no answer and verdicts come from rules only | Owner: $10 of OpenRouter credit once raises it to 1,000 a day |
+| 2 | **AI that does not run out** | The free limit is about 50 answers a day for all visitors together. After that, Copilot has no answer and verdicts come from rules only | Built on `feat/free-ai-providers`: three free providers that take over from each other. Owner: a free Cloudflare account and its key in Render (Groq as well for speed). Free only, no credit |
 | 3 | **Repo Check in the pull request**: a GitHub Action with the same rules | Stops the trap before it is merged; no one has to remember to open a page | Built on `feat/repo-check-action`: [repo-check](../repo-check/README.md). Others can use it once it is merged |
 | 4 | **Saved investigations and watches**: accounts, history on the server, an alert when a watched domain, repository or package turns bad | The largest gap to commercial products: Sentinel answers once and forgets | Owner decision: database, sign-in, privacy rules |
 | 5 | **Export**: PDF for people, STIX 2.1 for tools (D4) | Results can go into a ticket, OpenCTI or MISP | Built on `feat/export-reports`, on every page that gives a verdict or a list of addresses |

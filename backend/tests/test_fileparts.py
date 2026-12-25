@@ -225,6 +225,44 @@ def test_payment_code_is_explained_without_an_alarm():
     assert "₹250 to shop@okbank, shown as “Corner Shop”" in r["findings"][0]["explanation"]
 
 
+@pytest.mark.parametrize("code, verdict", [
+    ("upi://pay?pa=a@okbank&pn=Shop&tn=Refund%20of%20Rs%20500", "SUSPICIOUS"),
+    ("upi://pay?pa=a@okbank&tn=Receive%20Rs%202000", "SUSPICIOUS"),
+    ("UPI://PAY?pa=a@okbank&tn=Cashback", "SUSPICIOUS"),
+    ("upi://pay?pa=a@okbank&pn=Lucky%20Prize%20Store&tn=Bill%2041", "UNKNOWN"),  # a name is not a promise
+    ("upi://pay?pa=a@okbank&tn=Refundable%20deposit", "UNKNOWN"),
+    ("upi://pay?pa=a@okbank", "UNKNOWN"),
+])
+def test_payment_note_that_promises_money(code, verdict):
+    assert look(b"", "png", codes=[code])[2] == verdict
+
+
+def qr(value) -> bytes:
+    big = cv2.resize(cv2.QRCodeEncoder.create().encode(value), None, fx=8, fy=8, interpolation=cv2.INTER_NEAREST)
+    return cv2.imencode(".png", cv2.copyMakeBorder(big, 32, 32, 32, 32, cv2.BORDER_CONSTANT, value=255))[1].tobytes()
+
+
+def test_the_model_is_not_asked_about_a_payment_code(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    import main
+    from core import analyzer
+    asked = []
+
+    async def model(text):
+        asked.append(text)
+        return {"verdict": "SUSPICIOUS", "confidence": 75, "ai_status": "ok", "explanation": "x"}
+    monkeypatch.setattr(analyzer, "analyze_with_llm", model)
+
+    def send(value):
+        return TestClient(main.app).post("/forensics/upload", files={"file": ("a.png", qr(value), "image/png")}).json()
+    r = send("upi://pay?pa=shop@okbank&pn=Corner%20Shop&am=250")
+    assert (r["master_verdict"], asked) == ("UNKNOWN", [])
+    assert r["llm_analysis"]["summary"]["ai_status"] == "not_needed" and r["llm_analysis"]["ai_analysis"]["recommended_actions"] == []
+    assert send("upi://pay?pa=a@okbank&tn=Refund")["master_verdict"] == "SUSPICIOUS" and not asked
+    assert send("Meet me at noon at the station")["master_verdict"] == "SUSPICIOUS" and len(asked) == 1  # other codes still go to the model
+
+
 def test_code_in_capitals_is_a_link():
     big = cv2.resize(cv2.QRCodeEncoder.create().encode("HTTPS://EXAMPLE.ORG/A"), None, fx=8, fy=8, interpolation=cv2.INTER_NEAREST)
     big = cv2.copyMakeBorder(big, 32, 32, 32, 32, cv2.BORDER_CONSTANT, value=255)
@@ -295,7 +333,7 @@ def test_upload_raises_the_verdict_and_tells_the_model_only_titles(client, monke
     import main
     told = {}
 
-    async def calm(text, urls=None, file_facts=None):
+    async def calm(text, urls=None, file_facts=None, ask_ai=True):
         told["facts"] = file_facts
         return {"summary": {"verdict": "SAFE", "confidence": 90}}
     monkeypatch.setattr(main, "full_analysis", calm)

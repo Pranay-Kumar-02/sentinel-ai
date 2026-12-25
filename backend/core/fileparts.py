@@ -204,19 +204,37 @@ def _name_findings(name: str, kind: str) -> list[dict]:
     return out
 
 
+_PROMISED = re.compile(r"\b(?:refunds?|cash ?back|prizes?|rewards?|lottery|jackpot|winnings?|you (?:have )?won|(?:receive|claim|get) (?:your |rs\.? ?|₹ ?|inr ?)?(?:money|payment|amount|\d+))\b"
+                       r"|(?:रिफंड|कैशबैक|इनाम|लॉटरी)", re.IGNORECASE)
+
+
+def only_payments(values: list[str]) -> bool:
+    """True when a picture holds payment codes and nothing else that could be judged."""
+    return bool(values) and all(v.lower().startswith("upi://pay") for v in values)
+
+
 def code_findings(values: list[str]) -> list[dict]:
     """Findings for what a QR code does when it is scanned."""
     payments = [v for v in values if v.lower().startswith("upi://")]
     if not payments:
         return []
-    query = {k.lower(): v[0] for k, v in parse_qs(urlparse(payments[0]).query).items()}
+    queries = [{k.lower(): v[0] for k, v in parse_qs(urlparse(p).query).items()} for p in payments]
+    query = queries[0]
     amount = f" of ₹{_short(query['am'], 20)}" if query.get("am") else ""
-    return [_part([query.get("pa") or payments[0]], category="payment", title="This code makes you pay, it does not pay you",
+    # Only the note counts: a shop may well be called "Lucky Prize Store".
+    notes = [q["tn"] for q in queries if _PROMISED.search(q.get("tn", ""))]
+    out = [_part(notes, category="payment", title="The payment note promises you money, but the code takes it",
+        severity="medium", confidence="high", confidence_reason="the note speaks of a refund, prize or money to receive, and the code starts a payment",
+        explanation="Scammers send such codes and say that scanning them brings you a refund or a prize. Scanning can only send money.",
+        recommendation="Do not scan it and do not enter your PIN.",
+        limitations="Only the note stored in the code was read.",
+        false_positive_notes="Someone paying back a refund to a customer could write the same note.")] if notes else []
+    return out + [_part([query.get("pa") or payments[0]], category="payment", title="This code makes you pay, it does not pay you",
         severity="low", confidence="high", confidence_reason="the code holds a UPI payment address",
         explanation=f"Scanning it starts a payment{amount} to {_short(query.get('pa') or 'an unnamed account', 80)}"
                     + (f", shown as “{_short(query['pn'], 60)}”" if query.get("pn") else "") + ".",
         recommendation="Pay only if you want to send money to this account. You never scan a code or enter a PIN to receive money.",
-        limitations="The name in the code is chosen by whoever made it.",
+        limitations="The name in the code is chosen by whoever made it. Only the code was read, not the words around it in the picture.",
         false_positive_notes="Shops use exactly such codes at the counter.")]
 
 

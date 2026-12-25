@@ -37,8 +37,15 @@ export function nextSteps(result) {
     return [...new Set(advice.filter((r) => r && !/^(weigh together|on its own)/i.test(r)))];
 }
 
+const OPEN_FILE = "Open the file only if you expected it from this sender. Sentinel did not scan it for viruses.";
+
 /** What to do. The AI model reads the words only, so what the file itself can do comes before its advice. */
 export function whatToDo(result) {
+    const calm = ["pdf", "docx"].includes(result?.forensics?.file_type) && result.forensics.ready_for_analysis !== false && ["SAFE", "UNKNOWN"].includes(normalizeVerdict(reportView(result).verdict));
+    return [...new Set([...(calm ? [OPEN_FILE] : []), ...advice(result)])];
+}
+
+function advice(result) {
     const { recommendations } = reportView(result);
     if (!recommendations.length) return nextSteps(result);
     const parts = [...(result?.forensics?.findings ?? []), ...(result?.email_forensics?.findings ?? [])].filter((f) => f.evidence?.items && ["critical", "high"].includes(f.severity));
@@ -67,6 +74,7 @@ export function headline(result) {
     const { notice } = analysisMode(result);
 
     const unread = result?.forensics?.ready_for_analysis === false;
+    if (verdict === "UNKNOWN" && top?.category === "payment") return { verdict, title: `${top.title}.`, why: [top.recommendation, notice].filter(Boolean).join(" ") };
     if (verdict === "UNKNOWN") {
         const error = result?.forensics?.error?.replace(/\.?$/, ".");
         return {
@@ -80,7 +88,7 @@ export function headline(result) {
         return {
             verdict,
             title: "Nothing dangerous found",
-            why: [findings.length ? `${signs} worth reading.` : null, checks, c !== null ? `Confidence is ${c}%.` : null, ran < sources.length ? "The missing checks could still change this." : null].filter(Boolean).join(" "),
+            why: [findings.length ? `${signs} worth reading.` : null, checks, c !== null ? `Confidence is ${c}%.` : null, ["pdf", "docx"].includes(result?.forensics?.file_type) ? "This is not a virus scan." : null, ran < sources.length ? "The missing checks could still change this." : null].filter(Boolean).join(" "),
         };
     }
     const word = verdict[0] + verdict.slice(1).toLowerCase();

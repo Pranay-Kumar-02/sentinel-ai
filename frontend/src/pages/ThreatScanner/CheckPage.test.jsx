@@ -82,6 +82,14 @@ describe("Forensics Lab", () => {
         for (const words of ["Dangerous. A program is packed inside the Word file.", "Do not click on anything.", "Judged by the name.", "Inside of the file", "1 finding", "2 parts of the file could not be read."]) expect(text()).toContain(words);
         expect(document.querySelector(".ns-places code").textContent).toBe("scan.js");
     });
+    it("says when a promise of safety was left out of the AI's words", async () => {
+        answer({ master_verdict: "SAFE", osint_results: [], forensics: { file_type: "docx", filename: "letter.docx", extracted_text: "Hello", ready_for_analysis: true, findings: [], inspection: { ran: true, limits: [] } },
+            llm_analysis: { findings: [], ai_analysis: { ai_status: "ok", verdict: "SAFE", explanation: "An ordinary letter.", recommended_actions: "", left_out: 2 }, summary: { verdict: "SAFE", analysis_mode: "ai", ai_status: "ok", confidence: 90 } } });
+        mount(ForensicsLab);
+        choose(letter);
+        await send();
+        for (const words of ["An ordinary letter.", "2 sentences were left out", "This is not a virus scan.", "Open the file only if you expected it"]) expect(text()).toContain(words);
+    });
     it("keeps the file and gives the server's reason when it is refused", async () => {
         answer({ detail: "Unsupported file type." }, 400);
         mount(ForensicsLab);

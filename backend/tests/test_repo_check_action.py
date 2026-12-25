@@ -258,3 +258,13 @@ def test_the_workflow_in_the_instructions_passes_our_own_audit():
     assert yaml.safe_load(flow)["permissions"] == {"contents": "read"}
     res = wfaudit.report({".github/workflows/repo-check.yml": flow.replace("COMMIT", "a" * 40)})
     assert res["findings"] == [] and not res["errors"]
+
+
+def test_dependabot_updates_every_shared_package_in_both_folders():
+    config = yaml.safe_load((ROOT.parent / ".github/dependabot.yml").read_text(encoding="utf-8"))
+    [entry] = [u for u in config["updates"] if u["package-ecosystem"] == "pip"]
+    assert entry["directories"] == ["/backend", "/repo-check"]
+    name, group = next(iter(entry["groups"].items()))  # a package goes to the first group that matches
+    assert (name, group["group-by"]) == ("shared-with-repo-check", "dependency-name")
+    pinned = re.findall(r"^([\w.-]+)==", (ROOT / "requirements.txt").read_text(encoding="utf-8"), re.MULTILINE)
+    assert sorted(group["patterns"]) == sorted(p.lower().replace("_", "-") for p in pinned)

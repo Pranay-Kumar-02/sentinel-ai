@@ -6,7 +6,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![Three.js](https://img.shields.io/badge/Three.js-3D%20Engine-black?logo=three.js&logoColor=white)](https://threejs.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](#license)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 Sentinel AI fuses LLM reasoning, real-time OSINT automation, and MITRE ATT&CK intelligence into a single platform, built for the people enterprise security tools were never priced for: students, independent analysts, small teams, and anyone who wants to understand a threat instead of just trusting a black box.
 
@@ -231,11 +231,11 @@ The LLM analysis engine, OSINT recon, file forensics, email forensics, live thre
 
 ## Contributing
 
-Sentinel AI is under active, independent development, and issues, suggestions, and pull requests are genuinely welcome. The long-term intent is for this to grow into something community-maintained, not remain a single person's project indefinitely.
+Sentinel AI is under active, independent development, and issues, suggestions, and pull requests are genuinely welcome. The long-term intent is for this to grow into something community-maintained, not remain a single person's project indefinitely. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md). Report security problems as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
-MIT. Use it, modify it, build on it.
+[MIT](LICENSE). Use it, modify it, build on it. The server also uses PyMuPDF, which is under the AGPL 3.0, and some data sources allow non-commercial use only: read the [third-party notices](THIRD_PARTY_NOTICES.md) before you run your own public copy.
 
 ## Author
 

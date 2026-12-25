@@ -38,6 +38,7 @@ const LOAD = {
     "/score": () => import("./pages/Workspace/SentinelScore"),
     "/dashboard": () => import("./pages/PersonalDashboard"),
     "/easy": () => import("./pages/EasyCheck"),
+    "/privacy": () => import("./pages/Privacy"),
 };
 
 export const ROUTES = Object.fromEntries(Object.entries(LOAD).map(([path, load]) => [path, lazy(load)]));

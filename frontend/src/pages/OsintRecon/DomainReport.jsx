@@ -4,6 +4,7 @@
 import { useMemo } from "react";
 import CheckRuns from "../../components/Evidence/CheckRuns";
 import { FindingList } from "../../components/Evidence/EvidencePair";
+import GoogleAdvisory from "../../components/Evidence/GoogleAdvisory";
 import ExportPanel from "../../components/Export/ExportPanel";
 import Steps from "../../components/Lookup/Steps";
 import { domainCase } from "../../utils/caseReport";
@@ -102,6 +103,7 @@ export default function DomainReport({ result }) {
                     {findings.length > 0
                         ? <div className="dom-find"><FindingList findings={findings} /></div>
                         : <p className="ns-quiet dom-none">{result.checks_unavailable?.length ? `These could not run: ${result.checks_unavailable.join(", ")}. This is not proof that it is safe.` : "This is not proof that it is safe."}</p>}
+                    <GoogleAdvisory show={sb.is_dangerous} />
                 </section>
                 <div className="dom-side">
                     <section>

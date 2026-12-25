@@ -2,6 +2,7 @@
 // type for someone who is not technical. It can read the answer aloud.
 
 import { useEffect, useState } from "react";
+import GoogleAdvisory from "../../components/Evidence/GoogleAdvisory";
 import VerdictHead from "../../components/Evidence/VerdictHead";
 import SourceForm from "../../components/Lookup/SourceForm";
 import Steps from "../../components/Lookup/Steps";
@@ -105,6 +106,7 @@ export default function EasyCheck() {
                         </section>
                         <div className="easy-do"><Steps title="What to do" items={todo} /></div>
                     </div>
+                    <GoogleAdvisory show={(result.osint_results ?? []).some((o) => o.safe_browsing?.is_dangerous)} />
                     <Details result={result} verdict={verdict} />
                 </div>
             </div>

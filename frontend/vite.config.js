@@ -25,4 +25,6 @@ const preloadFonts = {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), commitTag, preloadFonts],
+  // The licences of everything in the page, linked from Privacy and terms.
+  build: { license: { fileName: 'licenses.md' } },
 })

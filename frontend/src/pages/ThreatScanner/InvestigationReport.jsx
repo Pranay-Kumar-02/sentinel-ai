@@ -17,6 +17,7 @@ import { sha256 } from "../../utils/stix";
 import AIReasoning from "./AIReasoning";
 import EmailDetails, { EmailProof } from "./EmailDetails";
 import FileFacts from "./FileFacts";
+import GoogleAdvisory from "../../components/Evidence/GoogleAdvisory";
 import FilePicture from "./FilePicture";
 import IOCDisplay from "./IOCDisplay";
 import MitreMatrix from "./MitreMatrix";
@@ -45,6 +46,7 @@ function LinkCheck({ check }) {
             <h3>{check.domain ?? check.url_analyzed}</h3>
             <dl>{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
             {flags.length > 0 && <p className="ns-quiet">Counted toward the risk: {flags.map(plainFlag).join("; ")}.</p>}
+            <GoogleAdvisory show={check.safe_browsing?.is_dangerous} />
         </div>
     );
 }

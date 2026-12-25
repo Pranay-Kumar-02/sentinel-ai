@@ -56,4 +56,4 @@
 
 - Certificate Transparency access (crt.sh reliability and rate limits) for subdomain and lookalike discovery.
 - IntelOwl's current status and whether Sentinel could act as an IntelOwl analyzer instead of a separate tool.
-- Terms of use for each free source when the app is public, especially ip-api.com (free tier is non-commercial, HTTP only).
+- Terms of use for each free source when the app is public: the known ones are on the page `/privacy`. The NVD terms page refuses automatic reading and was not read.

@@ -121,7 +121,7 @@ def build_osint_findings(*, url: str, domain: str, retrieved_at: str, vt: dict, 
         threats = [t for t in safe_browsing.get("threats", []) if t]
         out.append(Finding(
             category="reputation",
-            title="Listed by Google Safe Browsing: " + (", ".join(sorted(set(threats))) or "unsafe"),
+            title="Suspected unsafe by Google Safe Browsing: " + (", ".join(sorted(set(threats))) or "unsafe"),
             entity=url,
             severity="high",
             confidence="high",
@@ -132,7 +132,7 @@ def build_osint_findings(*, url: str, domain: str, retrieved_at: str, vt: dict, 
             evidence={"threat_types": threats},
             explanation="Google lists this URL as unsafe; Chrome, Firefox and Safari warn users who open it.",
             recommendation="Do not open the link. If you already entered credentials, change them and enable 2FA.",
-            limitations="Lists lag new campaigns by hours to days; absence from the list is not proof of safety.",
+            limitations="Advisory provided by Google. Lists lag new campaigns by hours to days, and safe sites can be listed by mistake.",
         ))
 
     # ── Look-alike domain ──────────────────────────────────────────────────

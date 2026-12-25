@@ -36,6 +36,7 @@ export const NAV_GROUPS = [
     },
     {
         id: "records", label: "Records", icon: "M5 4h14v16H5zM8 9h8M8 13h8M8 17h5", pages: [
+            { path: "/incident", label: "Incident Clock", tab: "Incident clock", desc: "Who to tell after a break-in, and by when" },
             { path: "/history", label: "Scan History", tab: "History", desc: "Everything checked in this browser" },
             { path: "/dashboard", label: "Personal Dashboard", tab: "Dashboard", desc: "Scans, passwords and browser safety" },
             { path: "/score", label: "Sentinel Score", tab: "Score", desc: "Your habits, with every point explained" },

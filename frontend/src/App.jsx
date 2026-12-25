@@ -16,6 +16,7 @@ import { useSentinelShortcuts } from "./hooks/useKeyboard";
 import { applyReducedMotion, useMotionReduced } from "./hooks/useMotionReduced";
 import { motion, scrollPage } from "./motion/scroll";
 import { ROUTES, titleOf } from "./routes";
+import { GO } from "./utils/handoff";
 
 const AICopilot = lazy(() => import("./components/AICopilot/AICopilot"));
 const CommandPalette = lazy(() => import("./components/CommandPalette/CommandPalette"));
@@ -75,6 +76,11 @@ export default function App() {
         window.dispatchEvent(new PopStateEvent("popstate")); // an open page with its own addresses reads the new one
         scrollPage(0, { instant: true });
     }, []);
+    useEffect(() => {
+        const go = (e) => navigate(e.detail);
+        window.addEventListener(GO, go);
+        return () => window.removeEventListener(GO, go);
+    }, [navigate]);
     const shown = useRef(path);
     const seam = useRef(null);
     useLayoutEffect(() => { if (shown.current !== path) motion.moves?.openSeam(seam.current); }, [path]);

@@ -242,6 +242,7 @@ export const STORAGE_KEYS = {
     SOUND: "sentinel_sound_enabled",
     ONBOARDED: "sentinel_onboarded",
     SAVED_CASES: "sentinel_saved_cases",
+    INCIDENT: "sentinel_incident",
     FEED_PAUSED: "sentinel_feed_paused",
     GRID_VISIBLE: "sentinel_background_grid",
     PARTICLES_ON: "sentinel_background_effects",

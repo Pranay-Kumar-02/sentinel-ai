@@ -13,6 +13,13 @@ export function handOff(path, value, type) {
     window.dispatchEvent(new Event(ARRIVED)); // for a tool that is already open
 }
 
+/** The same from a place that cannot change the page itself, such as the end of a report. */
+export const GO = "sentinel:go";
+export function openWith(path, value, type) {
+    handOff(path, value, type);
+    window.dispatchEvent(new CustomEvent(GO, { detail: path }));
+}
+
 /** Runs `onReceive(value, type)` once when something is sent to this tool. */
 export function useHandoff(path, onReceive) {
     const receive = useRef(onReceive);

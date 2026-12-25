@@ -59,7 +59,7 @@
 
 ## 3. Next upgrades, ranked (December 2026)
 
-Ranked by how much a security engineer gains, how rare it is, and whether free infrastructure can carry it. Items 1, 3, 5 and 7 are built. The live attack globe, asked for by the owner, came between them.
+Ranked by how much a security engineer gains, how rare it is, and whether free infrastructure can carry it. Items 1, 3, 5, 6 and 7 are built. The live attack globe, asked for by the owner, came between them.
 
 | # | Upgrade | Why it matters | What it needs |
 |---|---|---|---|
@@ -68,7 +68,7 @@ Ranked by how much a security engineer gains, how rare it is, and whether free i
 | 3 | **Repo Check in the pull request**: a GitHub Action with the same rules | Stops the trap before it is merged; no one has to remember to open a page | Built on `feat/repo-check-action`: [repo-check](../repo-check/README.md). Others can use it once it is merged |
 | 4 | **Saved investigations and watches**: accounts, history on the server, an alert when a watched domain, repository or package turns bad | The largest gap to commercial products: Sentinel answers once and forgets | Owner decision: database, sign-in, privacy rules |
 | 5 | **Export**: PDF for people, STIX 2.1 for tools (D4) | Results can go into a ticket, OpenCTI or MISP | Built on `feat/export-reports`, on every page that gives a verdict or a list of addresses |
-| 6 | **Incident clock**: what to report to whom and by when, filled from an investigation | The EU Cyber Resilience Act asks manufacturers for a first warning within 24 hours of learning of an exploited flaw, since 11 September 2026 ([Regulation 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj), Article 14) | Legal texts checked per country; not legal advice |
+| 6 | **Incident clock**: what to report to whom and by when, filled from an investigation | The EU Cyber Resilience Act asks manufacturers for a first warning within 24 hours of learning of an exploited flaw, since 11 September 2026 ([Regulation 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj), Article 14) | Built on `feat/incident-clock`: eight rules of the EU, UK, India and US. The laws must be checked again when they change |
 | 7 | Findings with evidence for email and forensics | Same proof on every page | Built on `feat/file-email-findings`: what a PDF or Word file can do, attachments of emails, links that show another address |
 
 Not claimed: Sentinel is not ready to replace a commercial product. It runs on free servers, keeps no history, has no accounts and no outside security review.

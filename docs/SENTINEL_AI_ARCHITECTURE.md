@@ -89,7 +89,7 @@ Sources (connectors)  →  Evidence (findings)  →  Presentation (verdict, UI, 
 
 1. **Connectors** — one module per external source with a common contract: `async fetch(entity) -> SourceResult` carrying the raw data, `retrieved_at`, the source name/URL, and an `available` flag. Today this logic is inline in `run_osint`; extracting it makes sources testable in isolation and lets contributors add one without touching the core.
 2. **Evidence model** (`core/findings.py`, **implemented on this branch**) — every conclusion is a `Finding` with category, entity, evidence, source, timestamps, **confidence and severity as separate fields**, explanation, recommendation, limitations and false-positive notes. Deterministic rules create findings; the LLM may explain them but never creates evidence.
-3. **Presentation** — verdict escalation, risk score (kept for backwards compatibility), UI, and later STIX 2.1 export, all derived from findings.
+3. **Presentation** — verdict escalation, risk score (kept for backwards compatibility), UI, and the PDF and STIX 2.1 exports, all derived from findings. The exports are made in the browser: `utils/caseReport.js` brings every page's result into one form, `utils/stix.js` and `components/Export/ReportSheet.jsx` write it out.
 
 ### Why findings first
 

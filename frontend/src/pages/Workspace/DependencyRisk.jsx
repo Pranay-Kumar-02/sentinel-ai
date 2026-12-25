@@ -5,10 +5,12 @@ import { useMemo, useState } from "react";
 import FlawList from "../../components/CVE/FlawList";
 import PriorityBlock from "../../components/CVE/PriorityBlock";
 import UrgencyPlot from "../../components/CVE/UrgencyPlot";
+import ExportPanel from "../../components/Export/ExportPanel";
 import VerdictHead from "../../components/Evidence/VerdictHead";
 import SourceForm from "../../components/Lookup/SourceForm";
 import Waiting from "../../components/Lookup/Waiting";
 import { ask, postJson, useTask } from "../../hooks/useLookup";
+import { dependencyCase } from "../../utils/caseReport";
 import { copyText } from "../../utils/clipboard";
 import { TIER_ORDER, feedsLine, tierStyle } from "../../utils/cvePriority";
 import { MAX_FILE_BYTES, asFlaw, planText, safeHttpsUrl, upgradePlan } from "../../utils/depsReport";
@@ -72,7 +74,10 @@ function Plan({ plan }) {
     );
 }
 
-function Result({ data }) {
+const headTitle = (data) => (data.malware ? `${data.malware} ${data.malware === 1 ? "package is" : "packages are"} known malware` : data.vulnerabilities === 0 ? "No known flaws in these versions" : data.tiers.act ? `${data.tiers.act} ${data.tiers.act === 1 ? "flaw needs" : "flaws need"} a fix now` : `${flaws(data.vulnerabilities)}, none seen in attacks`);
+
+function Result({ data, filename }) {
+    const report = useMemo(() => dependencyCase(data, headTitle(data), filename), [data, filename]);
     const plan = useMemo(() => upgradePlan(data), [data]);
     const list = useMemo(() => data.items.map(asFlaw), [data]);
     return (
@@ -94,6 +99,7 @@ function Result({ data }) {
                     <li>{data.limitations}</li>
                 </ul>
             </section>
+            <ExportPanel report={report} raw={data} kind="dependencies" />
         </div>
     );
 }
@@ -119,13 +125,13 @@ export default function DependencyRisk() {
         const n = data.vulnerabilities;
         return (
             <>
-                <VerdictHead scale={false} title={data.malware ? `${data.malware} ${data.malware === 1 ? "package is" : "packages are"} known malware` : n === 0 ? "No known flaws in these versions" : act ? `${act} ${act === 1 ? "flaw needs" : "flaws need"} a fix now` : `${flaws(n)}, none seen in attacks`}>
+                <VerdictHead scale={false} title={headTitle(data)}>
                     <p>{n === 0
                         ? `${data.packages_checked} ${data.packages_checked === 1 ? "package" : "packages"} checked. That covers published advisories only. It is not proof that the code is secure.`
                         : `${flaws(n)} in ${data.vulnerable_packages} of ${data.packages_checked} ${data.packages_checked === 1 ? "package" : "packages"}.${data.malware ? " Remove the malware first. It is at the top of the list." : act ? " Attackers are using the ones marked “Act now”." : ""}`}</p>
                     <div className="look-again"><button type="button" className="ns-btn" data-quiet="" onClick={() => { reset(); setContent(""); setFilename(""); }}>Check another list</button></div>
                 </VerdictHead>
-                <Result data={data} />
+                <Result data={data} filename={filename} />
             </>
         );
     }

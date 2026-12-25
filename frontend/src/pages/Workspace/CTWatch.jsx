@@ -1,12 +1,14 @@
 // Certificate Watch: certificates issued for names that contain your brand,
 // and which of those sites show no sign of being yours.
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import VerdictHead from "../../components/Evidence/VerdictHead";
+import ExportPanel from "../../components/Export/ExportPanel";
 import LookupForm from "../../components/Lookup/LookupForm";
 import Waiting from "../../components/Lookup/Waiting";
 import PageLink from "../../components/Shell/PageLink";
 import { useLookup } from "../../hooks/useLookup";
+import { certificateCase } from "../../utils/caseReport";
 import { STATUS_META, certificateSpans, defang, loadWatchlist, newSites, recordCheck, saveWatchlist } from "../../utils/ctWatch";
 import { dayText } from "../../utils/domainReport";
 import { handOff } from "../../utils/handoff";
@@ -49,12 +51,16 @@ function Site({ item, span, fresh, onOpen }) {
     );
 }
 
+const stoppedEmpty = (data) => data.counts.investigate === 0 && data.completeness === "incomplete";
+const headTitle = (data) => (stoppedEmpty(data) ? "The search did not finish" : data.counts.investigate ? `${count(data.counts.investigate, "site")} using “${data.brand}” may not be yours` : data.completeness === "unknown" ? `Nothing came back for “${data.brand}”` : `No unexplained sites using “${data.brand}”`);
+
 function Result({ data, fresh, previous, onOpen }) {
     const [all, setAll] = useState(false);
     const review = data.items.filter((i) => i.status === "investigate" || i.status === "inactive");
     const owned = data.items.filter((i) => i.status === "owned" || i.status === "official");
     const { spans, from, to } = certificateSpans(review);
     const shown = all ? review : review.slice(0, FIRST);
+    const report = useMemo(() => certificateCase(data, headTitle(data)), [data]);
     return (
         <div className="ns-work">
             {data.completeness !== "complete" && (
@@ -89,6 +95,7 @@ function Result({ data, fresh, previous, onOpen }) {
                 </dl>
                 <ul className="look-notes">{data.completeness === "complete" && data.completeness_note && <li>{data.completeness_note}</li>}{data.limitations.map((l) => <li key={l}>{l}</li>)}</ul>
             </section>
+            {review.length > 0 && <ExportPanel report={report} raw={data} kind="certificates" />}
         </div>
     );
 }
@@ -123,11 +130,10 @@ export default function CTWatch({ onNavigate }) {
     const open = (site) => { handOff("/osint", site); onNavigate?.("/osint"); };
 
     if (data) {
-        const n = data.counts.investigate;
-        const empty = n === 0 && data.completeness === "incomplete";
+        const empty = stoppedEmpty(data);
         return (
             <>
-                <VerdictHead scale={false} title={empty ? "The search did not finish" : n ? `${count(n, "site")} using “${data.brand}” may not be yours` : data.completeness === "unknown" ? `Nothing came back for “${data.brand}”` : `No unexplained sites using “${data.brand}”`}>
+                <VerdictHead scale={false} title={headTitle(data)}>
                     <p>{empty ? "This is not an all-clear. Try again later." : `${data.completeness === "names_only" ? `Found by looking up ${data.names_tried} likely names.` : `Found in ${count(data.certificates_found, "valid certificate")}.`} No sign of ownership is a reason to look, not proof of harm.`}</p>
                     <div className="look-again">
                         <button type="button" className="ns-btn" data-quiet="" onClick={() => { reset(); setTarget(""); }}>Check another name</button>

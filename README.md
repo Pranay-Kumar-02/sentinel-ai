@@ -40,6 +40,10 @@ The result is a platform that behaves less like a single AI model wearing a secu
 
 **How it's different:** Most "check if this is phishing" tools fall into one of two failure modes. Either they're simple keyword blocklists that miss any attack phrased slightly differently than what's already in the list, or they're a pure LLM wrapper with no independent verification, capable of confidently hallucinating a verdict with no real evidence behind it. Sentinel AI's Threat Scanner requires two genuinely independent evidence streams — LLM reasoning about the content itself, and OSINT verification of any URLs or domains mentioned — to agree before committing to a severity level, with the actual escalation logic visible and consistent rather than a black box.
 
+### Keeping and Sharing a Result
+
+Results with a verdict or a list of addresses end with **Keep or share this report**. *Save as PDF* opens the print window with a clean report for people: verdict, findings with their confidence, what to do, and which checks did not run. *Download STIX 2.1* makes a file for tools such as MISP and OpenCTI. In that file an address is marked as harmful only when VirusTotal or Google Safe Browsing lists it; all others are marked only as seen. Both are made in the browser, and nothing is sent anywhere for them. The PDF contains the text that was checked, the STIX file does not.
+
 ---
 
 ## OSINT Recon

@@ -4,11 +4,13 @@
 
 import { useMemo, useState } from "react";
 import EvidencePair from "../../components/Evidence/EvidencePair";
+import ExportPanel from "../../components/Export/ExportPanel";
 import VerdictHead from "../../components/Evidence/VerdictHead";
 import SourceForm from "../../components/Lookup/SourceForm";
 import Waiting from "../../components/Lookup/Waiting";
 import { ask, postJson, useTask } from "../../hooks/useLookup";
 import { EXAMPLE_WORKFLOW, MAX_FILES, MAX_FILE_BYTES, MAX_TOTAL_BYTES, VERDICT_META, isWorkflowFile, loadRepoWorkflows, locationLabel, parseRepo } from "../../utils/workflowAudit";
+import { workflowCase } from "../../utils/caseReport";
 import CodeSheet from "./CodeSheet";
 import "./tools.css";
 
@@ -26,6 +28,7 @@ function Result({ data }) {
         ...f, count: f.evidence.count,
         places: f.evidence.locations.map((l, i) => ({ key: `${l.file}${l.line}${i}`, at: locationLabel(l), code: l.code })),
     })), [data]);
+    const report = useMemo(() => workflowCase(data, VERDICT_META[data.verdict]?.label ?? "No result"), [data]);
     const notes = [
         ...(data.skipped > 0 ? [`${data.skipped} ${data.skipped === 1 ? "file was" : "files were"} skipped because of the size and count limits.`] : []),
         ...data.errors.map((e) => `${e.file} was not checked: ${e.error}`),
@@ -39,6 +42,7 @@ function Result({ data }) {
                 <h2>How this was checked</h2>
                 <ul className="tool-notes">{notes.map((n) => <li key={n}>{n}</li>)}<li>{data.limitations}</li></ul>
             </section>
+            <ExportPanel report={report} raw={data} kind="workflows" />
         </div>
     );
 }

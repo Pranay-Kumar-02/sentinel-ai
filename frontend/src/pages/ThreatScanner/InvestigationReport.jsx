@@ -1,18 +1,21 @@
 // The result: the checked text beside its findings, then what to do, what ran,
 // and everything else the server returned.
 
+import { useEffect, useMemo, useState } from "react";
 import CheckRuns from "../../components/Evidence/CheckRuns";
 import EvidencePair from "../../components/Evidence/EvidencePair";
+import ExportPanel from "../../components/Export/ExportPanel";
 import Steps from "../../components/Lookup/Steps";
 import { analysisMode } from "../../utils/analysisMode";
+import { scanCase } from "../../utils/caseReport";
 import { plainFlag } from "../../utils/domainReport";
 import { formatDomainAge, formatSafeBrowsing, formatVirusTotalResult } from "../../utils/formatters";
 import { reportView } from "../../utils/reportView";
 import { calculateRiskScore, normalizeVerdict } from "../../utils/riskCalculator";
 import { allFindings, checkRows, checkedText, linkChecks, nextSteps } from "../../utils/scanReport";
+import { sha256 } from "../../utils/stix";
 import AIReasoning from "./AIReasoning";
 import EmailDetails, { EmailProof } from "./EmailDetails";
-import ExportPanel from "./ExportPanel";
 import FileFacts from "./FileFacts";
 import FilePicture from "./FilePicture";
 import IOCDisplay from "./IOCDisplay";
@@ -67,6 +70,17 @@ function Risk({ result }) {
     );
 }
 
+/** The file's fingerprint, so that others can look the same file up. The file stays on this computer. */
+function useFingerprint(file) {
+    const [mark, setMark] = useState({});
+    useEffect(() => {
+        let on = true;
+        if (file instanceof File) sha256(file).then((value) => on && setMark({ file, value }), () => {});
+        return () => { on = false; };
+    }, [file]);
+    return mark.file === file ? mark.value : null;
+}
+
 export default function InvestigationReport({ result, input, label, file: original = null }) {
     const view = reportView(result);
     const findings = allFindings(result);
@@ -76,6 +90,8 @@ export default function InvestigationReport({ result, input, label, file: origin
     const file = result.forensics;
     const linkOnly = links[0] === result;
     const email = result.email_forensics;
+    const hash = useFingerprint(original);
+    const report = useMemo(() => scanCase(result, { input, label, sha256: hash }), [result, input, label, hash]);
     const steps = view.recommendations.length ? view.recommendations : nextSteps(result);
 
     return (
@@ -148,7 +164,7 @@ export default function InvestigationReport({ result, input, label, file: origin
                 </section>
             )}
 
-            <ExportPanel result={result} />
+            <ExportPanel report={report} raw={result} kind="scan" />
         </div>
     );
 }

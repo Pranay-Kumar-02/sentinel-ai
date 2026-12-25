@@ -42,7 +42,7 @@ PRs #1–#11 were merged into `main` in order on 2026-12-22, and CI passed on th
 | Workflow Audit (GitHub Actions) | Done (`feat/workflow-audit`) |
 | Validate ATT&CK technique IDs from the AI | Done (`feat/attack-ids`) |
 | Secret Scanner (leaked keys and passwords) | Done (`feat/secret-scanner`); Git history not scanned |
-| STIX 2.1 export (D4) | Not started |
+| Export: PDF and STIX 2.1 (D4) | Done (`feat/export-reports`); import into a running OpenCTI not tested |
 | Connector interface (D5) | Not started |
 | ip-api.com over HTTPS or a local database | Not started |
 | Persistence and auth for saved investigations | Not started; needs a decision (see Architecture) |

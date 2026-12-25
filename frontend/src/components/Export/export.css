@@ -1,0 +1,11 @@
+/* The ways to take a result away. */
+.export-ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 92px; max-width: 980px; margin: 18px 0 20px; }
+.export-ways p { margin: 10px 0 0; max-width: 46ch; color: var(--text-sub); }
+.export-more { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 26px; margin: 0 0 12px; }
+.export-more [role="status"] { color: var(--text-sub); }
+@media (max-width: 1000px) {
+  .export-ways { grid-template-columns: minmax(0, 1fr); }
+  .export-ways .ns-btn { width: 100%; }
+  .export-more .ns-link { min-height: 44px; }
+}
+@media print { .export { display: none; } }

@@ -25,7 +25,7 @@
 
 ### D4. Interoperable by default (STIX 2.1 export)
 - **Problem:** small tools are dead ends; analysts re-enter data elsewhere.
-- **Approach:** export a scan's findings as a STIX 2.1 bundle (indicators, observed-data, notes with confidence), importable into OpenCTI/MISP.
+- **Approach:** export a scan's findings as a STIX 2.1 bundle, importable into OpenCTI/MISP. As built: an address becomes an indicator only when VirusTotal (strong result) or Safe Browsing lists it; every other address is only "seen".
 - **Evidence:** R6. **Complexity:** medium. **Success:** bundle validates against the STIX 2.1 schema and imports into OpenCTI.
 
 ### D5. Maintained, small connector SDK
@@ -53,7 +53,7 @@
 | P2 | Findings for email and forensics results | D1 | Same model across all analysers | Open |
 | P2 | HTTPS geolocation (provider or local database) | Audit §3 | No plain-HTTP outbound calls | Open |
 | P2 | Extract connectors from `run_osint` (D5) | Architecture §2 | Each source testable alone | Open |
-| P3 | STIX 2.1 export (D4) | R6 | Schema-valid bundle | Open |
+| P3 | STIX 2.1 export (D4) | R6, R41 | Schema-valid bundle | **Done** (`feat/export-reports`): valid for the official checker and read by MISP's converter. Import into a running OpenCTI not tested |
 | P3 | India-focused scam triage (D2) | R30–R33 | Labelled-set metrics | **Done** (`feat/indian-scam-detection`): 79% of hand-checked held-out scams caught (48% before), [results](eval/scam-india-heldout.md). Phone-number reputation not built: no free source checked |
 | P3 | Persistence + auth → investigation workspace | Architecture §3 | Decision needed (hosting cost) | Needs owner decision |
 
@@ -67,7 +67,7 @@ Ranked by how much a security engineer gains, how rare it is, and whether free i
 | 2 | **AI that does not run out** | The free limit is about 50 answers a day for all visitors together. After that, Copilot has no answer and verdicts come from rules only | Owner: $10 of OpenRouter credit once raises it to 1,000 a day |
 | 3 | **Repo Check in the pull request**: a GitHub Action with the same rules | Stops the trap before it is merged; no one has to remember to open a page | Built on `feat/repo-check-action`: [repo-check](../repo-check/README.md). Others can use it once it is merged |
 | 4 | **Saved investigations and watches**: accounts, history on the server, an alert when a watched domain, repository or package turns bad | The largest gap to commercial products: Sentinel answers once and forgets | Owner decision: database, sign-in, privacy rules |
-| 5 | **Export**: PDF for people, STIX 2.1 for tools (D4) | Results can go into a ticket, OpenCTI or MISP | Nothing paid |
+| 5 | **Export**: PDF for people, STIX 2.1 for tools (D4) | Results can go into a ticket, OpenCTI or MISP | Built on `feat/export-reports`, on every page that gives a verdict or a list of addresses |
 | 6 | **Incident clock**: what to report to whom and by when, filled from an investigation | The EU Cyber Resilience Act asks manufacturers for a first warning within 24 hours of learning of an exploited flaw, since 11 September 2026 ([Regulation 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj), Article 14) | Legal texts checked per country; not legal advice |
 | 7 | Findings with evidence for email and forensics | Same proof on every page | Nothing paid |
 

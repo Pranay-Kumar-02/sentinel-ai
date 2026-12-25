@@ -4,6 +4,7 @@
 
 import { useMemo, useState } from "react";
 import EvidencePair from "../../components/Evidence/EvidencePair";
+import ExportPanel from "../../components/Export/ExportPanel";
 import VerdictHead from "../../components/Evidence/VerdictHead";
 import SourceForm from "../../components/Lookup/SourceForm";
 import Steps from "../../components/Lookup/Steps";
@@ -12,6 +13,7 @@ import { ask, postJson, useTask } from "../../hooks/useLookup";
 import { useHandoff } from "../../utils/handoff";
 import { copyText } from "../../utils/clipboard";
 import { VERDICT_META, byMoment, exampleProject, loadFolder, loadRepo, newestCommit, parseTarget, workflowFile } from "../../utils/repoCheck";
+import { repoCase } from "../../utils/caseReport";
 import { locationLabel } from "../../utils/workflowAudit";
 import CodeSheet from "./CodeSheet";
 import "./tools.css";
@@ -117,6 +119,7 @@ function Result({ data }) {
         ...f, count: f.evidence.count,
         places: f.evidence.locations.map((l, i) => ({ key: `${l.file}${l.line}${i}`, at: locationLabel(l), code: l.code })),
     })), [data]);
+    const report = useMemo(() => repoCase(data, VERDICT_META[data.verdict] ?? { title: "No result", verdict: null }), [data]);
     const texts = useMemo(() => source.files.map((f) => ({ name: f.path, content: f.content })), [source]);
     const notes = [
         ...(source.commit ? [`Checked at commit ${source.commit}. A later commit can be different.`] : []),
@@ -136,6 +139,7 @@ function Result({ data }) {
                 <h2>How this was checked</h2>
                 <ul className="tool-notes">{notes.map((n) => <li key={n}>{n}</li>)}</ul>
             </section>
+            {data.files_read > 0 && <ExportPanel report={report} raw={data} kind="repository" />}
         </div>
     );
 }

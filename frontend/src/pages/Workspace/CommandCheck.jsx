@@ -1,14 +1,16 @@
 // Command Check: what a command would do, before anyone runs it. The command is
 // read as text only: it is never run and nothing it names is fetched.
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import EvidencePair from "../../components/Evidence/EvidencePair";
+import ExportPanel from "../../components/Export/ExportPanel";
 import VerdictHead from "../../components/Evidence/VerdictHead";
 import SourceForm from "../../components/Lookup/SourceForm";
 import Steps from "../../components/Lookup/Steps";
 import Waiting from "../../components/Lookup/Waiting";
 import { postJson, useLookup } from "../../hooks/useLookup";
 import { CONTEXT_OPTIONS, EXAMPLE_COMMAND, MAX_COMMAND_CHARS, VERDICT_META, defangText, describeSteps } from "../../utils/cmdCheck";
+import { commandCase } from "../../utils/caseReport";
 import { useHandoff } from "../../utils/handoff";
 import "./tools.css";
 
@@ -25,6 +27,7 @@ function Result({ data, command }) {
     const { urls = [], hosts = [], ips = [] } = data.indicators ?? {};
     const contacts = [...urls, ...hosts.filter((h) => !urls.some((u) => u.includes(h))), ...ips];
     const known = data.verdict !== "UNKNOWN";
+    const report = useMemo(() => commandCase(data, command, VERDICT_META[data.verdict]?.label ?? "No verdict", known ? RAN_IT : []), [data, command]);
     return (
         <div className="ns-work">
             <EvidencePair
@@ -52,6 +55,7 @@ function Result({ data, command }) {
                 </section>
             )}
             <p className="ns-faint tool-limits">{data.limitations}</p>
+            <ExportPanel report={report} raw={data} kind="command" />
         </div>
     );
 }

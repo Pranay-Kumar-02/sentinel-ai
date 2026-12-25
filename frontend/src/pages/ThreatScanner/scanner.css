@@ -55,7 +55,6 @@
   .mitre { display: none; }
   .mitre-found > div { grid-template-columns: minmax(0, 1fr); }
 }
-.scan-buttons { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0 12px; }
 
 @media (max-width: 1000px) {
   .scan-kinds { padding: 8px 10px; }
@@ -65,7 +64,7 @@
   .scan-go { padding: 0 20px 20px; }
   .scan-bars div { grid-template-columns: 130px minmax(0, 1fr); }
 }
-@media print { .scan-again, .scan-export { display: none; } }
+@media print { .scan-again { display: none; } }
 
 .scan-form textarea[data-long="true"] { font-size: 15px; line-height: 1.65; overflow-wrap: anywhere; }
 .scan-picture { display: block; max-width: calc(100% - 72px); max-height: 380px; margin: 26px 36px 0; border: 1px solid var(--lit-line); }

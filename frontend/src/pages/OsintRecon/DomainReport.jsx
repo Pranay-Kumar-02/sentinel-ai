@@ -1,15 +1,17 @@
 // The answer for one domain or address: how old it is, what it runs on, what
 // was checked, and every finding.
 
+import { useMemo } from "react";
 import CheckRuns from "../../components/Evidence/CheckRuns";
 import { FindingList } from "../../components/Evidence/EvidencePair";
+import ExportPanel from "../../components/Export/ExportPanel";
 import Steps from "../../components/Lookup/Steps";
+import { domainCase } from "../../utils/caseReport";
 import { plainFlag, registrationLife, runsOn, sourceChecks } from "../../utils/domainReport";
 import { formatRegistrar, formatSafeBrowsing } from "../../utils/formatters";
 import { isIpAddress } from "../../utils/helpers";
 import { nextSteps } from "../../utils/scanReport";
 import { formatRetrieved } from "../../utils/time";
-import ExportPanel from "../ThreatScanner/ExportPanel";
 import RegistrationLife from "./RegistrationLife";
 
 const sentence = (s) => s[0].toUpperCase() + s.slice(1);
@@ -55,6 +57,7 @@ export default function DomainReport({ result }) {
     const life = registrationLife(result);
     const on = runsOn(result);
     const whois = result.whois ?? {};
+    const report = useMemo(() => domainCase(result), [result]);
     const findings = result.findings ?? [];
     const steps = nextSteps(result);
     const typo = result.typosquatting ?? {};
@@ -119,7 +122,7 @@ export default function DomainReport({ result }) {
                 </section>
             )}
 
-            <ExportPanel result={result} scanType="domain" />
+            <ExportPanel report={report} raw={result} kind="domain" />
         </div>
     );
 }

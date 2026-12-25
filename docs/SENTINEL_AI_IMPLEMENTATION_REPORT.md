@@ -2,6 +2,34 @@
 
 What each branch changed, how it was checked, and what was not checked. Newest first.
 
+## `feat/export-reports`
+
+### 1. Changes
+- **One report form** (`utils/caseReport.js`) for eight pages and nine kinds of result: message, email, file, domain, command, repository, workflows, dependencies, look-alike names; certificates use the same form.
+- **PDF**: the browser's print window with a page made for paper. Addresses are written with `[.]` and are not links. A text over 6,000 characters is shortened, and the report says so.
+- **STIX 2.1** (`utils/stix.js`): a report with everything found. An address is an indicator only when VirusTotal (strong result) or Safe Browsing lists it. Marked TLP:AMBER. Without the checked text and without the person who received an email. Techniques suggested by the AI model say so and carry the lowest confidence.
+- "Not listed" is written only about a source that really answered; otherwise it says that the reputation was not checked.
+- The older panel's functions stay: copy summary, JSON, copy raw data. No new package.
+
+### 2. Verification
+
+| Check | Result |
+|---|---|
+| Frontend tests, two halves | 361 passed |
+| Nine kinds of result in Chrome, answers from a local backend without keys (made-up input; the warning in the domain case was added by the test) | PDF and STIX file made, no script errors, page title and page restored after printing |
+| Official `stix2-validator` 3.3.2 | 9 of 9 valid; notes that some links between objects are allowed but not among the suggested ones |
+| IDs of addresses, files and packages | equal to those of the reference library `stix2` 3.0.2 |
+| MISP's converter `misp-stix` 2026.12.10 | 9 of 9 read without errors; only the listed address is marked for detection |
+| Panel at 320, 390, 768 and 1920 px | nothing cut off |
+| Hindi text, and a text without spaces | readable, nothing cut off |
+| Normal Ctrl+P | still prints the page itself; its text is pale grey, so use *Save as PDF* |
+
+### 3. Not verified / limitations
+- Import into a running OpenCTI or MISP server. Only the validator and MISP's converter were run.
+- Certificate results were tested in the unit tests only, not in Chrome.
+- Print windows of Safari, Firefox and phones.
+- Text read from a picture can contain wrong letters, so an address in it can be wrong too. The report says so.
+
 ## `feat/repo-check-action`
 
 **Repo Check for pull requests**: a GitHub Action (`repo-check/`) with the rules of the Repo Check page (R39, R40). It fails when a change adds something that would start an attack, a hijacked package version, hidden text for AI agents, or a settings file it cannot read.

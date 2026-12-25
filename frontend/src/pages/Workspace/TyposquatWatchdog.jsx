@@ -1,14 +1,16 @@
 // Look-alike Domains: names close to yours that are in use, with the letters
 // that differ marked.
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import CheckRuns from "../../components/Evidence/CheckRuns";
 import VerdictHead from "../../components/Evidence/VerdictHead";
+import ExportPanel from "../../components/Export/ExportPanel";
 import LookupForm from "../../components/Lookup/LookupForm";
 import Steps from "../../components/Lookup/Steps";
 import Waiting from "../../components/Lookup/Waiting";
 import PageLink from "../../components/Shell/PageLink";
 import { useLookup } from "../../hooks/useLookup";
+import { lookalikeCase } from "../../utils/caseReport";
 import { handOff } from "../../utils/handoff";
 import { copyToClipboard } from "../../utils/helpers";
 import { groupLookalikes } from "../../utils/lookalikes";
@@ -38,9 +40,12 @@ function Name({ item, onOpen }) {
     );
 }
 
+const headTitle = (data) => (data.registered_count === 0 ? `No close copies of ${data.original_domain} found` : `${data.registered_count} ${data.registered_count === 1 ? "name" : "names"} close to ${data.original_domain} ${data.registered_count === 1 ? "is" : "are"} in use`);
+
 function Result({ data, tested, onOpen, onNavigate }) {
     const [copied, setCopied] = useState(false);
     const groups = groupLookalikes(data);
+    const report = useMemo(() => lookalikeCase(data, headTitle(data)), [data]);
     const open = data.registered.filter((r) => r.live === true).length;
     const tried = data.registered.filter((r) => r.live !== null).length;
     async function copy() {
@@ -85,6 +90,7 @@ function Result({ data, tested, onOpen, onNavigate }) {
                 </ul>
                 {data.registered_count > 0 && <div className="look-again"><button type="button" className="ns-btn" data-quiet="" onClick={copy}>{copied ? "Copied" : "Copy all names"}</button></div>}
             </section>
+            {data.registered_count > 0 && <ExportPanel report={report} raw={data} kind="look-alikes" />}
         </div>
     );
 }
@@ -104,7 +110,7 @@ export default function TyposquatWatchdog({ onNavigate }) {
         const n = data.registered_count;
         return (
             <>
-                <VerdictHead scale={false} title={n === 0 ? `No close copies of ${data.original_domain} found` : `${n} ${n === 1 ? "name" : "names"} close to ${data.original_domain} ${n === 1 ? "is" : "are"} in use`}>
+                <VerdictHead scale={false} title={headTitle(data)}>
                     <p>{data.total_permutations} close names were tried. {n > 0 ? "In use does not mean harmful: some may be your own." : "None of them returned an address."}</p>
                     <div className="look-again"><button type="button" className="ns-btn" data-quiet="" onClick={() => { reset(); setDomain(""); }}>Check another domain</button></div>
                 </VerdictHead>

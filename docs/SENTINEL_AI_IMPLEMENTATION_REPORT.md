@@ -15,7 +15,7 @@ What each branch changed, how it was checked, and what was not checked. Newest f
 
 | Check | Result |
 |---|---|
-| Frontend tests, two halves | 361 passed |
+| Frontend tests, two halves | 362 passed |
 | Nine kinds of result in Chrome, answers from a local backend without keys (made-up input; the warning in the domain case was added by the test) | PDF and STIX file made, no script errors, page title and page restored after printing |
 | Official `stix2-validator` 3.3.2 | 9 of 9 valid; notes that some links between objects are allowed but not among the suggested ones |
 | IDs of addresses, files and packages | equal to those of the reference library `stix2` 3.0.2 |

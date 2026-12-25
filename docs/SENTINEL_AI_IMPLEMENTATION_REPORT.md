@@ -2,6 +2,30 @@
 
 What each branch changed, how it was checked, and what was not checked. Newest first.
 
+## `fix/ai-file-promises`
+
+Two faults seen on the live site after `feat/file-email-findings`.
+
+### 1. Changes
+- **The AI promised safety it cannot check** ("The file can be safely opened", "No scanning required"). It reads words only. Its instructions now forbid this, and `backend/core/aiwords.py` takes such sentences out of every answer. The page says how many were left out.
+- A PDF or Word file with a calm result always gets the advice to open it only if it was expected, and the line "This is not a virus scan".
+- **An ordinary UPI payment code was called suspicious.** A picture that holds only payment codes is no longer sent to the AI, because there is no message to judge. The built-in rules decide, and the page says so.
+- New finding: the note of a payment promises a refund, prize or money to receive, although scanning can only send money. Only the note counts, not the shop's name.
+
+### 2. Verification
+
+| Check | Result |
+|---|---|
+| Backend tests, two halves | 661 passed, 1 skipped (Tesseract is not installed here) |
+| Frontend tests, two halves; build | 369 passed; build works; lint has the 2 known older errors |
+| Filter on five real AI answers from the live site (made-up input) | the promises in all three file answers removed; the scam warning and the answer to a personal message unchanged |
+| Chrome, local backend, one of these real answers replayed; plain PDF, shop code, code with a refund note | expected result each time, no script errors, nothing too wide at 320 to 1440 px |
+
+### 3. Not verified / limitations
+- The new instructions have not been tried with the real AI model; there is no key on the test computer.
+- The filter knows English phrases. An unusual wording can slip through. It can also remove a harmless sentence, which is why the page gives the number.
+- The words around a payment code in a picture are not read, only the code. Who owns the account is not known.
+
 ## `feat/file-email-findings`
 
 ### 1. Changes

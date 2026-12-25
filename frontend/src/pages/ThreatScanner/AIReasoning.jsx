@@ -15,7 +15,7 @@ export default function AIReasoning({ result }) {
     if (ai.ai_status && ai.ai_status !== "ok") {
         return (
             <p className="ns-quiet">
-                {ai.ai_status === "not_configured" ? "AI analysis is not set up on this server." : "The AI model did not respond."} The verdict above comes from rule-based checks.
+                {{ not_configured: "AI analysis is not set up on this server.", not_needed: "The AI model was not needed for this check." }[ai.ai_status] ?? "The AI model did not respond."} The verdict above comes from rule-based checks.
             </p>
         );
     }
@@ -26,6 +26,7 @@ export default function AIReasoning({ result }) {
             <blockquote>{text}</blockquote>
             {signs.length > 0 && <><h3>Signs it named</h3><ul>{signs.map((s, i) => <li key={i}>{s}</li>)}</ul></>}
             <p className="ns-quiet">{model ? `Written by ${model}.` : "Written by an AI model."} It can be wrong.{note && ` ${note}`}</p>
+            {ai.left_out > 0 && <p className="ns-quiet">{ai.left_out === 1 ? "One sentence was" : `${ai.left_out} sentences were`} left out, claiming more than the model can check.</p>}
         </div>
     );
 }

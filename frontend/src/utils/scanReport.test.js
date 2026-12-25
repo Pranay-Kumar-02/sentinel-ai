@@ -63,6 +63,21 @@ describe("what a file can do", () => {
         expect(whatToDo(ai([small]))).toEqual(["No action is needed."]);
         expect(allFindings(ai([macro]))[0].places.map((p) => p.code)).toEqual(["word/vbaProject.bin"]);
     });
+    it("never leaves a calm answer about a document without a caution", () => {
+        const file = (verdict, file_type = "pdf") => ({ ...ai([]), master_verdict: verdict, forensics: { filename: "a.pdf", file_type, findings: [], inspection: { ran: true, limits: [] } } });
+        expect(whatToDo(file("SAFE"))[0]).toMatch(/only if you expected it.*did not scan it for viruses/);
+        expect(headline(file("SAFE")).why).toContain("This is not a virus scan.");
+        expect(whatToDo(file("DANGEROUS"))).toEqual(["No action is needed."]);
+        expect(whatToDo(file("SAFE", "image"))).toEqual(["No action is needed."]);
+    });
+    it("leads with the payment for an ordinary payment code, and says why the AI was not asked", () => {
+        const pay = { id: "F-6", category: "payment", severity: "low", confidence: "high", title: "This code makes you pay, it does not pay you", recommendation: "Pay only if you want to send money.", evidence: { items: ["shop@okbank"], count: 1 } };
+        const r = { master_verdict: "UNKNOWN", osint_results: [], forensics: { filename: "a.png", findings: [pay] }, llm_analysis: { findings: [], ai_analysis: { ai_status: "not_needed", explanation: "x", recommended_actions: [] }, summary: { verdict: "UNKNOWN", analysis_mode: "rules_only", ai_status: "not_needed", confidence: null } } };
+        expect(headline(r)).toMatchObject({ verdict: "UNKNOWN", title: "This code makes you pay, it does not pay you." });
+        expect(headline(r).why).toMatch(/^Pay only if.*not asked/);
+        expect(whatToDo(r)).toEqual(["Pay only if you want to send money."]);
+        expect(checkRows(r).find((x) => x.name === "AI model")).toMatchObject({ ran: false, words: "Not needed" });
+    });
     it("says whether the inside was looked at, and stays silent for pictures and older answers", () => {
         expect(inside(ai([macro]))).toMatchObject({ ran: true, words: "1 finding" });
         expect(inside(ai([]))).toMatchObject({ ran: true, words: "Nothing found" });

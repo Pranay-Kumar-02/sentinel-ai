@@ -1,7 +1,8 @@
 import re
 import secrets
 from core import attack, textrules
-from core.llm import analyze_with_llm
+from core.aiwords import without_promises
+from core.llm import analyze_with_llm, no_answer
 from core.urls import extract_urls
 
 
@@ -166,8 +167,11 @@ def get_verdict_color(verdict: str) -> str:
     return colors.get(verdict.upper(), "grey")
 
 
-async def full_analysis(user_input: str, urls: list[str] | None = None, file_facts: list[str] | None = None) -> dict:
+async def full_analysis(user_input: str, urls: list[str] | None = None, file_facts: list[str] | None = None,
+                        ask_ai: bool = True) -> dict:
     """
+    `ask_ai`: False for a payment code. It holds no message, and a model asked
+    about it anyway calls an ordinary shop code phishing.
     `file_facts`: titles of what Sentinel found in the file itself. Never pass
     words from the file here: the model is told to trust this part.
     `urls`: links already found by the caller, when `user_input` is a report that
@@ -208,7 +212,10 @@ Now perform your full threat analysis on this input.
 """
     
     # Step 3 — LLM deep analysis
-    llm_result = await analyze_with_llm(enriched_input)
+    llm_result = await analyze_with_llm(enriched_input) if ask_ai else no_answer(
+        "not_needed", "A payment code holds no message for the AI model to judge.")
+    if llm_result.get("ai_status", "ok") == "ok":
+        llm_result = without_promises(llm_result, is_file=file_facts is not None)
     
     # Step 4 — Rule-based assessment. Always reported; it decides the verdict
     # only when the AI produced none (not configured, or the provider failed).

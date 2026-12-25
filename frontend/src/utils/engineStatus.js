@@ -52,6 +52,7 @@ export function engineState(result, id) {
         case "llm":
             if (aiStatus === "ok") return { status: "complete", value: ai.verdict ?? null };
             if (aiStatus === "not_configured") return { status: "skipped", value: "Not configured" };
+            if (aiStatus === "not_needed") return { status: "skipped", value: "Not needed" };
             if (aiStatus === "unavailable") return { status: "error", value: "No response" };
             return { status: "pending", value: null };
         case "urgency":
@@ -68,7 +69,7 @@ export function engineState(result, id) {
             return { status: "complete", value: n ? `${n} found` : "None found" };
         }
         case "mitre": {
-            if (aiStatus !== "ok") return { status: "skipped", value: "Needs AI" };
+            if (aiStatus !== "ok") return { status: "skipped", value: aiStatus === "not_needed" ? "Not needed" : "Needs AI" };
             return { status: "complete", value: report.mitre_techniques?.[0]?.id ?? "None mapped" };
         }
         default:

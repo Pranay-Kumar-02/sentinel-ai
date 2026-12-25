@@ -13,6 +13,7 @@ export function analysisMode(result) {
     const mode = summary.analysis_mode ?? result?.summary?.analysis_mode ?? "ai";
     const aiStatus = summary.ai_status ?? r.ai_analysis?.ai_status ?? "ok";
     if (mode !== "rules_only") return { mode: "ai", aiStatus, notice: null };
+    if (aiStatus === "not_needed") return { mode, aiStatus, notice: "The AI model was not asked, because a payment code holds no message to judge. Sentinel cannot see who owns the account." };
     const why = aiStatus === "not_configured"
         ? "AI analysis is not configured on this server."
         : "The AI model did not respond.";

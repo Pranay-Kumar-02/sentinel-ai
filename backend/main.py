@@ -5,7 +5,7 @@ from core.analyzer import full_analysis
 from core.domain import hostname_from, is_official
 from core.urls import extract_urls
 from engines.osint import run_osint
-from core.fileparts import clean_name, verdict_of
+from core.fileparts import clean_name, only_payments, verdict_of
 from engines.forensics import run_forensics
 from engines.email_forensics import analyze_email_headers
 from engines import threat_feed
@@ -301,7 +301,8 @@ Extracted Content:
         # Step 3 — The links in the file, checked while the AI reads the text
         all_urls = forensics_result.get("extracted_urls", [])
         llm_result, osint_results = await asyncio.gather(
-            full_analysis(analysis_input, urls=all_urls, file_facts=[f["title"] for f in forensics_result.get("findings", [])]),
+            full_analysis(analysis_input, urls=all_urls, file_facts=[f["title"] for f in forensics_result.get("findings", [])],
+                          ask_ai=not only_payments(forensics_result.get("qr_values", []))),
             scan_links(links_to_scan(all_urls)))
 
         # Step 4 — Master verdict. What the file can do counts as much as what it

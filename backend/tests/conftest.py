@@ -51,7 +51,7 @@ def client(monkeypatch, fake_llm):
 
     import main
 
-    async def _full_analysis(text, urls=None, file_facts=None):
+    async def _full_analysis(text, urls=None, file_facts=None, ask_ai=True):
         return fake_llm
 
     async def _run_osint(url):

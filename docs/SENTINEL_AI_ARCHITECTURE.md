@@ -12,7 +12,8 @@ FastAPI (stateless, one process)
    ├─ middleware: CORS, rate limit, body-size cap
    ├─ core/      analyzer (LLM), llm, domain, netguard, uploads, errors, findings,
    │             emailauth (SPF/DKIM/DMARC from evidence), vulnintel (KEV + EPSS),
-   │             fileparts (what a PDF or Word file can do, attachment names)
+   │             fileparts (what a PDF or Word file can do, attachment names),
+   │             aiwords (takes promises of safety out of the AI answer)
    ├─ engines/   osint, forensics, email_forensics, threat_feed
    └─ routers/   breach, chat, cve, qr, typosquat, …
         │

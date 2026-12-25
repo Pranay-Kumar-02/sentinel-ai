@@ -29,7 +29,7 @@ export function noteScan(result) {
     const report = result?.llm_analysis ?? result ?? {};
     const engines = { ...state.engines };
     const ai = report.summary?.ai_status ?? report.ai_analysis?.ai_status;
-    if (ai) engines.ai = ai;
+    if (ai && ai !== "not_needed") engines.ai = ai; // says nothing about whether the model works
     const checks = Array.isArray(result?.osint_results) ? result.osint_results : [result ?? {}];
     for (const check of checks) {
         for (const s of check.sources ?? []) if (NAMES[s.source]) engines[NAMES[s.source]] = s.status;

@@ -19,7 +19,7 @@ FastAPI (stateless, one process)
    └─ routers/   breach, chat, cve, qr, typosquat, …
         │
         ▼  outbound (guarded): Groq, Cloudflare Workers AI, OpenRouter, VirusTotal, Safe Browsing, RDAP,
-           ip-api, URLhaus, OffSeq Mirage, XposedOrNot, NVD, CISA KEV, FIRST EPSS, DNS
+           ipwho.is, ipapi.is, Tor exit list, URLhaus, OffSeq Mirage, XposedOrNot, NVD, CISA KEV, FIRST EPSS, DNS
 
 backend/eval/  offline evaluation scripts (not shipped in the API); data is
                downloaded at run time into eval/.cache and never committed

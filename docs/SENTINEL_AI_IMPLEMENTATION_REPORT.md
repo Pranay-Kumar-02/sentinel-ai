@@ -581,5 +581,5 @@ Reading: before KEV lists a CVE, Sentinel's rule catches more than CVSS ≥ 9 fo
 - The brand-protection registrar list is short (5 names) and hand-picked. It will miss others.
 - Confidence levels are rule-based judgements, not calibrated probabilities. A labelled evaluation set is still needed (roadmap P1).
 - The evidence model covers `/osint` only. `/analyze`, email and breach results still use the old format.
-- ip-api.com is still called over plain HTTP (free tier).
+- ip-api.com is still called over plain HTTP (free tier). Fixed later on `feat/https-location`.
 - The deployed site runs `main`, which has none of PRs #1–#3 or this branch.

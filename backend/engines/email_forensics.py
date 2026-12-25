@@ -1,11 +1,10 @@
 import re
-import httpx
 from datetime import UTC, datetime
 from email import message_from_string
 from email.header import decode_header
 
 from core.netguard import is_public_ip
-from core import emailauth
+from core import emailauth, geo
 from core.domain import check_typosquatting, hostname_from
 from core.errors import public_error
 from core.fileparts import misleading_link, risky_names
@@ -88,25 +87,7 @@ async def geolocate_ip(ip: str) -> dict:
     # geolocation API if it is really a public IP address.
     if not ip or not is_public_ip(ip):
         return {}
-    try:
-        async with httpx.AsyncClient(timeout=8) as client:
-            res = await client.get(
-                f"http://ip-api.com/json/{ip}?fields=status,country,regionName,city,isp,org,proxy,hosting"
-            )
-            if res.status_code == 200:
-                data = res.json()
-                if data.get("status") == "success":
-                    return {
-                        "ip":       ip,
-                        "country":  data.get("country", "Unknown"),
-                        "city":     data.get("city", "Unknown"),
-                        "isp":      data.get("isp", "Unknown"),
-                        "is_proxy": data.get("proxy", False),
-                        "is_hosting": data.get("hosting", False),
-                    }
-    except:
-        pass
-    return {"ip": ip}
+    return await geo.locate(ip) or {"ip": ip}
 
 
 # ── HEADER CHAIN PARSER ────────────────────────────────────────────────────────
@@ -320,12 +301,12 @@ def score_email(auth: dict, spoof: dict, body_urls: list, sender_domain: str, ge
                 explanation="Legitimate services almost always link to named domains; bare IPs avoid domain reputation checks.",
                 recommendation="Do not open the link.", evidence={"url": url}))
 
-    if geo.get("is_proxy"):
+    if geo.get("is_tor"):
         out.append(_signal(5,
-            category="infrastructure", title="Originating IP is a known proxy or VPN", entity=str(geo.get("ip") or ""),
+            category="infrastructure", title="Originating IP is a known Tor exit", entity=str(geo.get("ip") or ""),
             severity="low", confidence="low",
             confidence_reason="originating IP comes from headers the sender can write",
-            source="ip-api.com", explanation="The first hop in the headers is a proxy or VPN exit.",
+            source="Tor Project exit list", explanation="The first hop in the headers is an address of the Tor network, which hides who is behind it.",
             recommendation="Weigh together with the other findings.",
             limitations="Received headers below the recipient's own servers can be forged."))
     return out

@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 import httpx
 from dotenv import load_dotenv
 
+from core import geo
 from core.domain import check_typosquatting, hostname_from
 from core.netguard import is_public_ip, path_segment, resolve_ips
 from core.errors import public_error
@@ -179,30 +180,11 @@ async def check_ip_geo(ip: str) -> dict:
         return {"error": "No IP provided"}
     if not is_public_ip(ip):
         return {"error": "Not a public IP address; geolocation skipped"}
-    try:
-        async with httpx.AsyncClient(timeout=10) as client:
-            res = await client.get(f"http://ip-api.com/json/{ip}?fields=status,country,regionName,city,isp,org,as,proxy,hosting,lat,lon")
-            if res.status_code == 200:
-                data = res.json()
-                if data.get("status") == "success":
-                    return {
-                        "ip":       ip,
-                        "country":  data.get("country", "Unknown"),
-                        "region":   data.get("regionName", "Unknown"),
-                        "city":     data.get("city", "Unknown"),
-                        "isp":      data.get("isp", "Unknown"),
-                        "org":      data.get("org", "Unknown"),
-                        "is_proxy": data.get("proxy", False),
-                        "is_hosting": data.get("hosting", False),
-                        "lat":      data.get("lat"),
-                        "lon":      data.get("lon"),
-                        "risk_flags": []
-                            + (["⚠️ VPN/Proxy detected"] if data.get("proxy") else [])
-                            + (["⚠️ Hosting/datacenter IP"] if data.get("hosting") else []),
-                    }
+    place = await geo.locate(ip)
+    if place is None:
         return {"error": "IP geolocation failed"}
-    except Exception as e:
-        return {"error": public_error(e, 'engines/osint.py')}
+    return place | {"risk_flags": (["⚠️ Tor exit"] if place["is_tor"] else [])
+                    + (["⚠️ Hosting/datacenter IP"] if place["is_hosting"] else [])}
 
 
 # ── GOOGLE SAFE BROWSING ───────────────────────────────────────────────────────
@@ -451,9 +433,9 @@ async def run_osint(url: str) -> dict:
         checks_unavailable.append("IP geolocation")
     else:
         checks_run += 1
-        if geo_result.get("is_proxy"):
+        if geo_result.get("is_tor"):
             risk_score += 15
-            risk_flags.append("🟠 IP is behind VPN/Proxy")
+            risk_flags.append("🟠 IP is a Tor exit")
         if geo_result.get("is_hosting"):
             risk_score += 10
             risk_flags.append("🟡 IP is a hosting/datacenter IP")
@@ -511,7 +493,7 @@ async def run_osint(url: str) -> dict:
             source_status("VirusTotal", vt_result, retrieved_at),
             source_status("Google Safe Browsing", sb_result, retrieved_at),
             source_status("RDAP (registration)", whois_result, retrieved_at),
-            source_status("ip-api.com (hosting)", geo_result, retrieved_at),
+            source_status("IP location", geo_result, retrieved_at),
             {"source": "Sentinel look-alike analysis", "status": "ok", "retrieved_at": retrieved_at},
         ],
     }

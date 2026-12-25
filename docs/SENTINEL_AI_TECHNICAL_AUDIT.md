@@ -7,7 +7,7 @@
 - **Shape:** FastAPI backend (~3.8k lines Python, 15 routes in `main.py` + 4 routers) and a React 19 / Vite SPA (~30k lines, 14 pages). Deployed as two Render services (backend Docker, frontend static).
 - **No database.** Backend is stateless; scan history lives in the browser's localStorage. Consequences: no investigation history across devices, no cross-user correlation, nothing to back the planned "community network". This is the main architectural gap for the roadmap, not a defect today.
 - **No authentication.** All endpoints are public by design (free public tool). Abuse is bounded by per-IP rate limits (PR #2). Any future stored data (investigations) requires auth first.
-- **External sources:** OpenRouter (LLM), VirusTotal, Google Safe Browsing, RDAP, ip-api.com, URLhaus, XposedOrNot, NVD. Each is called directly from engine code; there is no connector abstraction, so adding a source means editing `run_osint`.
+- **External sources:** OpenRouter (LLM), VirusTotal, Google Safe Browsing, RDAP, ipwho.is, ipapi.is, URLhaus, XposedOrNot, NVD. Each is called directly from engine code; there is no connector abstraction, so adding a source means editing `run_osint`.
 - **Configuration:** environment variables, documented in `backend/.env.example`.
 - **Logging/monitoring:** Python logging only; errors now carry ids (PR #2). No metrics or tracing.
 - **Background jobs:** none. Threat feed is fetched on request (frontend polls every 20 s).
@@ -56,7 +56,7 @@
 | CSRF | Not applicable today: no cookies or sessions | Re-assess when auth is added |
 | AuthN/AuthZ | None (public tool) | By design; required before stored investigations |
 | Secrets | `.env` git-ignored; `.env.example` has placeholders only | OK |
-| Transport | ip-api.com (geolocation, proxy/hosting flags) is called over plain HTTP — its free tier offers no HTTPS, and it is licensed for non-commercial use only. Responses could be altered in transit; they feed a +10/+15 risk signal. | Open: roadmap P2 (HTTPS provider or local GeoLite/ASN database) |
+| Transport | **Fixed on `feat/https-location`: all location lookups are encrypted now.** Before: ip-api.com (geolocation, proxy/hosting flags) is called over plain HTTP — its free tier offers no HTTPS, and it is licensed for non-commercial use only. Responses could be altered in transit; they feed a +10/+15 risk signal. | Done: `core/geo.py` |
 
 Not claimed: absence of other vulnerabilities. No penetration test or third-party review has been done.
 

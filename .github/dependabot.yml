@@ -1,18 +1,17 @@
 version: 2
 updates:
   - package-ecosystem: pip
-    directory: /backend
+    directories: [/backend, /repo-check]
     schedule:
       interval: weekly
     groups:
+      # Everything in repo-check/requirements.txt. A test wants the same versions
+      # in both folders, so one pull request updates a package in both.
+      shared-with-repo-check:
+        group-by: dependency-name
+        patterns: [anyio, certifi, h11, httpcore, httpx, idna, pyyaml, typing-extensions]
       python-minor-patch:
         update-types: [minor, patch]
-
-  # Same versions as the backend; a test compares them, so update both together.
-  - package-ecosystem: pip
-    directory: /repo-check
-    schedule:
-      interval: weekly
 
   - package-ecosystem: npm
     directory: /frontend

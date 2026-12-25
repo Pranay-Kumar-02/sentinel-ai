@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import CheckRuns from "../../components/Evidence/CheckRuns";
+import GoogleAdvisory from "../../components/Evidence/GoogleAdvisory";
 import VerdictHead from "../../components/Evidence/VerdictHead";
 import Steps from "../../components/Lookup/Steps";
 import Waiting from "../../components/Lookup/Waiting";
@@ -56,6 +57,7 @@ function Item({ item, onNavigate }) {
                     { name: "Google Safe Browsing", ran: Boolean(gsb?.available), words: gsb?.available ? (gsb.flagged ? `listed: ${gsb.threats.join(", ").replaceAll("_", " ").toLowerCase()}` : "not listed") : "did not run" },
                 ]} />
             )}
+            <GoogleAdvisory show={gsb?.flagged} />
         </div>
     );
 }

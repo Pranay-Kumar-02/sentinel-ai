@@ -1,0 +1,15 @@
+name: An idea
+description: Something Sentinel should do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What would you use it for?
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How could it work?
+      description: Name the data source and its terms, if you know them. Everything must be free to use.

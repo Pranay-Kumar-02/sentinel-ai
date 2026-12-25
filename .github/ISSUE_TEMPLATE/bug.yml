@@ -1,0 +1,24 @@
+name: Something does not work
+description: A page, a tool or a wrong verdict
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Please use made-up examples. Do not post real names, numbers, passwords or private messages. Security problems go to the address in SECURITY.md."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be repeated?
+      placeholder: "1. Open …"
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Browser and device

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Bell } from "lucide-react";
 import { useBackendHealth } from "../../hooks/useBackendHealth";
 import { useDismiss } from "../../hooks/useDismiss";
+import { STORAGE_KEYS } from "../../hooks/useLocalStorage";
 import { useThreatFeed } from "../../hooks/useThreatFeed";
 import { timeAgo } from "../../utils/helpers";
 
@@ -89,6 +90,20 @@ export default function Alerts({ onNavigate }) {
         };
     }, []);
 
+    // Reports of a running incident that are due soon. The rules load only when there is one.
+    const [due, setDue] = useState([]);
+    useEffect(() => {
+        let gone = false;
+        const look = () => {
+            const text = localStorage.getItem(STORAGE_KEYS.INCIDENT);
+            (text ? import("../../utils/incidentClock").then((m) => m.incidentAlerts(text)) : Promise.resolve([])).then((list) => { if (!gone) setDue(list); }, () => {});
+        };
+        look();
+        const id = setInterval(look, 60_000);
+        window.addEventListener("sentinel:local-storage", look);
+        return () => { gone = true; clearInterval(id); window.removeEventListener("sentinel:local-storage", look); };
+    }, []);
+
     const globalNotifs = useMemo(
         () =>
             feed.slice(0, 2).map((item) => ({
@@ -131,10 +146,9 @@ export default function Alerts({ onNavigate }) {
     }, [backendAlive, backendCheckedAt, feedConnected, feedError]);
 
     const allNotifs = useMemo(() => {
-        return [...scanErrors, ...systemNotifs, ...scanNotifs, ...globalNotifs]
-            .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
-            .slice(0, 6);
-    }, [scanErrors, systemNotifs, scanNotifs, globalNotifs]);
+        const rest = [...scanErrors, ...systemNotifs, ...scanNotifs, ...globalNotifs].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+        return [...due, ...rest].slice(0, 6); // a deadline is never pushed out by newer items
+    }, [due, scanErrors, systemNotifs, scanNotifs, globalNotifs]);
 
     const unreadCount = useMemo(() => {
         if (!lastRead) return allNotifs.length;
@@ -174,7 +188,7 @@ export default function Alerts({ onNavigate }) {
                                         <i className="ns-diamond" data-tone={n.tone} aria-hidden="true" />
                                         <span>
                                             <span className="ns-alert-text" data-unread={unread}>{n.text}</span>
-                                            <small>{n.source}, {timeAgo(n.timestamp)}</small>
+                                            <small>{n.source}, {n.note ?? timeAgo(n.timestamp)}</small>
                                         </span>
                                     </>
                                 );

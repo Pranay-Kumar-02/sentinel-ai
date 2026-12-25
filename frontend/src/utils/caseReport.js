@@ -216,3 +216,16 @@ export function caseText(c, clean = (x) => x) {
         c.notes.length && `\nLimits:\n${c.notes.map((n) => `- ${n}`).join("\n")}`,
     ].filter(Boolean).map(clean).join("\n");
 }
+
+/** An address that no mail program turns into a link. */
+const plain = (s) => (s.type === "url" || s.type === "file" ? defangText(s.value) : String(s.value).replaceAll(".", "[.]"));
+/** The parts of a finished check that belong in a report. The checked text itself is left out: it can hold personal data. */
+export function evidenceOf(report) {
+    const bad = report.seen.filter((s) => s.bad), rest = report.seen.filter((s) => !s.bad);
+    return {
+        kind: report.kind, subject: String(report.subject).slice(0, 160), title: report.title,
+        findings: report.findings.slice(0, 8).map((f) => f.title),
+        seen: [...bad, ...rest].slice(0, 12).map((s) => `${plain(s)}${s.bad ? ` (listed by ${s.bad.source})` : ""}`),
+        flaws: report.flaws.slice(0, 12).map((f) => f.id),
+    };
+}

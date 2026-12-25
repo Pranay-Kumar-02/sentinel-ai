@@ -14,6 +14,21 @@ export function openSeam(el) {
         .fromTo(right, { xPercent: 0 }, { xPercent: 101, duration: 0.7, ease: "expo.inOut" }, 0);
 }
 
+/** One figure of a clock slides in from below as it changes. */
+export function figureIn(el) {
+    gsap.fromTo(el, { yPercent: 32, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.32, overwrite: true, clearProps: "transform,opacity" });
+}
+
+/** The time that has passed runs along each lane, and the deadlines come up behind it. */
+export function railIn(el) {
+    const ctx = gsap.context(() => {
+        gsap.from(".inc-run", { scaleX: 0, duration: 1.1, ease: "power3.inOut", stagger: 0.05, delay: 0.25, clearProps: "transform" });
+        gsap.from(".inc-lane > div > b", { scale: 0, duration: 0.6, ease: "back.out(2)", stagger: 0.06, delay: 0.55, clearProps: "transform" });
+        gsap.from(".inc-now em", { scaleY: 0, transformOrigin: "50% 0", duration: 0.7, delay: 0.9, clearProps: "transform" });
+    }, el);
+    return () => ctx.revert();
+}
+
 /** The words of a head come up from behind their lines, the object rises and then turns with the pointer. */
 export function headIn(head, late = 0) {
     const undo = [], h1 = head.querySelector("h1"), object = head.querySelector(".s2-object"), lamp = head.querySelector(".s2-lamp"), slot = head.querySelector('.s2-slots [data-on="true"]');

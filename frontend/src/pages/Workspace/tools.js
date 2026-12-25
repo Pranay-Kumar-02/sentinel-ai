@@ -19,6 +19,7 @@ const DETAILS = {
     "/repo": ["What a repository would start on your computer when you open or install it, and whether it carries the marks of a known worm or a hijacked package.", "GitHub, OSV.dev, own rules, nothing is run"],
     "/workflows": ["GitHub Actions settings that let a stranger run code or read your secrets.", "Text analysis only, nothing is run"],
     "/secrets": ["Passwords, API keys and private keys in text, files or a public repository, and how to revoke them.", "This browser only, nothing is uploaded"],
+    "/incident": ["Which laws ask you to report an incident, to whom and by when, with a countdown and a first draft.", "Laws of the EU, UK, India and US, this browser only"],
     "/history": ["Every check made in this browser, by day.", "This browser"],
     "/dashboard": ["Whether a password has leaked, and how this browser is set up.", "Pwned Passwords, this browser"],
     "/score": ["A number from your checks, with every point explained.", "This browser"],

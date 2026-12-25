@@ -129,6 +129,14 @@ Beyond the words, Sentinel looks at **what the file is able to do**, without run
 
 ---
 
+## Incident Clock
+
+After a break-in or a data leak, some laws give a company only hours to report it: six to CERT-In in India, 24 for a first warning under the EU's Cyber Resilience Act and NIS2, 72 under the GDPR. The Incident Clock asks four questions and shows which of eight rules fit, who receives each report, and how much time is left. It drafts each report from what is known and leaves everything else as an open gap. A calendar file reminds you when the page is closed.
+
+The incident stays in your browser. Every rule links to its law and names the day it was checked. It is not legal advice.
+
+---
+
 ## The Verdict Engine
 
 This isn't a standalone feature so much as the architecture underneath every other one, and it deserves to be understood on its own terms.

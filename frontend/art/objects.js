@@ -195,6 +195,24 @@ export const OBJECTS = {
         g.add(hand(0.42, 1.0, M.pale, 0.08), hand(0.6, -0.5, M.accent, 0.07), ball(0.075, M.accent, 0, 0, 0.23));
         return at(g, 0, 1.0, 0);
     },
+    // An hourglass: the time that is left to tell someone.
+    incident: () => {
+        const turned = (pts, m) => mesh(new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(...p)), 128), m);
+        const bulb = []; // half of the glass, from the neck to the cap
+        for (let i = 0; i <= 40; i++) { const t = i / 40; bulb.push([0.05 + 0.47 * Math.sin(Math.min(1, t * 1.25) * Math.PI / 2) ** 1.7, t * 0.8]); }
+        const inside = (h) => bulb.filter(([, y]) => y <= h).map(([r, y]) => [Math.max(r - 0.045, 0.012), y]);
+        const top = [...inside(0.34), [0.26, 0.3], [0.1, 0.24], [0, 0.22]];
+        const heap = [[0, 0.5], [0.05, 0.46], [0.2, 0.33], [0.36, 0.2], [0.455, 0.12], [0.46, 0.02], [0, 0.02]];
+        const half = (up) => { const g = turned(bulb, glass); if (!up) g.rotation.x = Math.PI; return g; };
+        const g = group(half(true), half(false), turned(top, M.accent), at(turned(heap, M.accent), 0, -0.8, 0), mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.5, 16), M.accent, 0, -0.2, 0),
+            disc(0.72, 0.15, M.body, 0, 0.9, 0, 0.05), disc(0.58, 0.07, M.steel, 0, 0.8, 0, 0.02), disc(0.72, 0.15, M.body, 0, -0.9, 0, 0.05), disc(0.58, 0.07, M.steel, 0, -0.8, 0, 0.02), ring(0.075, 0.03, M.steel, 0, 0, 0));
+        g.children.at(-1).rotation.x = Math.PI / 2;
+        for (const a of [0.35, 0.35 + Math.PI * 2 / 3, 0.35 + Math.PI * 4 / 3]) {
+            const x = Math.sin(a) * 0.62, z = Math.cos(a) * 0.62;
+            g.add(mesh(new THREE.CylinderGeometry(0.042, 0.042, 1.7, 32), M.steel, x, 0, z), ball(0.075, M.body, x, 0.76, z), ball(0.075, M.body, x, -0.76, z));
+        }
+        return at(g, 0, 1.0, 0, 0, 0, -0.16);
+    },
     dashboard: () => {
         const torso = new THREE.Shape(); torso.moveTo(-0.66, -0.5); torso.bezierCurveTo(-0.66, 0.12, -0.34, 0.24, 0, 0.24); torso.bezierCurveTo(0.34, 0.24, 0.66, 0.12, 0.66, -0.5); torso.closePath();
         const s = group(solid(shieldShape(0.42), 0.2, M.accent, 0, 0, 0, 0.05), tick(0.45, M.pale, 0, -0.01, 0.12, 0.05));

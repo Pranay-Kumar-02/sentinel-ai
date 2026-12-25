@@ -3,8 +3,9 @@
 
 import { useCallback, useState } from "react";
 import { copyText } from "../../utils/clipboard";
-import { caseText } from "../../utils/caseReport";
+import { caseText, evidenceOf } from "../../utils/caseReport";
 import { defangText } from "../../utils/cmdCheck";
+import { openWith } from "../../utils/handoff";
 import { exportFilename, formatExportData } from "../../utils/formatters";
 import { toStix } from "../../utils/stix";
 import ReportSheet from "./ReportSheet";
@@ -52,6 +53,10 @@ export default function ExportPanel({ report, raw, kind = "report" }) {
                 <div>
                     <button type="button" className="ns-btn" data-quiet="" onClick={stix}>Download STIX 2.1</button>
                     <p>For security tools such as OpenCTI and MISP. {flagged ? `${flagged} ${flagged === 1 ? "address is" : "addresses are"} marked as harmful, because an outside source lists ${flagged === 1 ? "it" : "them"}.` : report.seen.length ? "No outside source listed an address, so all of them are marked only as seen." : ""}</p>
+                </div>
+                <div>
+                    <button type="button" className="ns-btn" data-quiet="" onClick={() => openWith("/incident", evidenceOf(report))}>Start an incident clock</button>
+                    <p>If this happened to your company: whom the law makes you tell, and by when. The findings and addresses go into the drafts, the checked text does not.</p>
                 </div>
             </div>
             <p className="export-more">

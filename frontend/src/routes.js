@@ -18,6 +18,7 @@ const LOAD = {
     "/email": () => import("./pages/EmailAnalyzer"),
     "/osint": () => import("./pages/OsintRecon"),
     "/intelligence": () => import("./pages/Intelligence"),
+    "/incident": () => import("./pages/IncidentClock"),
     "/history": () => import("./pages/History"),
     "/learn": () => import("./pages/Learn"),
     "/settings": () => import("./pages/Settings"),

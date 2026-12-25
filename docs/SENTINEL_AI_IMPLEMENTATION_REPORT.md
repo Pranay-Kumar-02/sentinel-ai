@@ -2,6 +2,35 @@
 
 What each branch changed, how it was checked, and what was not checked. Newest first.
 
+## `feat/incident-clock`
+
+Roadmap number 6: who has to be told about an incident, by when and with what.
+
+### 1. Changes
+- **New page Incident Clock** (`/incident`, under Records). Four questions lead to the laws that fit, each with its deadlines counted down, the test that decides whether it applies, how to report and a link to the law. Eight rules: CERT-In, Cyber Resilience Act (two), NIS2, DORA, GDPR, UK GDPR, SEC Form 8-K.
+- Later reports start from the moment the earlier one was sent, a fix was available, or the company decided something. DORA replaces NIS2 for financial firms.
+- **A first draft of each report** with what is known. Everything else stays a visible gap. Nothing is made up and no AI is used.
+- Every result page has "Start an incident clock". It takes the findings and addresses along, not the checked text.
+- A calendar file with alarms, a PDF, and an alert in the bell within a day of a deadline.
+- The incident stays in the browser. The page sends nothing to a server.
+- Files: `utils/incidentRules.js` (the laws and the day they were checked), `utils/incidentClock.js` (times, draft, calendar), `pages/IncidentClock/`.
+
+### 2. Verification
+
+| Check | Result |
+|---|---|
+| Frontend tests, two halves; build | 390 passed, 21 of them new; build works; lint has the 2 known older errors |
+| Backend tests (no backend file changed) | 661 passed, 1 skipped |
+| Chrome, whole way: check a command, start the clock, answer, classify, mark as sent, draft, calendar file, PDF, bell, reload | expected result each time, no script errors, no request sent from the page |
+| Nine widths from 320 to 1920 px; less motion | nothing too wide; no movement when motion is reduced |
+
+### 3. Not verified / limitations
+- Not legal advice, and no lawyer has read it. National laws under NIS2 can ask for more. The UK legal text itself could not be opened, only the ICO's guidance.
+- Times are plain hours from the minute the incident was noticed, which is never later than the law's own count. Longer limits for weekends are named, not calculated.
+- US business days leave out weekends and federal holidays. Extra closing days announced by the government are not known to the page.
+- The laws were read on 2026-12-25. The page warns by itself when that is more than 120 days ago. Then read them again and update `CHECKED`.
+- The calendar file was checked by its content, not imported into Outlook, Google or Apple Calendar.
+
 ## `fix/ai-file-promises`
 
 Two faults seen on the live site after `feat/file-email-findings`.

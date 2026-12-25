@@ -72,6 +72,8 @@ test("flaws, malware, names and commands become the right kind of object", async
     expect([of(l, "domain-name")[0].value, of(l, "indicator").length]).toEqual(["examp1e.com", 0]);
     const ct = certificateCase({ brand: "example", items: [{ site: "example-login.com", status: "investigate", signals: [] }, { site: "example.com", status: "official", signals: [] }], certificates_found: 2, limitations: [] }, "t");
     expect(ct.seen.map((s) => s.value)).toEqual(["example-login.com"]);
+    const sum = (more) => certificateCase({ brand: "example", items: [], certificates_found: 0, limitations: [], ...more }, "t").summary;
+    expect([ct.summary, sum({ completeness: "names_only", names_tried: 377 }), sum({ completeness: "incomplete" })]).toEqual(["2 valid certificates found.", "The certificate search did not answer. 377 likely names looked up in DNS instead.", "0 valid certificates found before the search stopped."]);
     const c = await toStix(commandCase({ verdict: "DANGEROUS", summary: "s", findings: [], decoded_layers: [], limitations: "l", indicators: { urls: ["hxxps://verify[.]example[.]invalid/a"], hosts: [], ips: [] } }, "iwr https://verify.example.invalid/a", "t"));
     expect([of(c, "url")[0].value, of(c, "indicator").length]).toEqual(["https://verify.example.invalid/a", 0]);
     const ran = (advice, list) => commandCase({ verdict: "DANGEROUS", summary: "s", findings: [{}], advice, decoded_layers: [], limitations: "l" }, "x", "t", list).steps;

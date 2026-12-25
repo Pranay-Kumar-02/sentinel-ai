@@ -190,12 +190,16 @@ export function lookalikeCase(data, title) {
     };
 }
 
+/** What the numbers rest on: without an answer from the certificate search, "0 found" would be false. */
+const certificateSummary = (data) => (data.completeness === "names_only" ? `The certificate search did not answer. ${count(data.names_tried, "likely name")} looked up in DNS instead.`
+    : `${count(data.certificates_found, "valid certificate")} found${data.completeness === "incomplete" ? " before the search stopped" : ""}.`);
+
 export function certificateCase(data, title) {
     const seen = collector();
     const review = data.items.filter((i) => i.status === "investigate" || i.status === "inactive");
     review.forEach((i) => seen.add(i.site, { note: [STATUS_META[i.status]?.label, ...i.signals].filter(Boolean).join(". ") }));
     return {
-        ...base, kind: "Certificates", subject: data.official_domain ?? data.brand, title, summary: `${count(data.certificates_found, "valid certificate")} found.`, seen: seen.list(),
+        ...base, kind: "Certificates", subject: data.official_domain ?? data.brand, title, summary: certificateSummary(data), seen: seen.list(),
         notes: ["No sign that these sites are yours is not proof that they are harmful.", data.completeness_note, ...data.limitations].filter(Boolean),
     };
 }

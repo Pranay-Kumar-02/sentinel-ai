@@ -21,12 +21,12 @@ What each branch changed, how it was checked, and what was not checked. Newest f
 | IDs of addresses, files and packages | equal to those of the reference library `stix2` 3.0.2 |
 | MISP's converter `misp-stix` 2026.12.10 | 9 of 9 read without errors; only the listed address is marked for detection |
 | Panel at 320, 390, 768 and 1920 px | nothing cut off |
+| Seven exports on the two published sites after the merge (real AI, VirusTotal, Safe Browsing; certificates too) | no script errors, 7 of 7 STIX files valid. The PDFs showed two faults, repaired on `fix/report-columns`: short labels broken in narrow columns, and "0 valid certificates found" when the certificate search had not answered |
 | Hindi text, and a text without spaces | readable, nothing cut off |
 | Normal Ctrl+P | still prints the page itself; its text is pale grey, so use *Save as PDF* |
 
 ### 3. Not verified / limitations
 - Import into a running OpenCTI or MISP server. Only the validator and MISP's converter were run.
-- Certificate results were tested in the unit tests only, not in Chrome.
 - Print windows of Safari, Firefox and phones.
 - Text read from a picture can contain wrong letters, so an address in it can be wrong too. The report says so.
 

@@ -49,6 +49,9 @@
   .report thead { display: table-header-group; }
   .report th { color: #4a535e; font-weight: 400; text-align: left; }
   .report :is(th, td) { padding: 4pt 10pt 4pt 0; border-bottom: 0.5pt solid #d9dde2; vertical-align: top; overflow-wrap: anywhere; }
+  /* Only addresses and lists may break inside a word; a short label never does. */
+  .report :is(th, td:nth-child(2):not(.report-value)) { overflow-wrap: normal; }
+  .report td:first-child { overflow-wrap: normal; white-space: nowrap; }
   .report tr { break-inside: avoid; }
   .report-small + table { margin-top: 4pt; }
   .report-value { width: 52%; font-family: var(--font-mono); font-size: 8.5pt; }

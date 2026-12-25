@@ -21,6 +21,7 @@ export default function FileFacts({ file }) {
     return (
         <>
             {cut && <p className="scan-cut">Only the first {READ.toLocaleString("en-US")} of {file.char_count.toLocaleString("en-US")} characters were checked. Links were read from the whole file.</p>}
+            {file.inspection?.limits?.map((l) => <p key={l} className="scan-cut">{l}</p>)}
             <dl className="scan-facts">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
             {(m.title || m.author || m.creator) && <p className="ns-faint">Whoever made the file can write anything in the title, author and date fields.</p>}
         </>

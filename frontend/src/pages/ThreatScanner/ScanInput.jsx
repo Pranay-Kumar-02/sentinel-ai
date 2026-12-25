@@ -7,14 +7,15 @@ import { FILE_TYPES, SCAN_TYPES } from "../../hooks/useAnalysis";
 import { detectInput } from "../../utils/handoff";
 import { fileScanType, formatFileSize } from "../../utils/helpers";
 
+const WORD = ".docx,.docm,.dotx,.dotm";
 const KINDS = [
     { id: SCAN_TYPES.MESSAGE, label: "Message", hint: "Paste the whole message, including any links" },
     { id: SCAN_TYPES.URL, label: "Link", hint: "Paste the link. Sentinel does not need you to open it" },
     { id: SCAN_TYPES.EMAIL, label: "Email", long: true, accept: ".eml,.txt", hint: "Paste the raw email: all headers, then the text" },
     { id: SCAN_TYPES.SCREENSHOT, label: "Screenshot", file: true, accept: "image/*", hint: "PNG, JPG or WEBP. Sentinel reads the text in it" },
     { id: SCAN_TYPES.QR, label: "QR code", file: true, accept: "image/*", hint: "A photo or screenshot of the code" },
-    { id: SCAN_TYPES.PDF, also: SCAN_TYPES.DOCX, label: "PDF or Word", file: true, accept: ".pdf,.docx", hint: "The text and links in the document are read" },
-    { id: "file", label: "File", file: true, accept: "image/*,.pdf,.docx", hint: "Picture, PDF or Word file, up to 10 MB" },
+    { id: SCAN_TYPES.PDF, also: SCAN_TYPES.DOCX, label: "PDF or Word", file: true, accept: `.pdf,${WORD}`, hint: "Its text and links are read, and what the file can do" },
+    { id: "file", label: "File", file: true, accept: `image/*,.pdf,${WORD}`, hint: "Picture, PDF or Word file, up to 10 MB" },
 ];
 const MAX_FILE = 10 * 1024 * 1024; // the server's own limits
 const MAX_EMAIL = 50000;
@@ -110,7 +111,7 @@ export default function ScanInput({ kinds, scanType, onScanTypeChange, onSubmit,
                     onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) submit(e); }}
                 />
             )}
-            <input ref={picker} type="file" hidden aria-label="File to check" accept={kind.accept ?? "image/*,.pdf,.docx,.eml"} onChange={(e) => { take(e.target.files?.[0]); e.target.value = ""; }} />
+            <input ref={picker} type="file" hidden aria-label="File to check" accept={kind.accept ?? `image/*,.pdf,${WORD},.eml`} onChange={(e) => { take(e.target.files?.[0]); e.target.value = ""; }} />
 
             <div className="scan-go">
                 <span id="scan-note" role="status">

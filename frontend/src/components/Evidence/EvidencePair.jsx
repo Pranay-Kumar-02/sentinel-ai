@@ -16,7 +16,7 @@ const SHOWN = 5;
 /** Every place a finding was seen: the first five, the rest on request. */
 function Places({ list = [], count = list.length, open }) {
     if (list.length === 0) return null;
-    const line = (p) => <li key={p.key ?? p.at}><span>{p.at}</span>{p.code && <code>{p.code}</code>}{p.note && <span>{p.note}</span>}</li>;
+    const line = (p) => <li key={p.key ?? p.at}>{p.at && <span>{p.at}</span>}{p.code && <code>{p.code}</code>}{p.note && <span>{p.note}</span>}</li>;
     return (
         <>
             <ul className="ns-places">{list.slice(0, SHOWN).map(line)}</ul>

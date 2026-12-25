@@ -158,6 +158,7 @@ export function EmailProof({ email }) {
     const geo = email.geo_location ?? {};
     const facts = [
         ["Subject", h.subject], ["To", h.to], ["Written", h.date], ["Message ID", h.message_id], ["Mail program", h.x_mailer],
+        ["Attached files", email.attachments?.join(", ")],
         ["First address in the route", email.originating_ip],
         ["That address is in", [geo.city, geo.country].filter((x) => x && x !== "Unknown").join(", ")],
         ["Run by", geo.isp !== "Unknown" ? geo.isp : null],

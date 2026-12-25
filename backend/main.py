@@ -5,6 +5,7 @@ from core.analyzer import full_analysis
 from core.domain import hostname_from, is_official
 from core.urls import extract_urls
 from engines.osint import run_osint
+from core.fileparts import clean_name, verdict_of
 from engines.forensics import run_forensics
 from engines.email_forensics import analyze_email_headers
 from engines import threat_feed
@@ -262,7 +263,7 @@ async def forensics_upload(file: UploadFile = File(...)):
     real_type = sniff_type(file_bytes)
     if real_type is None:
         raise HTTPException(400, "Unsupported file type. Upload a PNG, JPEG, WEBP, BMP, PDF or DOCX file.")
-    safe_name = Path(file.filename or "uploaded_file").stem[:100] + EXTENSIONS[real_type]
+    safe_name = Path(clean_name(file.filename or "uploaded_file")).stem[:100] + EXTENSIONS[real_type]
 
     try:
         # Step 1 — Extract content from file
@@ -270,17 +271,19 @@ async def forensics_upload(file: UploadFile = File(...)):
             file_bytes    = file_bytes,
             filename      = safe_name,
             content_type  = real_type,
+            original_name = file.filename,
         )
+        file_verdict = verdict_of(forensics_result.get("findings", []))
 
         if not forensics_result.get("ready_for_analysis"):
             return {
                 "forensics":       forensics_result,
                 "llm_analysis":    None,
                 "osint_results":   [],
-                "master_verdict":  "UNKNOWN",
+                "master_verdict":  file_verdict,
                 "error":           forensics_result.get("error", "Could not extract content from file"),
                 "summary": {
-                    "verdict":    "UNKNOWN",
+                    "verdict":    file_verdict,
                     "confidence": 0,
                     "severity":   "UNKNOWN",
                 }
@@ -298,11 +301,13 @@ Extracted Content:
         # Step 3 — The links in the file, checked while the AI reads the text
         all_urls = forensics_result.get("extracted_urls", [])
         llm_result, osint_results = await asyncio.gather(
-            full_analysis(analysis_input, urls=all_urls), scan_links(links_to_scan(all_urls)))
+            full_analysis(analysis_input, urls=all_urls, file_facts=[f["title"] for f in forensics_result.get("findings", [])]),
+            scan_links(links_to_scan(all_urls)))
 
-        # Step 4 — Master verdict
+        # Step 4 — Master verdict. What the file can do counts as much as what it
+        # says, but finding nothing there (UNKNOWN) must not undo a SAFE answer.
         master_verdict = escalate_verdict(llm_result.get("summary", {}).get("verdict", "UNKNOWN"),
-                                          link_verdicts(osint_results))
+                                          [*link_verdicts(osint_results), *([file_verdict] if file_verdict != "UNKNOWN" else [])])
 
         return {
             "forensics":      forensics_result,

@@ -55,6 +55,8 @@ class _HTMLReader(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.parts: list[str] = []
         self.links: list[str] = []
+        self.anchors: list[tuple[str, str]] = []  # (visible text, address) of every <a>
+        self._open: tuple[str, int] | None = None
         self._skip = 0
 
     def handle_starttag(self, tag, attrs):
@@ -66,20 +68,38 @@ class _HTMLReader(HTMLParser):
         target = a.get("href") if tag in ("a", "area") else a.get("action") if tag == "form" else None
         if target and re.match(r"https?://", target.strip(), re.IGNORECASE):
             self.links.append(target.strip())
+            if tag == "a":
+                self._open = (target.strip(), len(self.parts))
 
     def handle_endtag(self, tag):
         if tag in ("style", "script", "title"):
             self._skip = max(0, self._skip - 1)
+        if tag in self.BLOCK:  # else "…is waiting.</p>www.shop.com" becomes the address "waiting.www.shop.com"
+            self.parts.append("\n")
+        if tag == "a" and self._open:
+            target, start = self._open
+            self.anchors.append(("".join(self.parts[start:]).strip(), target))
+            self._open = None
 
     def handle_data(self, data):
         if not self._skip:
             self.parts.append(data)
 
 
-def read_html(html: str) -> tuple[str, list[str]]:
-    """(visible text, link targets) of an HTML document. Nothing is fetched or run."""
+def _parsed(html: str) -> _HTMLReader:
     reader = _HTMLReader()
     reader.feed(html)
     reader.close()
+    return reader
+
+
+def read_anchors(html: str) -> list[tuple[str, str]]:
+    """(visible text, address) of every link, to compare what is shown with what opens."""
+    return _parsed(html).anchors
+
+
+def read_html(html: str) -> tuple[str, list[str]]:
+    """(visible text, link targets) of an HTML document. Nothing is fetched or run."""
+    reader = _parsed(html)
     text = re.sub(r"[ \t\xa0]+", " ", "".join(reader.parts))
     return re.sub(r"\s*\n\s*", "\n", text).strip(), list(dict.fromkeys(reader.links))

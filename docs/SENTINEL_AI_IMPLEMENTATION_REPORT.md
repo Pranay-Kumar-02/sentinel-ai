@@ -2,6 +2,36 @@
 
 What each branch changed, how it was checked, and what was not checked. Newest first.
 
+## `feat/file-email-findings`
+
+### 1. Changes
+- **What a file can do** (`backend/core/fileparts.py`). Nothing in the file is run and no address in it is opened by this step.
+  - PDF: starts a program, runs a script, sends a form, contacts another computer, has files attached, is locked, or has a link that shows one address and opens another.
+  - Word: macros, a template or other content loaded from the internet, fields that start a program, packed programs, misleading links.
+  - Any file: a name that hides its real ending or does not match the content. A payment QR code is explained, not raised as an alarm.
+- **Emails**: attachment names (programs, disk images, macro files, web pages, archives) and misleading links.
+- **Verdict**: a finding with high severity and high confidence makes a file DANGEROUS, a medium pair SUSPICIOUS. "Nothing found" never makes it SAFE. The AI model gets only the titles of these findings, never text from the file.
+- **Pages and exports**: the findings, their places, a row "Inside of the file", attached files and limits. Advice about the file comes before the AI's advice, because the AI reads only the words. The picker accepts `.docm`, `.dotx` and `.dotm`.
+- **Repaired on the way**: the end of a paragraph was glued to the next link in HTML emails, which produced an address that does not exist; macro files could not be read; a picture with several QR codes gave only the first; codes in capital letters were not seen as links.
+
+### 2. Verification
+
+| Check | Result |
+|---|---|
+| Backend tests, two halves | 630 passed, 1 skipped (Tesseract is not installed here) |
+| Frontend tests, two halves; build | 366 passed; build works; lint has the 2 known older errors |
+| False alarms on 48 honest documents that came with installed software (5 PDF, 43 Word) | none. The first run raised 2 PDFs, because an address was cut at the end of a line; repaired |
+| Time | under 0.1 s for a Word file, up to 1.8 s for a 169-page PDF |
+| Six made-up files in Chrome with a local backend without keys (dangerous PDF, macro file, email, locked PDF, plain PDF, payment code) | expected result each time, no script errors, nothing too wide at 320, 390, 768, 1024 and 1440 px |
+| STIX files of these six | 6 of 6 valid for the official checker, read by MISP's converter |
+
+### 3. Not verified / limitations
+- **No real malicious files were used**, only harmless ones made for the tests. How many real ones are caught is not measured.
+- The honest set is small and has few PDFs, and none of its files is a real letter or invoice.
+- Not a virus scan: the code of a macro or script is not judged. Attachments of an email are judged by name only.
+- Not read: `.doc`, `.xls`, `.ppt`, QR codes printed inside a PDF, links on PDF pages after the 50th.
+- Not tried with the real AI model; only the tests cover how its verdict is combined with these findings.
+
 ## `feat/export-reports`
 
 ### 1. Changes

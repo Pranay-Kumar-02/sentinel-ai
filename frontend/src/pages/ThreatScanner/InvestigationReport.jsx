@@ -12,7 +12,7 @@ import { plainFlag } from "../../utils/domainReport";
 import { formatDomainAge, formatSafeBrowsing, formatVirusTotalResult } from "../../utils/formatters";
 import { reportView } from "../../utils/reportView";
 import { calculateRiskScore, normalizeVerdict } from "../../utils/riskCalculator";
-import { allFindings, checkRows, checkedText, linkChecks, nextSteps } from "../../utils/scanReport";
+import { allFindings, checkRows, checkedText, linkChecks, whatToDo } from "../../utils/scanReport";
 import { sha256 } from "../../utils/stix";
 import AIReasoning from "./AIReasoning";
 import EmailDetails, { EmailProof } from "./EmailDetails";
@@ -92,7 +92,7 @@ export default function InvestigationReport({ result, input, label, file: origin
     const email = result.email_forensics;
     const hash = useFingerprint(original);
     const report = useMemo(() => scanCase(result, { input, label, sha256: hash }), [result, input, label, hash]);
-    const steps = view.recommendations.length ? view.recommendations : nextSteps(result);
+    const steps = whatToDo(result);
 
     return (
         <div className="ns-work">

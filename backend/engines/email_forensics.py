@@ -8,8 +8,9 @@ from core.netguard import is_public_ip
 from core import emailauth
 from core.domain import check_typosquatting, hostname_from
 from core.errors import public_error
+from core.fileparts import misleading_link, risky_names
 from core.findings import Finding
-from core.urls import extract_urls, read_html
+from core.urls import extract_urls, read_anchors, read_html
 
 
 # ── HELPERS ────────────────────────────────────────────────────────────────────
@@ -64,6 +65,20 @@ def read_body(msg) -> tuple[str, list[str]]:
             plain.append(_part_text(part))
     body = "\n".join(plain).strip() or "\n".join(html_text).strip()
     return body, list(dict.fromkeys(links + extract_urls(body)))
+
+
+def read_parts(msg) -> tuple[list[tuple[str, str]], list[str]]:
+    """(links with their visible text, names of attached files)."""
+    anchors, names = [], []
+    for part in msg.walk():
+        if part.is_multipart():
+            continue
+        name = decode_mime_header(part.get_filename() or "")
+        if name:
+            names.append(name)
+        elif part.get_content_type() == "text/html" and part.get_content_disposition() != "attachment":
+            anchors += read_anchors(_part_text(part))
+    return anchors, names
 
 
 # ── IP GEOLOCATION ─────────────────────────────────────────────────────────────
@@ -203,8 +218,17 @@ def _signal(weight, **kw) -> dict:
     return {"_weight": weight, **kw}
 
 
-def score_email(auth: dict, spoof: dict, body_urls: list, sender_domain: str, geo: dict) -> list[dict]:
-    out = []
+# A finding about an attachment or a link, by (severity, confidence).
+_PART_WEIGHT = {("high", "high"): 50, ("high", "medium"): 30, ("medium", "medium"): 25}
+
+
+def score_email(auth: dict, spoof: dict, body_urls: list, sender_domain: str, geo: dict,
+                anchors: list | None = None, attachments: list | None = None) -> list[dict]:
+    out = [_signal(_PART_WEIGHT.get((f["severity"], f["confidence"]), 5), **{**f, "source": _SOURCE_SENTINEL})
+           for f in risky_names(attachments or [], "email")]
+    # Newsletters count clicks through another domain, so this alone does not raise the verdict.
+    out += [_signal(30 if f["severity"] == "high" else 10, **{**f, "source": _SOURCE_SENTINEL})
+            for f in misleading_link(anchors or [], "link in the email")]
     spf, dkim_r, dmarc = auth["spf"], auth["dkim"], auth["dmarc"]
     receiver = auth.get("receiver")
 
@@ -338,6 +362,7 @@ async def analyze_email_headers(raw_email: str) -> dict:
             sender_domain = from_header.split("@")[-1].strip()
 
         body, body_urls = read_body(msg)
+        anchors, attachments = read_parts(msg)
 
         # Parse received header chain
         hop_chain = parse_received_headers(received_hdrs)
@@ -366,7 +391,7 @@ async def analyze_email_headers(raw_email: str) -> dict:
         }
 
         retrieved_at = datetime.now(UTC).isoformat(timespec="seconds")
-        signals = score_email(auth, spoof_check, body_urls, sender_domain, geo_data)
+        signals = score_email(auth, spoof_check, body_urls, sender_domain, geo_data, anchors, attachments)
         risk_flags = [f["title"] for f in signals]
         risk_score = sum(f.pop("_weight") for f in signals)
         findings = [Finding(retrieved_at=retrieved_at, **f).to_dict() for f in signals]
@@ -406,6 +431,7 @@ async def analyze_email_headers(raw_email: str) -> dict:
             "retrieved_at":      retrieved_at,
             "display_name_analysis": spoof_check,
             "body_urls":         body_urls,
+            "attachments":       attachments[:50],
             "body_preview":      body[:500] if body else "",
             "risk_score":        risk_score,
             "risk_flags":        risk_flags,

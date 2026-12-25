@@ -79,6 +79,8 @@ QR code phishing, often called "quishing," is a fast-growing attack category bui
 
 PDF and DOCX analysis closes another common gap: invoice fraud and malicious document attachments remain one of the most effective Business Email Compromise vectors precisely because most people trust attachments more than they trust plain-text links.
 
+Beyond the words, Sentinel looks at **what the file is able to do**, without running anything in it: a PDF that starts a program or a script, macros and templates loaded from the internet in a Word file, hidden attachments, links that show one address and open another, and file names that hide their real ending. Each finding names the exact place, how sure it is, and what could be harmless about it. This is not a virus scan.
+
 ---
 
 ## Email Analyzer
@@ -90,6 +92,8 @@ PDF and DOCX analysis closes another common gap: invoice fraud and malicious doc
 **SPF, DKIM, and DMARC** are the real cryptographic and DNS-based mechanisms that determine whether a mail server was actually authorized to send email on behalf of a given domain. Almost no ordinary user has ever seen this data directly, even though it is the single most reliable technical signal available for detecting a spoofed sending domain. Surfacing it in plain language is one of the highest-leverage things this feature does.
 
 **Hop-chain tracing** reconstructs the real path a message took through mail servers on its way to the inbox, which can reveal a mismatch between an email's claimed origin and its actual technical route — something a spoofed "From" address alone will never show.
+
+**Attachments and links** are checked too: attached programs, disk images, macro files and web pages are recognised by their names, and a link whose text shows one address but opens another is pointed out. The content of an attachment is not opened; upload it to the Forensics Lab for that.
 
 **Business Email Compromise detection** targets a specific, financially devastating attack category: fraudulent "urgent wire transfer" requests that impersonate an executive or vendor, an attack pattern responsible for billions of dollars in real annual losses precisely because it targets organizational trust rather than technical vulnerabilities.
 

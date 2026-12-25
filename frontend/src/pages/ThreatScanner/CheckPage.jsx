@@ -25,7 +25,8 @@ function planned(type, engines) {
     const link = plannedLinkChecks(engines);
     if (type === SCAN_TYPES.URL) return link;
     const read = { [SCAN_TYPES.EMAIL]: "Sender and route checks", [SCAN_TYPES.QR]: "QR code reader", [SCAN_TYPES.PDF]: "PDF text reader", [SCAN_TYPES.DOCX]: "Word text reader", file: "Text, link and QR reader", [SCAN_TYPES.SCREENSHOT]: "Text reader for images" }[type];
-    return [...(read ? [ready(read)] : []), ready("Sentinel’s own rules"), plannedEngine("AI model", engines.ai), ...link.slice(1).map((r, i) => (i ? r : { ...r, name: type === SCAN_TYPES.EMAIL ? "Links, up to two" : "Links, up to three" }))];
+    const inside = [SCAN_TYPES.PDF, SCAN_TYPES.DOCX, "file"].includes(type) ? "Macros, scripts and hidden files" : type === SCAN_TYPES.EMAIL ? "Attachment names" : null;
+    return [...(read ? [ready(read)] : []), ...(inside ? [ready(inside)] : []), ready("Sentinel’s own rules"), plannedEngine("AI model", engines.ai), ...link.slice(1).map((r, i) => (i ? r : { ...r, name: type === SCAN_TYPES.EMAIL ? "Links, up to two" : "Links, up to three" }))];
 }
 
 /**

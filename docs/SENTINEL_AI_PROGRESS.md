@@ -29,7 +29,7 @@ PRs #1–#11 were merged into `main` in order on 2026-12-22, and CI passed on th
 |---|---|
 | Remove fabricated metrics and inaccurate claims | Done (`feat/evidence-findings`) |
 | Evidence model, step 1: `/osint` | Done (`feat/evidence-findings`) |
-| Evidence model for `/analyze`, email, breach | Not started |
+| Evidence model for email and files | Done (`feat/file-email-findings`) |
 | Labelled evaluation set (phishing + legitimate URLs) | Look-alike detector and rule-based scam/phishing messages done (dev + held-out) |
 | KEV + EPSS CVE view (D3) | Done (`feat/eval-and-cve-priority`) |
 | Email authentication from evidence | Done (`feat/eval-and-cve-priority`) |

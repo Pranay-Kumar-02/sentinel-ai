@@ -10,12 +10,13 @@
 //   techniques: [{ id, name }] }                        suggested by the AI model
 
 import { analysisMode } from "./analysisMode";
+import { defangText } from "./cmdCheck";
 import { STATUS_META } from "./ctWatch";
 import { tierStyle } from "./cvePriority";
 import { packageLabel, safeHttpsUrl, upgradePlan } from "./depsReport";
 import { dayText, domainHeadline, runsOn, sourceChecks } from "./domainReport";
 import { reportView } from "./reportView";
-import { allFindings, checkRows, checkedText, headline, linkChecks, nextSteps } from "./scanReport";
+import { allFindings, checkRows, checkedText, headline, linkChecks, nextSteps, whatToDo } from "./scanReport";
 import { normalizeVerdict } from "./riskCalculator";
 
 const IP4 = /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?!$)|$)){4}$/;
@@ -102,17 +103,17 @@ export function scanCase(result, { input = "", label = "Message", sha256 = null 
         verdict: normalizeVerdict(view.verdict), title: head.title, summary: head.why,
         when: result.retrieved_at ?? email?.retrieved_at ?? null,
         text: checkedText(result, input) || null,
-        findings: allFindings(result),
-        steps: view.recommendations.length ? view.recommendations : nextSteps(result),
+        findings: allFindings(result).map((f) => (f.places?.length > 1 ? { ...f, places: f.places.slice(0, 5).map((p) => defangText(p.code)), more: Math.max(0, f.count - 5) } : { ...f, places: [] })),
+        steps: whatToDo(result),
         checks: checkRows(result),
         facts: facts([
             ["From", h.from], ["Reply to", h.reply_to], ["Subject", h.subject], ["Date in the email", h.date],
-            ["Sender proved (SPF, DKIM, DMARC)", email && [email.authentication?.spf, email.authentication?.dkim, email.authentication?.dmarc].map((x) => (typeof x === "string" ? x : x?.result ?? x?.status ?? "none")).join(", ")],
-            ["File", name], ["SHA-256", name && sha256], ["Kind of attack", view.attackType],
+            ["Sender proved (SPF, DKIM, DMARC)", email && [email.authentication?.spf, email.authentication?.dkim, email.authentication?.dmarc].map((x) => (typeof x === "string" ? x : x?.result ?? x?.status ?? "none")).join(", ").replaceAll("_", " ")],
+            ["Attached files", email?.attachments?.join(", ")], ["File", name], ["SHA-256", name && sha256], ["Kind of attack", view.attackType],
             ["AI model's confidence", view.confidence !== null && `${view.confidence}%`],
             ["Phone numbers in it", view.phones.join(", ")],
         ]),
-        notes: [notice, PICTURE.test(name ?? "") && file.extracted_text && READ, view.explainedByAi && view.explanation && `The AI model's own words, which can be wrong: ${view.explanation}`].filter(Boolean),
+        notes: [notice, ...(file?.inspection?.limits ?? []), PICTURE.test(name ?? "") && file.extracted_text && READ, view.explainedByAi && view.explanation && `The AI model's own words, which can be wrong: ${view.explanation}`].filter(Boolean),
         seen: [...(name && sha256 ? [{ type: "file", value: sha256, name }] : []), ...seen.list()],
         links, techniques: view.techniques.map((t) => ({ id: t.id, name: t.name })),
     };

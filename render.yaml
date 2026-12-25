@@ -27,7 +27,13 @@ services:
   #   envVars:
   #     - key: TRUSTED_PROXY_HOPS   # required on Render, see backend/.env.example
   #       value: "1"
-  #     - key: OPENROUTER_API_KEY
+  #     - key: OPENROUTER_API_KEY     # any one AI key is enough, more keys mean more free answers
+  #       sync: false
+  #     - key: GROQ_API_KEY
+  #       sync: false
+  #     - key: CLOUDFLARE_ACCOUNT_ID
+  #       sync: false
+  #     - key: CLOUDFLARE_API_TOKEN
   #       sync: false
   #     - key: VIRUSTOTAL_API_KEY
   #       sync: false

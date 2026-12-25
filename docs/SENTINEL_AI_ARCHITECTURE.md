@@ -13,11 +13,12 @@ FastAPI (stateless, one process)
    ├─ core/      analyzer (LLM), llm, domain, netguard, uploads, errors, findings,
    │             emailauth (SPF/DKIM/DMARC from evidence), vulnintel (KEV + EPSS),
    │             fileparts (what a PDF or Word file can do, attachment names),
-   │             aiwords (takes promises of safety out of the AI answer)
+   │             aiwords (takes promises of safety out of the AI answer),
+   │             aiproviders (free AI providers and their limits), notices (plain bank alerts)
    ├─ engines/   osint, forensics, email_forensics, threat_feed
    └─ routers/   breach, chat, cve, qr, typosquat, …
         │
-        ▼  outbound (guarded): OpenRouter, VirusTotal, Safe Browsing, RDAP,
+        ▼  outbound (guarded): Groq, Cloudflare Workers AI, OpenRouter, VirusTotal, Safe Browsing, RDAP,
            ip-api, URLhaus, OffSeq Mirage, XposedOrNot, NVD, CISA KEV, FIRST EPSS, DNS
 
 backend/eval/  offline evaluation scripts (not shipped in the API); data is
@@ -47,9 +48,11 @@ crt.sh keyword search (`dNSName=%brand%`, unexpired, 3 attempts, 2 at a time, no
 
 When crt.sh fails or returns nothing, about 380 likely names (brand, lure word, common ending) are looked up in DNS and go through the same ownership triage. The answer is marked `names_only`, says that names outside the list are not covered, and is not saved to the watchlist.
 
-### AI model (`core/llm.py`, `POST /chat`)
+### AI model (`core/llm.py`, `core/aiproviders.py`, `POST /chat`)
 
-Two model groups. The second is asked when the first fails or takes longer than 9 s; the first good answer wins, and after 28 s the rules decide alone. Reasoning is switched off, because it can use up the whole answer. Links are scanned while the model reads. `/chat` serves the Copilot with instructions kept on the server; the page falls back to built-in answers when it returns 503.
+Up to four routes, in the order Groq, Cloudflare, OpenRouter main, OpenRouter reserve; a provider without a key is left out. The next route is asked when one fails or is silent for 5 s (OpenRouter 9 s); the first good answer wins, and after 28 s the rules decide alone. A provider that reports its limit is skipped until the limit ends (Groq: `retry-after`; Cloudflare and OpenRouter: midnight UTC). `/health` lists the providers that are set up and ready. The same message is answered from memory for an hour, found by a hash. Copilot answers are kept only for a first question without a check behind it.
+
+When the AI says SAFE and the rules found a scam sign, a different model is asked too and its verdict counts. `core/notices.py` recognises bank alerts and one-time codes that ask for nothing and tells the model so; it never decides a verdict. Reasoning is switched off, because it can use up the whole answer. Links are scanned while the model reads. `/chat` serves the Copilot with instructions kept on the server; the page falls back to built-in answers when it returns 503.
 
 ### Text analysis without AI (`core/textrules.py`)
 

@@ -10,7 +10,7 @@ from engines.forensics import run_forensics
 from engines.email_forensics import analyze_email_headers
 from engines import threat_feed
 from engines.threat_feed import fetch_recent_threats
-from core import vulnintel
+from core import aiproviders, vulnintel
 from core.errors import public_error
 from routers.breach import breach_details
 from contextlib import asynccontextmanager
@@ -191,7 +191,8 @@ async def root():
 async def health():
     # Render sets RENDER_GIT_COMMIT; scripts/smoke_live.py uses it to tell when
     # a deploy is live. None anywhere else.
-    return {"status": "healthy", "version": "3.0.0", "commit": os.getenv("RENDER_GIT_COMMIT")}
+    return {"status": "healthy", "version": "3.0.0", "commit": os.getenv("RENDER_GIT_COMMIT"),
+            "ai": aiproviders.status()}
 
 @app.post("/analyze")
 async def analyze(request: AnalysisRequest):

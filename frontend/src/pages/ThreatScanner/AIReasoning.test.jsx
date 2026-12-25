@@ -38,4 +38,19 @@ describe("AIReasoning", () => {
         render(null);
         expect(container.textContent).toBe("");
     });
+
+    it.each([
+        ["SAFE", /Both models saw no scam/],
+        ["DANGEROUS", /its answer counts/],
+    ])("says that a second model was asked (%s)", (verdict, words) => {
+        container = document.createElement("div");
+        document.body.appendChild(container);
+        root = createRoot(container);
+        const ai = { ai_status: "ok", explanation: "Because.", model_used: "m" };
+
+        render({ ai_analysis: ai });
+        expect(container.textContent).not.toMatch(/second/);
+        render({ ai_analysis: { ...ai, second_opinion: { first_verdict: "SAFE", second_verdict: verdict } } });
+        expect(container.textContent).toMatch(words);
+    });
 });

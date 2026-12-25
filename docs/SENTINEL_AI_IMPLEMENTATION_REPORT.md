@@ -2,6 +2,40 @@
 
 What each branch changed, how it was checked, and what was not checked. Newest first.
 
+## `feat/free-ai-providers`
+
+Roadmap number 2, free only: AI answers that do not run out, come faster and are right more often.
+
+### 1. Changes
+- **Three free providers** that take over from each other: Groq, Cloudflare Workers AI, OpenRouter. One key is enough. A used-up provider is skipped until its limit ends, so nobody waits for it. `/health` shows which are ready.
+- **The same message is answered from memory** for an hour: no wait, no quota. Memory only, found by a hash.
+- **Second opinion.** When the AI says SAFE but the rules found a scam sign, a different model is asked and its verdict counts. The page says so.
+- **Fewer false alarms.** The AI was told "Impersonated brands detected" whenever a bank was named, and had no description of an ordinary message. It now gets clear verdict rules, neutral facts and the deciding question last. `core/notices.py` recognises bank alerts and one-time codes that ask for nothing.
+- `eval/ai_accuracy.py`: 16 made-up messages against a running site, for accuracy and speed.
+
+### 2. Verification
+
+| Check | Result |
+|---|---|
+| Backend tests | 712 passed, 1 skipped (Tesseract not installed) |
+| Frontend tests; build | 392 passed; build works; lint has the 2 known older errors |
+| Live site before the change, 16 made-up messages, 2026-12-25 | 14 right; an OTP and a bank alert were called suspicious; middle 6.8 s, slowest 17.1 s |
+| Chrome with a local model in place of Cloudflare and a Groq that is used up | Groq asked once, then skipped; second provider answered; repeated message in 0.1 s; no script errors at 1440 and 390 px |
+
+Same small local model (`qwen3:4b-instruct`), old and new version, held-out messages (`eval/evaluate_scam_india.py`):
+
+| Messages | Flagged before | Flagged now |
+|---|---|---|
+| Real bank alerts, false alarms | 77 of 80 | 29 of 80 |
+| Reported messages labelled genuine, false alarms | 80 of 85 | 58 of 85 |
+| Reported messages labelled scam, caught | 85 of 85 | 84 of 85 |
+
+### 3. Not verified / limitations
+- **Groq and Cloudflare were never asked.** There are no keys on the development computer; their requests and errors follow their documentation and are mocked in tests.
+- The table shows the direction, not the accuracy of the live models, which are much larger. The small model still flags many adverts and alerts with a number to call.
+- Speed with the new providers is unknown until `eval.ai_accuracy` runs on the live site with keys.
+- Limits and saved answers are forgotten when the server restarts or sleeps.
+
 ## `feat/incident-clock`
 
 Roadmap number 6: who has to be told about an incident, by when and with what.

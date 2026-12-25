@@ -151,7 +151,7 @@ Just as importantly, the platform's confidence scoring is honest about its own l
 
 The frontend is built in React with Vite and plain CSS. The home page is one Three.js scene with custom shaders, lit with a CC0 light from Poly Haven; its Earth is made from NASA pictures and Terrain Tiles on AWS. GSAP moves the page and the scene on one clock, and Lenis smooths the scroll. Tool pages load no 3D engine. How it works is described in [docs/HOME_PROTECTED_PLANET.md](docs/HOME_PROTECTED_PLANET.md).
 
-The backend runs on FastAPI with Python 3.12, fully asynchronous throughout via httpx, so multiple external intelligence checks can run concurrently rather than blocking on each other one at a time. LLM reasoning is served through OpenRouter, which routes each request across multiple underlying models rather than depending on a single provider.
+The backend runs on FastAPI with Python 3.12, fully asynchronous throughout via httpx, so multiple external intelligence checks can run concurrently rather than blocking on each other one at a time. LLM reasoning comes from open-weight models on the free plans of Groq, Cloudflare Workers AI and OpenRouter. One key is enough; with more, the next provider answers when one is used up, slow or down.
 
 Document intelligence is handled by Tesseract for OCR, pyzbar for QR code decoding, PyMuPDF for PDF parsing, and python-docx for Word document extraction.
 
@@ -171,6 +171,10 @@ pip install -r requirements.txt
 Create a `.env` file inside `backend/` with the following, all of which have free tiers generous enough for full development use:
 
 ```
+# One AI key is enough; see backend/.env.example
+GROQ_API_KEY=
+CLOUDFLARE_ACCOUNT_ID=
+CLOUDFLARE_API_TOKEN=
 OPENROUTER_API_KEY=your_key_here
 VIRUSTOTAL_API_KEY=your_key_here
 GOOGLE_SAFE_BROWSING_KEY=your_key_here

@@ -2,6 +2,25 @@
 
 What each branch changed, how it was checked, and what was not checked. Newest first.
 
+## `feat/repo-check-action`
+
+**Repo Check for pull requests**: a GitHub Action (`repo-check/`) with the rules of the Repo Check page (R39, R40). It fails when a change adds something that would start an attack, a hijacked package version, hidden text for AI agents, or a settings file it cannot read.
+
+- Files are read through GitHub's API at one commit. Nothing is checked out, installed or run, and it needs no secret. Only what is new compared with the target branch counts.
+- What a pull request contains is treated as hostile in the log and the report.
+- Rules, for page and action: capital letters (`.VSCode`), detours (`x/../.claude`) and `cd folder && node script` no longer hide a script. The action also follows links; the page names links that it does not follow.
+- The page shows the workflow file, fixed to the newest commit. The browser asks GitHub for that commit only on a click.
+
+| Check (2026-12-25) | Result |
+|---|---|
+| 33 tests with a made-up GitHub, and nine protections removed one at a time | Each removal made a test fail. A tenth (log lines) did not at first; a test was added |
+| 8 real pull requests of next.js, VS Code, Vite and uv, and this repository | None flagged, 5 to 10 s, 5 to 11 requests each. Requests went through the `gh` program |
+| Install and start steps in a folder with planted `json.py`, `httpx.py`, `pip` and others | None of them ran |
+| Settings files that cannot be read, in 521 honest repositories | 4 of 8,107 files. A change to such a file fails the check |
+| The five measured sets, before and after the rule change | Same results: [eval/repocheck.md](eval/repocheck.md) |
+| Page section at nine widths, with copying | Pass, in headless Chrome |
+| Not checked | A run on GitHub's own computers (the new CI job does that first), macOS and Windows runners, a real infected pull request |
+
 ## Live threats globe (on `feat/repo-check`)
 
 The Live threats page opens with a 3D globe. Each ray is one real attack on a decoy server, drawn 45 seconds after it happened.

@@ -152,6 +152,15 @@ it("Repo Check: shows what would start, the attack and the order of recovery", a
     await until(() => text().includes("Enter a repository as owner/name"));
 });
 
+it("Repo Check: asks GitHub for a commit only when somebody wants the workflow file", async () => {
+    await open("/repo");
+    expect(calls("/commits/main")).toHaveLength(0);
+    answers["/commits/main"] = { sha: "c".repeat(40) };
+    await click("Show the workflow file");
+    await until(() => text().includes(`sentinel-ai/repo-check@${"c".repeat(40)}`));
+    expect(text()).toContain("Fixed to commit ccccccc");
+});
+
 it("Secret Scanner: checks the text without sending it anywhere", async () => {
     await open("/secrets");
     await click("Load an example");

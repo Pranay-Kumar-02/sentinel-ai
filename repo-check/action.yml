@@ -1,0 +1,37 @@
+name: Sentinel Repo Check
+description: Finds files in a pull request that would run a program on your computer when you open or install it, and locked packages that are known malware.
+author: Pranay Kumar Vonamala
+branding:
+  icon: shield
+  color: gray-dark
+
+inputs:
+  fail-on:
+    description: "Which findings fail the check: high, medium or never"
+    default: high
+  token:
+    description: "Reads the files through GitHub's API. The token of the workflow with contents: read is enough."
+    default: ${{ github.token }}
+
+outputs:
+  verdict:
+    description: DO_NOT_OPEN, LOOK_FIRST, INCOMPLETE, NOTHING_SUSPICIOUS or NOTHING_TO_READ
+    value: ${{ steps.check.outputs.verdict }}
+
+# -I keeps Python from loading modules out of the current folder, which can hold a checked-out pull request.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        python=$(command -v python3 || command -v python) || { echo "::error::Repo Check needs Python 3.11 or later."; exit 2; }
+        "$python" -I -c 'import sys; sys.exit(sys.version_info < (3, 11))' || { echo "::error::Repo Check needs Python 3.11 or later. Use a newer runner, or actions/setup-python before this step."; exit 2; }
+        "$python" -I -m pip install --quiet --disable-pip-version-check --no-deps --require-hashes --only-binary :all: --target "$RUNNER_TEMP/sentinel-repo-check" -r "$GITHUB_ACTION_PATH/requirements.txt"
+    - id: check
+      shell: bash
+      env:
+        FAIL_ON: ${{ inputs.fail-on }}
+        GITHUB_TOKEN: ${{ inputs.token }}
+      run: |
+        python=$(command -v python3 || command -v python)
+        SENTINEL_PACKAGES="$RUNNER_TEMP/sentinel-repo-check" "$python" -I "$GITHUB_ACTION_PATH/check.py"

@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { MAX_FILES, choose, exampleProject, loadFolder, loadRepo, parseTarget, wanted } from "./repoCheck";
+import readme from "../../../repo-check/README.md?raw";
+import { MAX_FILES, choose, exampleProject, loadFolder, loadRepo, newestCommit, parseTarget, wanted, workflowFile } from "./repoCheck";
 
 const SHA = "a".repeat(40);
 const reply = (body, status = 200, headers = {}) => ({ ok: status < 400, status, headers: { get: (h) => headers[h] ?? null }, json: async () => body, text: async () => body });
 
 // backend/tests/test_repocheck.py holds the same list for the server.
-it.each([".vscode/tasks.json", "apps/web/.vscode/tasks.json", "x.code-workspace", ".devcontainer/api/devcontainer.json", ".claude/settings.local.json", ".gemini/settings.json", ".cursor/rules/setup.mdc", ".github/hooks/a.json", ".mcp.json", "package.json", "binding.gyp", ".npmrc", "AGENTS.md", "yarn.lock", "requirements-dev.txt", "mise.toml"])("reads %s", (p) => expect(wanted(p)).toBe(true));
+it.each([".vscode/tasks.json", "apps/web/.vscode/tasks.json", "x.code-workspace", ".devcontainer/api/devcontainer.json", ".claude/settings.local.json", ".gemini/settings.json", ".cursor/rules/setup.mdc", ".github/hooks/a.json", ".mcp.json", "package.json", "binding.gyp", ".npmrc", "AGENTS.md", "yarn.lock", "requirements-dev.txt", "mise.toml", ".VSCode/Tasks.json", "Claude.md"])("reads %s", (p) => expect(wanted(p)).toBe(true));
 it.each([".claude/setup.mjs", "node_modules/a/package.json", "a/b/c/d/package.json", "examples/app/package.json", "src/index.js", ".env", ".vscode/settings.json"])("leaves %s alone", (p) => expect(wanted(p)).toBe(false));
 
 it.each([
@@ -47,6 +48,20 @@ describe("loadRepo", () => {
         const f = async (url) => (url.includes("raw.") ? reply("", 500) : reply({ sha: SHA, tree: [{ type: "blob", path: ".npmrc", size: 3 }] }));
         await expect(loadRepo(target, { fetchFn: f })).rejects.toThrow(/did not return .npmrc/);
     });
+});
+
+it("does not read links as settings, and names those that matter", async () => {
+    const tree = [[".vscode", "120000"], ["docs/latest", "120000"], [".claude/settings.json", "120000"], [".npmrc", "100644"]].map(([path, mode]) => ({ type: "blob", path, mode, size: 9 }));
+    const res = await loadRepo(parseTarget("o/r"), { fetchFn: async (url) => (url.includes("raw.") ? reply("x=1") : reply({ sha: SHA, tree })) });
+    expect(res.links).toEqual([".vscode", ".claude/settings.json"]);
+    expect(res.files.map((f) => f.path)).toEqual([".npmrc"]);
+});
+
+it("shows the same workflow file as the instructions, fixed to a real commit", async () => {
+    expect(readme.replaceAll("\r", "")).toContain(`\`\`\`yaml\n${workflowFile("COMMIT")}\`\`\``);
+    expect(await newestCommit({ fetchFn: async () => reply({ sha: SHA }) })).toBe(SHA);
+    await expect(newestCommit({ fetchFn: async () => reply({ sha: "main; rm" }) })).rejects.toThrow(/did not name/);
+    await expect(newestCommit({ fetchFn: async () => reply({}, 429) })).rejects.toThrow(/limit/);
 });
 
 it("reads a chosen folder without its own name in the paths", async () => {

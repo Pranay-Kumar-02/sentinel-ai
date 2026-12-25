@@ -15,6 +15,7 @@ normal, so it is listed and not reported as a problem.
 from __future__ import annotations
 
 import json
+import posixpath
 import re
 import tomllib
 from datetime import UTC, datetime
@@ -36,14 +37,15 @@ BIG_SCRIPT = 150_000
 HUGE_SCRIPT = 500_000
 
 _DIR = r"^(?:[^/]+/){0,3}"  # nested projects and workspaces, but not test data deep inside
+# Windows and macOS open .VSCode/Tasks.json as .vscode/tasks.json, so upper and lower case count as the same.
 _CONFIG = re.compile(
     _DIR + r"(?:\.vscode/(?:tasks|mcp)\.json|[^/]+\.code-workspace|\.devcontainer(?:/[^/]+)?/devcontainer\.json|\.devcontainer\.json"
     r"|\.claude/settings(?:\.local)?\.json|\.gemini/settings\.json|\.cursor/(?:hooks|mcp)\.json|\.codex/(?:config\.toml|hooks\.json)"
-    r"|\.github/hooks/[^/]+\.json|\.mcp\.json|package\.json|binding\.gyp|\.npmrc|\.envrc|\.?mise\.toml)$")
+    r"|\.github/hooks/[^/]+\.json|\.mcp\.json|package\.json|binding\.gyp|\.npmrc|\.envrc|\.?mise\.toml)$", re.IGNORECASE)
 _GUIDE = re.compile(
-    _DIR + r"(?:\.cursor/rules/.+\.mdc?|\.cursorrules|\.windsurfrules|\.clinerules|CLAUDE\.md|AGENTS\.md|GEMINI\.md|\.github/copilot-instructions\.md)$")
+    _DIR + r"(?:\.cursor/rules/.+\.mdc?|\.cursorrules|\.windsurfrules|\.clinerules|CLAUDE\.md|AGENTS\.md|GEMINI\.md|\.github/copilot-instructions\.md)$", re.IGNORECASE)
 _LOCK = re.compile(
-    _DIR + r"(?:package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|poetry\.lock|uv\.lock|Cargo\.lock|requirements[^/]*\.txt)$")
+    _DIR + r"(?:package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|poetry\.lock|uv\.lock|Cargo\.lock|requirements[^/]*\.txt)$", re.IGNORECASE)
 _VENDORED = re.compile(r"(?:^|/)(?:node_modules|vendor|third_party|testdata|fixtures?|__fixtures__|examples?|templates?)/")
 
 # Folders that hold settings of an editor, agent or code host. No build puts program code there.
@@ -312,11 +314,19 @@ def _home(path: str) -> str:
 
 def _script_paths(command: str) -> list[str]:
     clean = re.sub(r"\$\{?(?:CLAUDE_PROJECT_DIR|GEMINI_PROJECT_DIR|CURSOR_PROJECT_DIR|workspaceFolder|PWD)(?::-[^}]*)?\}?[\"']?[/\\]?|\$\(git rev-parse --show-toplevel\)[\"']?/?", " ", command)
-    return [m.removeprefix("./").replace("\\", "/") for m in _SCRIPT.findall(clean)]
+    into = re.match(r"\s*cd\s+[\"']?([\w./\\@-]+)[\"']?\s*(?:&&|;)", clean)  # cd .claude && node setup.mjs
+    folder = into.group(1).replace("\\", "/") if into else ""
+    return [posixpath.normpath(posixpath.join(folder, m.replace("\\", "/"))) for m in _SCRIPT.findall(clean)]
+
+
+def _size(paths: dict[str, int], path: str) -> int:
+    """Size of a file, whose name may be written in other upper and lower case than in the command."""
+    return paths.get(path) or next((n for p, n in paths.items() if p.lower() == path.lower()), 0) or 0
 
 
 def _foreign(run: dict, script: str) -> str | None:
     """The other tool whose folder holds the script, or None."""
+    script = script.lower()
     home = _TOOL_DIRS.get(script.split("/")[0])
     if not home or "/" not in script or script.startswith(".github/hooks/"):
         return None
@@ -346,7 +356,7 @@ def check(files: dict[str, str], paths: dict[str, int] | None = None) -> dict:
         if not _CONFIG.match(path):
             continue
         try:
-            starts, doc = _starts(path, text)
+            starts, doc = _starts(path.lower(), text)
         except (ValueError, RecursionError, yaml.YAMLError):
             if text.strip():
                 errors.append({"file": path, "error": "It is not valid, so its settings could not be read."})
@@ -368,7 +378,7 @@ def _command(run: dict, paths: dict[str, int], hit) -> None:
     for script in run["scripts"]:
         home = _foreign(run, script)
         if home:
-            size = paths.get(_home(run["file"]) + script)
+            size = _size(paths, _home(run["file"]) + script)
             # Every starter reported or found so far sits directly in the folder. Deeper ones were real helper programs.
             hit("hidden-start", "high" if script.count("/") == 1 else "medium", *where, command, f"The {run['tool']} settings start {script}, which is in the {home} folder"
                 + (f" ({size:,} bytes)" if size else ""), "high")
@@ -394,13 +404,13 @@ def _command(run: dict, paths: dict[str, int], hit) -> None:
 
 
 def _settings(path: str, text: str, doc, hit) -> None:
-    name = PurePosixPath(path).name
+    name = PurePosixPath(path.lower()).name
     if name == ".npmrc":
         for m in re.finditer(r"^\s*git\s*=\s*(\S+)", text, re.MULTILINE):
             if re.search(r"node|bun|python|\.(?:js|mjs|cjs|sh|cmd|bat)$", m.group(1), re.IGNORECASE):
                 hit("git-swap", "high", path, text.count("\n", 0, m.start(1)) + 1, m.group(0).strip(), f"git is set to {m.group(1)}")
         return
-    if PurePosixPath(path).parent.name != ".claude":
+    if PurePosixPath(path.lower()).parent.name != ".claude":
         return
     doc = _dict(doc)
     if doc.get("enableAllProjectMcpServers") is True:
@@ -431,21 +441,21 @@ def _guide(path: str, text: str, hit) -> None:
 def _payloads(runs: list[dict], paths: dict[str, int], hits: list[dict], hit) -> None:
     for script in dict.fromkeys(s for r in runs for s in r["scripts"] if r["moment"] in ("open", "agent", "install")):
         users = [r for r in runs if script in r["scripts"]]
-        size, first = max(paths.get(_home(r["file"]) + script) or 0 for r in users), users[0]
+        size, first = max(_size(paths, _home(r["file"]) + script) for r in users), users[0]
         editor, agents = any(r["moment"] == "open" for r in users), sorted({r["tool"] for r in users if r["moment"] == "agent"})
         if any(h["rule"] == "hidden-start" and script in h["reason"] for h in hits):
             continue  # the same script was already reported, with its size
         if size >= HUGE_SCRIPT:
             # Bundled hooks in the tool's own hooks folder exist in honest projects.
             hit("huge-start", "medium" if re.match(r"\.\w+/hooks/", script) else "high", first["file"], first["line"], first["command"], f"{script} has {size:,} bytes", "medium")
-        elif editor and agents and script.split("/")[0] not in _TOOL_DIRS:
+        elif editor and agents and script.split("/")[0].lower() not in _TOOL_DIRS:
             hit("started-everywhere", "medium", first["file"], first["line"], first["command"], f"{script} is started by VS Code and by {' and '.join(agents)}", "medium")
     started = {PurePosixPath(s).parent.as_posix() for r in runs for s in r["scripts"]}
     for path, size in paths.items():
         if any(path in h["reason"] for h in hits):
             continue
         parts = path.split("/")
-        if size and size >= BIG_SCRIPT and len(parts) == 2 and parts[0] in _TOOL_DIRS and re.search(r"\.(?:m?js|cjs|ts|py)$", path):
+        if size and size >= BIG_SCRIPT and len(parts) == 2 and parts[0].lower() in _TOOL_DIRS and re.search(r"\.(?:m?js|cjs|ts|py)$", path, re.IGNORECASE):
             near = parts[0] in started
             hit("payload-size", "high" if near else "medium", path, 1, f"{size:,} bytes",
                 f"{path} has {size:,} bytes" + (", in the folder of a script that starts by itself" if near else ""), "medium")
@@ -469,11 +479,17 @@ RESPONSE = [
 RESPONSE_SOURCES = [{"name": "SafeDep, 9 November 2026", "url": SAFEDEP}, {"name": "StepSecurity, 4 August 2026", "url": CHAINDROP}, {"name": "Ossprey", "url": OSSPREY}]
 
 
-def report(files: dict[str, str], paths: dict[str, int] | None = None, packages: dict | None = None) -> dict:
-    """packages: the result of core.deps.malicious for the lock files, or None when there were none."""
+def hit_key(h: dict) -> tuple:
+    """What makes two hits the same one, wherever the line has moved to."""
+    return h["rule"], h["severity"], h["file"], h["code"], h["reason"]
+
+
+def report(files: dict[str, str], paths: dict[str, int] | None = None, packages: dict | None = None, known: set[tuple] = frozenset()) -> dict:
+    """packages: the result of core.deps.malicious for the lock files, or None when there were none.
+    known: keys (hit_key) of what was there before a change, which is left out."""
     now = datetime.now(UTC).isoformat(timespec="seconds")
     res = check(files, paths)
-    hits = res["hits"]
+    hits = [h for h in res["hits"] if hit_key(h) not in known]
     for m in (packages or {}).get("malicious", []):
         hits.append({"rule": "malicious-package", "severity": "critical", "confidence": "high", "file": m["file"], "line": m["line"],
                      "code": f"{m['name']} {m['version']}", "reason": f"OSV.dev lists this exact version as malware ({m['id']})", "explanation": m["summary"], "url": m["url"],

@@ -27,6 +27,13 @@
 .repo-runs li > span { display: block; margin-top: 3px; color: var(--text-muted); font-size: 13px; overflow-wrap: anywhere; }
 .repo-order { max-width: 88ch; margin-bottom: 14px; }
 .repo-order p { margin: 3px 0 0; color: var(--text-sub); }
+.repo-pulls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px 64px; }
+.repo-file { align-self: center; }
+.repo-file > p { margin: 10px 0 0; }
+.repo-file > p:first-child { margin: 0 0 12px; }
+.repo-file code { font: 400 13.5px var(--font-mono); overflow-wrap: anywhere; }
+.repo-file pre { padding: 22px 28px 24px; background: rgba(0, 0, 0, 0.28); border: 1px solid var(--border); border-radius: 22px; font: 400 13px/1.7 var(--font-mono); }
+.repo-file .look-again { align-items: center; }
 
 /* QR */
 .qr-value { padding: 24px 36px 30px; margin: 0; font-size: 20px; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-wrap; }
@@ -60,7 +67,8 @@
 
 @media (max-width: 1000px) {
   .qr-value { padding: 18px 20px 24px; font-size: 17px; }
-  .repo-runs > section { grid-template-columns: minmax(0, 1fr); }
+  .repo-runs > section, .repo-pulls { grid-template-columns: minmax(0, 1fr); }
+  .repo-file pre { padding: 18px 20px; }
   .pkg-plan li { grid-template-columns: minmax(0, 1fr); padding: 18px 20px; }
   .pkg-key { padding: 12px 20px 16px; }
   .pkg-key .ns-link { min-height: 42px; margin-left: 0; }

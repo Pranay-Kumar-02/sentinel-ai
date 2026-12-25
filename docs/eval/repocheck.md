@@ -21,5 +21,6 @@ The rules were changed after each first pass, so the numbers below are not indep
 - "Clean" means that no sign of infection was seen in the settings. Nobody reviewed the whole code.
 - The one false alarm in the third set was a 674 KB hook, presumed honest and not read. Large hooks in the tool's own `hooks/` folder are now "look first".
 - Four more repositories of the third set could not be read and are not counted.
+- On 2026-12-25 the rules learned capital letters, detours in paths and `cd` before a script. All five sets gave the same results as before.
 - The comparison with OSV malware records is not part of these numbers.
 - The slowest check took under 150 ms without the package lookup. The lookup of 3,896 packages (next.js, one lock file) took 3.1 s.

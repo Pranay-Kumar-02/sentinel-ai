@@ -10,7 +10,8 @@ import Steps from "../../components/Lookup/Steps";
 import Waiting from "../../components/Lookup/Waiting";
 import { ask, postJson, useTask } from "../../hooks/useLookup";
 import { useHandoff } from "../../utils/handoff";
-import { VERDICT_META, byMoment, exampleProject, loadFolder, loadRepo, parseTarget } from "../../utils/repoCheck";
+import { copyText } from "../../utils/clipboard";
+import { VERDICT_META, byMoment, exampleProject, loadFolder, loadRepo, newestCommit, parseTarget, workflowFile } from "../../utils/repoCheck";
 import { locationLabel } from "../../utils/workflowAudit";
 import CodeSheet from "./CodeSheet";
 import "./tools.css";
@@ -28,6 +29,49 @@ const SAFER = [
     "AI coding agents: do not accept the question about trust until you have read the settings listed here.",
 ];
 const count = (n, one, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+
+const GUIDE = "https://github.com/Pranay-Kumar-02/sentinel-ai/tree/main/repo-check";
+const PULLS = [
+    ["Nothing is run", "The check reads the pull request as text and needs only a token that can read."],
+    ["Only new problems count", "What was in the repository before does not block anybody."],
+    ["Make it required", "Choose “Repo Check” as a required status check for your main branch. Otherwise a failed check does not stop a merge."],
+    ["What it cannot stop", "A pull request can change the workflow file itself, so look closely at every change in .github/workflows."],
+];
+
+/** The same check as a GitHub Action. The commit is asked for only when somebody wants the file. */
+function PullRequests() {
+    const { data: commit, error, loading, run } = useTask();
+    const [copied, setCopied] = useState("");
+    const file = commit && workflowFile(commit);
+    return (
+        <section className="repo-pulls">
+            <div>
+                <h2>Check every pull request</h2>
+                <p className="ns-quiet tool-lead">Add this check to your repository on GitHub. It then reads each pull request before anyone opens it, and fails when the change would start an attack.</p>
+                <ul className="tool-list">{PULLS.map(([name, words]) => <li key={name}><b>{name}</b><span>{words}</span></li>)}</ul>
+            </div>
+            <div className="repo-file">
+                {file ? (
+                    <>
+                        <p>Save as <code>.github/workflows/repo-check.yml</code></p>
+                        <pre className="ns-msg" tabIndex={0} aria-label="Workflow file">{file}</pre>
+                        <div className="look-again">
+                            <button type="button" className="ns-btn" data-quiet="" onClick={async () => setCopied(await copyText(file) ? "Copied" : "Your browser blocked copying. Select the text instead.")}>Copy the file</button>
+                            <span role="status" className="ns-quiet">{copied || `Fixed to commit ${commit.slice(0, 7)}, so nobody can change later what it runs.`}</span>
+                        </div>
+                    </>
+                ) : (
+                    <>
+                        <button type="button" className="ns-btn" data-quiet="" disabled={loading} onClick={() => run((signal) => newestCommit({ signal }))}>{loading ? "Asking GitHub" : "Show the workflow file"}</button>
+                        <p className="ns-quiet">Your browser asks GitHub for the newest version.</p>
+                        {error && <p role="alert">{error}</p>}
+                    </>
+                )}
+                <p><a className="ns-link" href={GUIDE} target="_blank" rel="noopener noreferrer">Settings, safety and limits</a></p>
+            </div>
+        </section>
+    );
+}
 
 function Runs({ data }) {
     const groups = byMoment(data);
@@ -130,6 +174,7 @@ export default function RepoCheck() {
                         {" "}{starts === 0 ? data.files_read > 0 && "None of them starts a program by itself." : starts === 1 ? "One command would start without you typing it." : `${starts} commands would start without you typing them.`}
                         {packages?.checked > 0 && ` ${count(packages.checked, "package version")} compared with known malware.`}
                     </p>
+                    {source.links?.length > 0 && <p>{source.links.slice(0, 3).join(", ")} {source.links.length === 1 ? "is a link to another place and was" : "are links to other places and were"} not read. Look there yourself before you open it.</p>}
                     {!verdict && <p>This does not prove that the code is safe. It covers what runs before you read it.</p>}
                     <div className="look-again"><button type="button" className="ns-btn" data-quiet="" onClick={() => reset()}>Check another repository</button></div>
                 </VerdictHead>
@@ -166,6 +211,7 @@ export default function RepoCheck() {
                         <ul className="tool-list">{LOOKS_FOR.map(([name, words]) => <li key={name}><b>{name}</b><span>{words}</span></li>)}</ul>
                     </section>
                 </div>
+                <PullRequests />
             </div>
         </>
     );

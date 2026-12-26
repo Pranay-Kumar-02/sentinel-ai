@@ -21,6 +21,9 @@ function layout(w, h) {
     return { far: 6.6 / Math.min(1, (0.19 * w) / (0.36 * h)), aim: -0.15, sx: 0, free: [w * 0.3, w * 0.72 - 24] };
 }
 
+/** Where the flat map stands: between the same two columns. */
+const between = (w) => (w > 976 ? [w * 0.3, w * 0.72] : null);
+
 function Row({ a, onChoose }) {
     return (
         <>
@@ -110,7 +113,7 @@ export default function Hall({ day }) {
             {scene === "failed" ? (
                 <div className="hall-flat">
                     <FlatMap places={minute.from.filter(([c]) => player.places[c]).map(([c, count]) => ({ name: countryName(c), code: c, count, lon: player.places[c][0], lat: player.places[c][1] }))}
-                        chosen={place && countryName(place)} onChoose={(n) => choose(n && (minute.from.find(([c]) => countryName(c) === n)?.[0] ?? null))} label="Attacks by country of origin" unit="attack" />
+                        chosen={place && countryName(place)} onChoose={(n) => choose(n && (minute.from.find(([c]) => countryName(c) === n)?.[0] ?? null))} label="Attacks by country of origin" unit="attack" room={between} />
                 </div>
             ) : (
                 <Globe ref={globe} player={player} minute={minute} hours={day?.hours} filter={filter} spinning={spinning} still={still} layout={layout} names={phone ? 0 : 3} onShown={onShown} onChoose={choose} onState={setScene} />
@@ -148,7 +151,7 @@ export default function Hall({ day }) {
                         {[2, 1, 0].map((b) => <button key={b} type="button" aria-pressed={band === b} onClick={() => pickBand(band === b ? null : b)}><i className="ns-diamond" data-band={b} aria-hidden="true" />{BANDS[b][0]}<b>{whole.bands[b]}</b></button>)}
                     </div>}
                     <p className="hall-key">
-                        {scene === "failed" ? "This browser cannot draw the 3D globe, so the same data is on a flat map." : none ? "The bars on the steel ring are the last 24 hours, UTC." : "Outlined names: decoys are hit there. Other names: attacks come from there. The bars on the steel ring are the last 24 hours, UTC."}
+                        {scene === "failed" ? "This browser cannot draw the globe, so the same data is on a flat map." : scene === "plain" ? "Your browser has its 3D graphics turned off, so this is a simpler globe with the same live data. For the full one, close the browser fully and open it again." : none ? "The bars on the steel ring are the last 24 hours, UTC." : "Outlined names: decoys are hit there. Other names: attacks come from there. The bars on the steel ring are the last 24 hours, UTC."}
                         {" "}Data: <a className="ns-link" href="https://mirage.offseq.com" target="_blank" rel="noopener noreferrer">OffSeq Cybersecurity</a>, CC BY 4.0.
                     </p>
                 </div>

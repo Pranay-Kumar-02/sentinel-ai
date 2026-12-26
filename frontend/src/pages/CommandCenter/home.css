@@ -15,7 +15,7 @@
 /* Fine grain keeps the long gradients free of bands. */
 .d2-glow::after { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.45; background: var(--grain) 0 0 / 128px; pointer-events: none; }
 .d2-scene { position: absolute; inset: 0 -4% 64px auto; z-index: -1; width: 60%; }
-.d2-scene img { width: 100%; height: 100%; object-fit: contain; }
+.d2-scene :is(img, video) { display: block; width: 100%; height: 100%; object-fit: contain; }
 
 .d2-hero h1 { max-width: 11em; font-size: clamp(52px, min(6.3vw, 12.2vh), 124px); font-weight: 420; letter-spacing: -0.056em; line-height: 0.97; pointer-events: none; }
 .d2-hero h1 span { display: block; margin: -0.06em; padding: 0.06em; overflow: clip; }
@@ -113,6 +113,9 @@
   .d2-hero { min-height: 0; padding: 28px 20px 0; border-radius: 26px; }
   .d2-hero h1 { font-size: clamp(38px, 12.4vw, 104px); }
   .d2-scene { position: relative; inset: auto; width: calc(100% + 40px); height: min(98vw, 620px, 48svh); margin: -14px -20px -6px; }
+  /* The soft edge follows the shape of the box, so the box takes the shape of the picture. */
+  .d2-scene:not([data-state="live"]) { display: grid; grid-template-rows: 100%; align-items: center; }
+  .d2-scene :is(img, video) { height: auto; max-height: 100%; aspect-ratio: 6 / 5; }
   .d2-glow { background:
       radial-gradient(56% min(44vw, 280px) at 50% min(74vw, 460px), rgba(80, 160, 176, 0.24), transparent),
       radial-gradient(90% min(80vw, 520px) at 54% min(84vw, 520px), rgba(24, 70, 80, 0.36), transparent), #080a0c; }

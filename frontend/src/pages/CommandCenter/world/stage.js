@@ -31,8 +31,12 @@ const SAT = 0.062, DOWN = new Vector3(-0.16, 0.46, 0.87).normalize(), FOOT = 0.1
 export const START = {
     yaw: 0, pitch: 0.02, far: 4.55, x: 0, y: 0, z: 0, sx: 0.44, sy: 0, ux: 0, uy: 1, uz: 0,
     shell: 1, open: 0, burst: 0, hold: 1, parcel: 1, scan: 0, sat: 0, look: 0, sweep: 0, bad: 0, fixed: 0, ring: 0, days: 0,
-    turn: 0, marks: 0, stars: 1, sun: 0, key: 1, rush: 0, bend: 0, dark: 0, room: 0.4, day: 1,
+    turn: 0, marks: 0, stars: 1, sun: 0, key: 1, rush: 0, bend: 0, dark: 0, room: 0.4, day: 1, sway: 0,
 };
+
+/** The movement that never ends: the camera goes once round its place in ROUND seconds. The Earth and the sun stay where they are. */
+export const ROUND = 12;
+export const swayAt = (t) => { const a = (t / ROUND) * Math.PI * 2; return { yaw: Math.sin(a) * 0.17, pitch: Math.sin(a * 2) * 0.022, far: (Math.cos(a) - 1) * 0.07 }; };
 
 export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
     let gone = false, failed = false;
@@ -127,7 +131,7 @@ export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
     const rig = { ...START }, place = { x: 1, y: 0, zoom: 1 };
     let dirty = true, rest = 0, seenAs = "", w = 0, h = 0, detail = 1, slow = 0, quick = 0, wait = 90, done = 0, enough = SAMPLES, looked = false, late = 0, crawl = 0, time = 3, busy = false, moving = true, pointer = null, shadows = 3, last = "", holes = 0;
     // The arrival: the shield closes, then something comes and is stopped.
-    let act = 0, beat = 0;
+    let act = 0, beat = 0, swung = 0, drifting = false;
     const COME = 1.35, STRIKE = 1.95, px = spring(), py = spring(), glow = spring(0), touch = spring(), jolt = spring();
     const spot = new Vector3(), aim = new Vector3(), shift = [0, 0], stood = new Vector3(), side = new Vector3(), over = new Vector3(), ray = new Raycaster(), ball = new Sphere(new Vector3(), RADIUS), point = new Vector3(), on = new Vector3(0, 0, 1), subject = new Vector3(), flatS = new Vector3();
 
@@ -150,6 +154,10 @@ export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
         const landed = act - STRIKE;
         if (landed >= 0 && landed - dt < 0 && act > dt) { shield.wave(HIT); jolt.v = 1; }
         follow(glow, landed > 0 ? 1 : 0, 22, 9, dt);
+        // After the arrival the camera sways, and twice in a round a wave crosses the shield.
+        const free = rig.sway * ease((act - 2.6) / 3), before = swung;
+        if (free > 0.001) { swung += dt; if (Math.floor((swung * 2) / ROUND) > Math.floor((before * 2) / ROUND)) shield.wave(HIT); }
+        const sway = swayAt(swung);
         shield.step(dt);
 
         const u = shield.share, hold = Math.max(0, glow.x) * rig.hold;
@@ -173,7 +181,7 @@ export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
         sky.share.uPower.value = rig.sun; sky.sun.visible = rig.sun > 0.004; sky.share.uSee.value = rig.stars; sky.stars.visible = rig.stars > 0.004;
 
         // The camera is a sum of parts: the story, the pointer, and the first moment.
-        const calm = 1 - rig.rush * 0.8, first = 1 - ease(act / 2.6), a = rig.yaw + px.x * 0.10 * calm + first * 0.16, b = rig.pitch - py.x * 0.05 * calm, dist = (rig.far + first * 0.9) * place.zoom;
+        const calm = 1 - rig.rush * 0.8, first = 1 - ease(act / 2.6), a = rig.yaw + sway.yaw * free + px.x * 0.10 * calm + first * 0.16, b = rig.pitch + sway.pitch * free - py.x * 0.05 * calm, dist = (rig.far + sway.far * free + first * 0.9) * place.zoom;
         aim.set(rig.x, rig.y, rig.z);
         camera.position.set(aim.x + Math.sin(a) * Math.cos(b) * dist, aim.y + Math.sin(b) * dist, aim.z + Math.cos(a) * Math.cos(b) * dist);
         camera.up.set(rig.ux, rig.uy, rig.uz).normalize(); camera.lookAt(aim);
@@ -266,7 +274,7 @@ export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
             for await (const [name, blob] of fineFiles()) {
                 const t = picture(Promise.resolve(blob), sharp, kind(name));
                 await t.userData.fill();
-                while (!gone && (moving || document.hidden)) await new Promise((r) => { setTimeout(r, 120); });
+                while (!gone && ((moving && !drifting) || document.hidden)) await new Promise((r) => { setTimeout(r, 120); });
                 if (gone) { t.dispose(); return; }
                 renderer.initTexture(t); earth.finer(name, t); dirty = true;
                 await new Promise((r) => { setTimeout(r, 60); });
@@ -296,10 +304,11 @@ export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
             looked = false;
             const dt = Math.min(seconds, 0.05);
             pose(dt / 2); pose(dt / 2);
-            // Nothing is drawn while nothing changes, so a page that is only read costs nothing.
+            // Nothing is drawn while nothing changes, so a page that is only read costs nothing. Only the opening picture sways on.
             const state = [...Object.values(rig), px.x, py.x, glow.x, touch.x, jolt.x, ...(touch.x > 0.001 ? on : []), ...earth.globe.quaternion].map((x) => Math.round(x * 20000)).join() + (act < 3.2 || shield.busy() || busy) + w + h + detail;
             if (state === seenAs && act >= 3.2 && !shield.busy()) rest += 1; else { rest = 0; seenAs = state; }
-            moving = rest <= 3 || dirty;
+            drifting = rest > 3 && !dirty && act >= 3.2 && rig.sway > 0.001;
+            moving = rest <= 3 || dirty || drifting;
             if (!moving) { if (watch && done < enough) { refine(); looked = true; } return; }
             dirty = false; time += dt; done = 0;
             draw();
@@ -309,10 +318,10 @@ export async function createWorld(canvas, { signal, onFail = () => {} } = {}) {
             const now = { ...rig };
             act = 9;
             for (const set of [{ marks: 1, sat: 1, look: 1, bad: 1, sun: 1 }, { ring: 1, scan: 0.5, open: 1, far: 3 }, { rush: 0.5, bend: 0.2, burst: 0.4 }]) { Object.assign(rig, now, set); pose(0.0001); draw(); }
-            Object.assign(rig, now); time = 3; act = 0; shadows = 3; dirty = true;
+            Object.assign(rig, now); time = 3; act = swung = 0; shadows = 3; dirty = true;
         },
         /** For one still picture: everything at rest. */
-        still(set = {}) { Object.assign(rig, set); act = 9; glow.x = 1; glow.v = jolt.x = jolt.v = touch.x = px.x = py.x = 0; for (let i = 0; i < 2; i++) { pose(0.0001); draw(); } done = 0; },
+        still(set = {}) { Object.assign(rig, set); act = 9; swung = 0; glow.x = 1; glow.v = jolt.x = jolt.v = touch.x = px.x = py.x = 0; for (let i = 0; i < 2; i++) { pose(0.0001); draw(); } done = 0; },
         /** The still at its best, at once. For art/world.html. */
         polish(n = SAMPLES) { for (done = 0; done < n;) refine(); },
         detail: () => detail,

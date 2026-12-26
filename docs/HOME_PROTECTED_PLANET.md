@@ -46,11 +46,11 @@ Nothing is copied: no code, model, picture, text or layout from these sites.
 
 ## Rules
 
-- Movement answers a scroll, the pointer or typing. What stands still is not drawn again and again for show.
+- Movement answers a scroll, the pointer or typing. The one exception is the opening picture: with motion on, the camera sways gently round its place for as long as it is on the screen (`swayAt` in `stage.js`). The Earth, the sun and the line between day and night stay as they are at that moment. Everywhere else, what stands still is not drawn again and again for show.
 - Every number, place and list is a live answer. The page works without the 3D: all text and links are plain HTML.
-- With reduced motion, without WebGL 2, or without a graphics chip, the same story is told in six still pictures. The 3D engine, its light and its surfaces are then not downloaded.
+- With reduced motion, without WebGL 2, or without a graphics chip, the same story is told in six still pictures. If motion is on, the first of them is a film of the scene, the others drift with the scroll, and a line says why the live Earth is missing (`Film.jsx`, `FilmNote`, `useDrift`). Switching Motion off and on tries the live scene again. The 3D engine, its light and its surfaces are then not downloaded.
 - A slow machine gets fewer pixels, not fewer frames, and gets them back when it is fast again.
-- What stands still is refined for about a second, then no longer drawn.
+- What stands still is refined for about a second, then no longer drawn. The opening picture never stands still, so it is not refined.
 
 ## How it is built
 

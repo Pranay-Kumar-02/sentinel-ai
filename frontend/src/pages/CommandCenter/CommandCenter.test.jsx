@@ -53,10 +53,32 @@ test("without WebGL 2 the whole story is told in still pictures", () => {
     expect(host.querySelector(".d2").dataset.live).toBe("false");
     expect(host.querySelector(".d3-world")).toBeNull();
     expect(host.querySelector(".d2-scene").dataset.state).toBe("failed");
-    expect(host.querySelector(".d2-scene img").getAttribute("src")).toMatch(/taken\/hero\.webp/);
+    expect(host.querySelector(".d2-scene video").getAttribute("poster")).toMatch(/taken\/hero\.webp/);
     const stills = [...host.querySelectorAll(".d3-chapter > .d3-still")].map((i) => i.getAttribute("src").match(/taken\/(\w+)/)[1]);
     expect(stills).toEqual([...host.querySelectorAll(".d3-chapter")].map((c) => c.id));
     expect(host.querySelector(".watch-globe canvas").getAttribute("aria-label")).toContain("Globe.");
+});
+
+test("with motion on but no graphics a film plays, and the page says why", async () => {
+    const film = host.querySelector(".d2-scene video");
+    expect(film.getAttribute("src")).toMatch(/taken\/hero\.webm/);
+    expect([film.muted, film.loop, film.autoplay]).toEqual([true, true, true]);
+    expect(host.querySelector(".d3-clock").textContent).toContain("3D graphics");
+    await act(async () => host.querySelector("[role=switch]").click());
+    expect(host.querySelector(".d2-scene video")).toBeNull();
+    expect(host.querySelector(".d2-scene img").getAttribute("src")).toMatch(/taken\/hero\.webp/);
+    expect(host.querySelector(".d3-clock")).toBeNull();
+});
+
+test("switching motion on again asks the browser for its graphics again", async () => {
+    const button = host.querySelector("[role=switch]"), ask = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((kind) => (kind === "webgl2" ? { getExtension: () => null } : null));
+    try {
+        await act(async () => button.click());
+        expect(host.querySelector(".d2").dataset.live).toBe("false");
+        await act(async () => button.click());
+        expect(ask).toHaveBeenCalledWith("webgl2");
+        expect(host.querySelector(".d3-world")).not.toBeNull();
+    } finally { ask.mockRestore(); }
 });
 
 test("every link of the rail leads to a part of the page", () => {

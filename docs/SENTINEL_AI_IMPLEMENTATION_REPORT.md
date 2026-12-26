@@ -2,6 +2,32 @@
 
 What each branch changed, how it was checked, and what was not checked. Newest first.
 
+## `fix/globe-without-webgl`
+
+Live threats shows its turning globe in a browser without 3D graphics too. Chrome turns 3D off until its next start after the graphics driver has failed a few times. Until now such a browser got a flat map, which looked like an old version of the site.
+
+### 1. Changes
+- **A second globe that needs no graphics chip** (`hall/plain.js`, `paint.js`, `ring.js`): the same Earth with the real day and night, the same steel ring and the same live attacks, drawn on a 2D canvas. It takes the same calls as the 3D one, so dragging, zoom, names, filters and still mode work alike. No new package, 9 KB, loaded only when needed.
+- **It takes over by itself**, at the start or when the 3D globe loses its graphics while running. The page says why and how to get the full one back. The flat map stays as the last resort.
+- **Flat map:** country names no longer run over the list of attacks.
+- **Zoomed in**, the text beside the globe stays readable over white clouds, in both versions.
+
+### 2. Verification
+
+| Check | Result |
+|---|---|
+| Frontend tests, together with `fix/motion-without-webgl` | 417 passed; build works; lint has the 2 known older errors |
+| Chrome without graphics, 1536 x 695 at 1.25 | Globe on screen in 1.5 to 4.1 s, 48 to 60 pictures a second, fewer when the computer is busy; at 1920 x 1080 between 22 and 46; about 255 MB of memory at 1920 x 1080 |
+| Nine sizes, 320 to 1920 px | Nothing wider than the screen, no script errors |
+| Processor slowed down by a test setting | At half speed about 9 pictures a second, at a quarter about 10 (3 before the rays were drawn as whole lines). It works, but is not smooth |
+| Dragging, zoom, filter, stop and turn, reduced motion | Work |
+| 3D globe loses its graphics while running | The plain one stands there after 3.6 s |
+| Points of the plain globe against the three.js camera | Same place (`paint.test.js`) |
+
+### 3. Not checked
+- A real phone, Safari and Firefox.
+- While loading, the page is busy in short steps of up to 0.2 s.
+
 ## `feat/phone-app`
 
 Sentinel as a phone app, the legal files, encrypted location lookups, and a clean-up. Split into six branches: `feat/https-location`, `fix/breach-address-in-body`, `fix/words-around-qr`, `chore/package-cleanup`, `feat/licence-and-privacy` and `feat/phone-app`. The checks below ran on all of them together.

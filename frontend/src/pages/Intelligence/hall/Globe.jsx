@@ -9,6 +9,15 @@ import { countryName } from "../../../utils/watch";
 
 const secs = () => Date.now() / 1000;
 
+/** Does this browser give the page its graphics chip? Chrome takes it away until its next start after the driver has failed a few times. */
+function hasGraphics() {
+    try {
+        const g = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+        g?.getExtension("WEBGL_lose_context")?.loseContext();
+        return Boolean(g);
+    } catch { return false; }
+}
+
 /** The names go beside their light, and move down where two would meet. */
 function nameTags(box, world, width, [first, last]) {
     const used = [], tags = [...box.querySelectorAll("button")];
@@ -31,12 +40,15 @@ function nameTags(box, world, width, [first, last]) {
 
 /**
  * player: the attacks. minute: the last minute in numbers. filter: { place, band }.
- * onShown gets the attacks as their moment comes; onState hears "live" or "failed".
+ * onShown gets the attacks as their moment comes; onState hears "live", "plain" (the same globe drawn
+ * without the graphics chip) or "failed".
  */
 export default function Globe({ ref, player, minute, hours, filter, spinning, still, layout, names: most = 3, onShown, onChoose, onState }) {
     const box = useRef(null), names = useRef(null), live = useRef(null);
     const latest = useRef({});
-    useEffect(() => { latest.current = { filter, onShown, onChoose, spinning, hours, layout }; });
+    const spots = (list) => list.filter(([c]) => player.places[c]).map(([code, count]) => ({ code, count, lon: player.places[code][0], lat: player.places[code][1] }));
+    const stations = spots(minute.to), hit = new Set(stations.map((s) => s.code)), sources = spots(minute.from);
+    useEffect(() => { latest.current = { filter, onShown, onChoose, spinning, hours, layout, lights: [sources, stations] }; });
 
     useImperativeHandle(ref, () => ({
         /** Brings a country to the front. */
@@ -54,10 +66,8 @@ export default function Globe({ ref, player, minute, hours, filter, spinning, st
     useEffect(() => {
         const el = box.current, stop = new AbortController(), undo = [() => stop.abort()];
         const on = (type, fn, more) => el.addEventListener(type, fn, { signal: stop.signal, ...more });
-        const fail = () => { if (!stop.signal.aborted) onState("failed"); };
-        const canvas = el.insertBefore(document.createElement("canvas"), el.firstChild);
-        undo.push(() => canvas.remove());
-        let world = null, seen = true, age = 0, free = [0, 0];
+        let world = null, seen = true, age = 0, free = [0, 0], close = () => {};
+        undo.push(() => close());
 
         // The attacks go on by the clock, whether or not the picture is ready or on the screen.
         const tick = (time, delta) => {
@@ -68,31 +78,43 @@ export default function Globe({ ref, player, minute, hours, filter, spinning, st
             for (const a of show) world.fire(player.places[a.from], player.places[a.to], bandOf(a.level));
             age += delta;
             world.frame(delta / 1000, age > 1500);
+            const near = String(world.view.zoom < 0.9);
+            if (el.dataset.near !== near) el.dataset.near = near;
             if (names.current) nameTags(names.current, world, el.clientWidth, free);
         };
         gsap.ticker.add(tick);
         undo.push(() => gsap.ticker.remove(tick));
 
-        (async () => {
-            sceneFiles(["studio", "wear", "stars", "day", "night", "clouds", "east", "north", "water"]);
-            const { createHall } = await import("./stage");
-            if (stop.signal.aborted) return;
-            const made = await createHall(canvas, { signal: stop.signal, still, onFail: fail });
+        /** Builds the globe. When the 3D one cannot start, or gives up later, the plain one takes its place. */
+        const begin = async (plain) => {
+            const over = new AbortController(), undo = [() => over.abort()];
+            const canvas = el.insertBefore(document.createElement("canvas"), el.firstChild);
+            undo.push(() => canvas.remove());
+            close = () => { close = () => {}; world = live.current = null; undo.forEach((f) => f()); };
+            const fail = () => { if (over.signal.aborted) return; close(); if (plain) { onState("failed"); return; } onState("loading"); begin(true); };
+            try { await build(plain, canvas, over.signal, undo, fail); } catch (e) { if (e.name !== "AbortError") fail(); }
+        };
+        const build = async (plain, canvas, signal, undo, fail) => {
+            if (!plain) sceneFiles(["studio", "wear", "stars", "day", "night", "clouds", "east", "north", "water"]);
+            const make = plain ? (await import("./plain")).createPlainHall : (await import("./stage")).createHall;
+            if (signal.aborted) return;
+            const made = await make(canvas, { signal, still, onFail: fail });
             const fit = () => { const { free: room, ...stand } = latest.current.layout(el.clientWidth, el.clientHeight); free = room; made.size(el.clientWidth, el.clientHeight, stand); };
             fit();
             const size = new ResizeObserver(fit); size.observe(el);
             const eye = new IntersectionObserver(([e]) => { seen = e.isIntersecting; made.touch(); }); eye.observe(el);
-            undo.unshift(() => size.disconnect(), () => eye.disconnect(), () => { live.current = null; });
-            made.hours(latest.current.hours ?? []); made.clock(secs()); made.spin(latest.current.spinning);
+            undo.unshift(() => size.disconnect(), () => eye.disconnect());
+            made.places(...latest.current.lights); made.hours(latest.current.hours ?? []); made.clock(secs()); made.spin(latest.current.spinning);
             world = live.current = made;
             // What landed in the last seconds before the picture was ready is drawn as it stands.
             for (const a of player.minute(secs(), still ? 12 : 3)) if (matches(a, latest.current.filter)) made.fire(player.places[a.from], player.places[a.to], bandOf(a.level), still ? {} : { delay: 0.6 });
-            onState("live");
+            onState(plain ? "plain" : "live");
             // One arrival: the light comes up, the globe comes closer, the hours rise.
             if (!still) { const come = gsap.timeline().to(made.view, { see: 1, duration: 2.2, ease: "power2.out" }).to(made.view, { grow: 1, duration: 1.8, ease: "none" }, 0.9); undo.unshift(() => come.kill()); }
             const clock = setInterval(() => made.clock(secs()), 30_000), later = setTimeout(() => made.finer().catch(() => {}), 3000);
             undo.unshift(() => clearInterval(clock), () => clearTimeout(later));
-        })().catch((e) => { if (e.name !== "AbortError") fail(); });
+        };
+        begin(!hasGraphics());
 
         // ── The hand ──
         let grip = null;
@@ -136,8 +158,6 @@ export default function Globe({ ref, player, minute, hours, filter, spinning, st
     useEffect(() => { live.current?.spin(spinning); }, [spinning]);
     useEffect(() => { if (hours) live.current?.hours(hours); }, [hours]);
 
-    const spots = (list) => list.filter(([c]) => player.places[c]).map(([code, count]) => ({ code, count, lon: player.places[code][0], lat: player.places[code][1] }));
-    const stations = spots(minute.to), hit = new Set(stations.map((s) => s.code)), sources = spots(minute.from);
     const tags = [...stations.map((s) => ({ ...s, station: true })), ...sources.filter((s) => !hit.has(s.code)).slice(0, most)];
     const key = [...stations, ...sources].map((s) => `${s.code}${s.count}`).join();
     useEffect(() => {

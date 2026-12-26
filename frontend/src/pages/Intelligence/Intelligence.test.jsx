@@ -5,6 +5,13 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("../../utils/api", () => ({ default: { threatFeedLive: vi.fn(), attacksLive: vi.fn(), attacksDay: vi.fn() }, APIError: class APIError extends Error {}, BASE_URL: "" }));
 vi.mock("../../hooks/useSize", () => ({ useSize: () => [{ current: null }, { width: 1200, height: 600 }] }));
+// What the plain globe is told to do. Its picture is tested in paint.test.js and in a real browser.
+const plain = vi.hoisted(() => ({ works: false, fired: [], closed: 0 }));
+vi.mock("./hall/plain", () => ({ createPlainHall: async () => {
+    if (!plain.works) throw new Error("This browser cannot draw.");
+    const nothing = () => {};
+    return { view: { zoom: 1, see: 0, grow: 0 }, size: nothing, places: nothing, hours: nothing, clock: nothing, spin: nothing, touch: nothing, frame: nothing, spot: () => [0, 0, 0], finer: async () => {}, zoom: (k) => k, clear: nothing, fire: (from, to, band) => plain.fired.push([from, to, band]) };
+} }));
 import api from "../../utils/api";
 import { resetSharedThreatFeed } from "../../hooks/useThreatFeed";
 import Intelligence from "./index";
@@ -28,7 +35,7 @@ const show = async () => {
 };
 const click = (el) => act(async () => el.click());
 const rows = () => [...box.querySelectorAll("tbody tr")].map((r) => r.textContent);
-beforeEach(() => { resetSharedThreatFeed(); api.threatFeedLive.mockReset().mockResolvedValue({ items: ITEMS }); api.attacksLive.mockReset().mockRejectedValue(new Error("The attack feed did not answer.")); api.attacksDay.mockReset().mockRejectedValue(new Error("The attack feed did not answer.")); });
+beforeEach(() => { plain.works = false; plain.fired.length = 0; resetSharedThreatFeed(); api.threatFeedLive.mockReset().mockResolvedValue({ items: ITEMS }); api.attacksLive.mockReset().mockRejectedValue(new Error("The attack feed did not answer.")); api.attacksDay.mockReset().mockRejectedValue(new Error("The attack feed did not answer.")); });
 afterEach(async () => { await act(async () => root.unmount()); box.remove(); });
 
 it("shows the same reports on the map, in the timeline and in the table", async () => {
@@ -68,6 +75,20 @@ it("shows the attacks that came in, and the day's counts, without the 3D globe t
     expect(hall.querySelector(".hall-log").textContent).not.toMatch(/Brazil/);
     expect(box.querySelector(".day-work").textContent).toMatch(/France900.*This part did not answer.*Brute Force800.*CVE-2024-00013 tries from 1 address/s);
     expect(box.querySelector(".day-work").textContent).not.toMatch(/CVE-2024-0002/);
+});
+it("sends the real attacks to the plain globe when the browser has no 3D graphics, and says so", async () => {
+    plain.works = true; api.attacksLive.mockImplementation(async () => LIVE()); api.attacksDay.mockResolvedValue(DAY);
+    await show();
+    await act(async () => { await new Promise((r) => setTimeout(r, 1400)); });
+    const hall = box.querySelector(".hall");
+    expect(hall.dataset.scene).toBe("plain");
+    // Only what landed in the last seconds before the globe was ready is drawn; the rest is counted.
+    expect(plain.fired).toEqual([[[-53, -11], [25, 57], 2]]);
+    expect(hall.querySelector(".hall-counts dd").textContent).toBe("3");
+    expect(hall.querySelector(".hall-key").textContent).toMatch(/3D graphics turned off.*same live data.*close the browser fully/);
+    expect(hall.querySelector(".hall-hand").textContent).toMatch(/turning/);
+    expect(hall.querySelector(".hall-flat")).toBeNull();
+    expect(hall.querySelectorAll("canvas")).toHaveLength(1);
 });
 it("draws and counts no attacks when the attack feed is down", async () => {
     await show();

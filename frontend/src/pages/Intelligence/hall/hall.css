@@ -6,10 +6,13 @@
 .hall-globe:active { cursor: grabbing; }
 .hall-globe:focus-visible { outline-offset: -3px; }
 .hall-globe canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.6s; mask-image: linear-gradient(transparent, #000 9%, #000 88%, transparent); }
-.hall[data-scene="live"] .hall-globe canvas { opacity: 1; }
+.hall[data-scene="plain"] .hall-globe canvas { mask-image: none; }
+/* Close up, the Earth reaches behind the two columns. Their text must stay readable over white clouds. */
+@media (min-width: 1001px) { .hall-globe::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, rgba(5, 8, 9, 0.86), rgba(5, 8, 9, 0.8) 22%, transparent 34%, transparent 69%, rgba(5, 8, 9, 0.72) 78%); opacity: 0; transition: opacity 0.3s; } .hall-globe[data-near="true"]::before { opacity: 1; } }
+.hall:is([data-scene="live"], [data-scene="plain"]) .hall-globe canvas { opacity: 1; }
 
 .hall-names { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.8s 1.2s; }
-.hall[data-scene="live"] .hall-names { opacity: 1; }
+.hall:is([data-scene="live"], [data-scene="plain"]) .hall-names { opacity: 1; }
 .hall-names svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hall-names path { fill: none; stroke: rgba(233, 239, 241, 0.42); stroke-width: 1; }
 .hall-names button { position: absolute; top: 0; left: 0; display: flex; align-items: baseline; gap: 7px; height: 28px; padding: 0 9px; background: rgba(4, 7, 8, 0.72); border: 0; border-radius: 7px; color: var(--text-sub); font-size: 13px; line-height: 28px; white-space: nowrap; cursor: pointer; opacity: 0; transition: opacity 0.25s; }

@@ -12,6 +12,12 @@ export function EarthNote() {
     return <p className="d3-note d3-clock">Day, night and stars as they are at {now} UTC</p>;
 }
 
+/** Beside the film that stands in for the live Earth. able: the browser can draw, but the scene gave up. */
+export function FilmNote({ able }) {
+    return <p className="d3-note d3-clock">{able ? "The live Earth stopped on this device, so this is a film. Switch Motion off and on to try again."
+        : "Your browser has its 3D graphics turned off, so this is a film. Close the browser fully and open it again to see the live Earth."}</p>;
+}
+
 /** Why cells are missing from the shield. */
 export function GapNote({ told, count }) {
     let words = "CISA’s list has not answered, so these gaps are only an example.";

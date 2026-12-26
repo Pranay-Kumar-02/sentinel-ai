@@ -4,6 +4,16 @@
 
 import { gsap, SplitText, useGSAP } from "./clock";
 
+/** Pictures that move a little against the page while they cross the screen. The style reads --drift, -1 to 1. */
+export function useDrift(scope, pictures, on) {
+    useGSAP(() => {
+        if (!on || !scope.current) return;
+        for (const el of gsap.utils.toArray(pictures, scope.current)) {
+            gsap.fromTo(el, { "--drift": -1 }, { "--drift": 1, ease: "none", scrollTrigger: { trigger: el.parentElement, start: "top bottom", end: "bottom top", scrub: 0.35 } });
+        }
+    }, { scope, dependencies: [on], revertOnUpdate: true });
+}
+
 export function useReveal(scope, on) {
     useGSAP(() => {
         if (!on || !scope.current) return;

@@ -1,5 +1,6 @@
 // The story in still pictures, drawn by the same scene (art/world.html). They stand in
-// when motion is off or the computer cannot draw the live one.
+// when motion is off or the computer cannot draw the live one. In the second case the first
+// picture is a film instead (Film.jsx).
 
 import analyse from "../../assets/taken/analyse.webp";
 import end from "../../assets/taken/end.webp";

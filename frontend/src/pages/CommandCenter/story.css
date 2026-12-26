@@ -28,12 +28,14 @@
 
 .d2[data-live="true"] .d2-hero { background: none; box-shadow: none; }
 .d2[data-live="true"] .d2-foot { border-radius: 0 0 30px 30px; }
-.d2-scene img { -webkit-mask: radial-gradient(closest-side, #000 60%, transparent); mask: radial-gradient(closest-side, #000 60%, transparent); }
+.d2-scene :is(img, video) { -webkit-mask: radial-gradient(closest-side, #000 60%, transparent); mask: radial-gradient(closest-side, #000 60%, transparent); }
 
 /* ── Chapters ────────────────────────────────────────────── */
 
 .d3-tools, .d3-globe, .d3-end { padding: 0 var(--edge); }
 .d3-still { position: absolute; z-index: -1; pointer-events: none; object-fit: contain; -webkit-mask: radial-gradient(closest-side, #000 55%, transparent); mask: radial-gradient(closest-side, #000 55%, transparent); }
+/* --drift goes from -1 to 1 while the picture crosses the screen (useDrift). */
+.d3-still { translate: 0 calc(var(--drift, 0) * -5%); scale: calc(1 + var(--drift, 0) * 0.06); }
 .d2[data-live="true"] .d3-still { display: none; }
 
 .d3-opening { height: 210svh; }

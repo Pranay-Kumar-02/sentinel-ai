@@ -6,6 +6,8 @@ import { sunAt } from "../../../utils/watch";
 import { countDays, DAYS } from "./days";
 import { studioLight } from "./load";
 import { cells, holes, HOLES, shieldShape } from "./shield";
+import { ROUND, START, swayAt } from "./stage";
+import { pictures } from "./story";
 import { readStars } from "./sky";
 import { homeTurn, onGlobe, starTurn } from "./turn";
 
@@ -19,6 +21,16 @@ test("at any hour and season the real sun stands behind the Earth, and the turn 
         // North stays up.
         expect(new Vector3(0, 1, 0).applyQuaternion(turn).y).toBeGreaterThan(0.6);
     }
+});
+
+test("only the opening picture sways, and the sway starts and ends at its place without a jump", () => {
+    const all = pictures(false);
+    expect(Object.keys(all).filter((k) => ({ ...START, ...all[k].set }).sway > 0)).toEqual(["hero"]);
+    for (const k of ["yaw", "pitch", "far"]) {
+        expect(swayAt(0)[k]).toBeCloseTo(0, 9);
+        expect(swayAt(ROUND)[k]).toBeCloseTo(0, 9);
+    }
+    expect(Math.abs(swayAt(ROUND / 4).yaw)).toBeGreaterThan(0.1);
 });
 
 test("the stars turn once in a sidereal day", () => {

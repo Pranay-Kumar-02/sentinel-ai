@@ -6,9 +6,10 @@ import RecentScans from "../../components/Evidence/RecentScans";
 import PageLink from "../../components/Shell/PageLink";
 import { useMotionReduced, useSystemReducedMotion } from "../../hooks/useMotionReduced";
 import { useReducedMotionPref, useScanHistory } from "../../hooks/useLocalStorage";
+import Film from "./Film";
 import Globe from "./Globe";
 import { FeedList, HotList, PatchNext, TypeBars } from "./Lists";
-import { EarthNote } from "./Notes";
+import { EarthNote, FilmNote } from "./Notes";
 import QuickCheck from "./QuickCheck";
 import WeekPlot from "./WeekPlot";
 import { useWatch } from "./useWatch";
@@ -22,20 +23,21 @@ import World from "./World";
 import { countDays } from "./world/days";
 import { gsap, useGSAP } from "../../motion/clock";
 import { scrollPage } from "../../motion/scroll";
-import { useReveal } from "../../motion/useReveal";
+import { useDrift, useReveal } from "../../motion/useReveal";
 import { useKeepPlace } from "./useKeepPlace";
 import "./home.css";
 import "./story.css";
 
 const drawable = () => { try { const g = document.createElement("canvas").getContext("webgl2"); g?.getExtension("WEBGL_lose_context")?.loseContext(); return Boolean(g); } catch { return false; } };
 
-function MotionSwitch() {
+/** onTurnOn: called when the reader switches motion on. */
+function MotionSwitch({ onTurnOn }) {
     const [off, toggle] = useReducedMotionPref();
     const system = useSystemReducedMotion();
     const on = !off && !system;
     return (
         <div className="d2-motion">
-            <button type="button" role="switch" aria-checked={on} disabled={system} title={system ? "Your computer asks for less motion" : undefined} onClick={() => toggle()}>
+            <button type="button" role="switch" aria-checked={on} disabled={system} title={system ? "Your computer asks for less motion" : undefined} onClick={() => { if (off) onTurnOn(); toggle(); }}>
                 Motion <span data-on={on}><i>On</i><i>Off</i></span>
             </button>
         </div>
@@ -45,15 +47,18 @@ function MotionSwitch() {
 export default function CommandCenter({ onNavigate }) {
     const page = useRef(null);
     const moving = !useMotionReduced();
-    const [able] = useState(drawable);
+    const [able, setAble] = useState(drawable);
     const [world, setWorld] = useState("building");
     // live: the drawn scene. Otherwise the same story in still pictures.
     const live = moving && able && world !== "failed";
+    // Graphics can come back while the page is open, so switching motion on tries again.
+    const again = () => { setAble(drawable()); setWorld("building"); };
     const { recent, feed, error, today, view, hot, told, next, target, chosen, setChosen, title, words } = useWatch();
     const { history } = useScanHistory();
     const days = useMemo(() => countDays(history.map((s) => s.timestamp)), [history]);
     usePointerLight(page, moving);
     useReveal(page, moving);
+    useDrift(page, ".d3-still", moving && !live);
     useGSAP(() => { if (moving) gsap.from(".d2-hero h1 i", { yPercent: 110, rotate: 4, duration: 1.1, ease: "power4.out", stagger: 0.09 }); }, { scope: page, dependencies: [moving], revertOnUpdate: true });
     useKeepPlace(page, live);
 
@@ -68,8 +73,9 @@ export default function CommandCenter({ onNavigate }) {
             <Rail moving={moving} />
             <section id="top" tabIndex={-1} className="d2-hero" data-scene="hero">
                 {!live && <div className="d2-glow" aria-hidden="true" />}
-                <div className="d2-scene" data-state={live ? world : "failed"} aria-hidden="true">{!live && <img src={STILLS.hero} alt="" width="1200" height="1000" draggable="false" />}</div>
+                <div className="d2-scene" data-state={live ? world : "failed"} aria-hidden="true">{!live && (moving ? <Film /> : <img src={STILLS.hero} alt="" width="1200" height="1000" draggable="false" />)}</div>
                 {live && <EarthNote />}
+                {moving && !live && <FilmNote able={able} />}
                 <h1>
                     <span><i>Look under </i></span>
                     <span><i>
@@ -89,7 +95,7 @@ export default function CommandCenter({ onNavigate }) {
                 </div>
                 <div className="d2-foot">
                     <Readouts recent={recent} hot={hot} told={told} view={view} error={error} onNavigate={onNavigate} />
-                    <MotionSwitch />
+                    <MotionSwitch onTurnOn={again} />
                 </div>
             </section>
 

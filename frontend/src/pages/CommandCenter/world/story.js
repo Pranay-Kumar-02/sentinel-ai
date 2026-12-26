@@ -28,7 +28,7 @@ export const pictures = (narrow, sun = 130, zoom = 1) => {
     const at = (sx, up = 0.42) => (narrow ? { sx: 0, sy: up } : { sx, sy: 0 });
     return {
         // An attack is stopped.
-        hero: { set: { ...START, key: 0.25, ...(narrow ? { sx: 0.16, sy: window.innerWidth > 600 ? 0.26 : 0.42, far: 4.9 } : { sx: 0.47, sy: -0.13, far: 4.85 }) } },
+        hero: { set: { ...START, key: 0.25, sway: 1, ...(narrow ? { sx: 0.16, sy: window.innerWidth > 600 ? 0.26 : 0.42, far: 4.9 } : { sx: 0.47, sy: -0.13, far: 4.85 }) } },
         // The shield opens where it was struck.
         opening: { set: { ...START, key: 0.25, open: 0.05, hold: 0.8, yaw: -0.12, pitch: 0.06, far: 4.7, sx: 0, sy: narrow ? 0.30 : 0.16 }, then: { open: 1, hold: 0.55, yaw: -0.42, pitch: 0.12, far: 4.55 } },
         // Close to what was caught: light goes through it, and shows what is inside.

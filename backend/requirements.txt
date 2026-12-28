@@ -6,7 +6,7 @@ charset-normalizer==3.5.3
 click==8.5.1
 dkimpy==1.1.8
 dnspython==2.9.2
-fastapi==0.168.4
+fastapi==0.168.5
 filelock==4.7.0
 h11==0.16.0
 httpcore==1.0.9
